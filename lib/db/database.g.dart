@@ -17,6 +17,12 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
       requiredDuringInsert: false,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _userPhoneMeta =
+      const VerificationMeta('userPhone');
+  @override
+  late final GeneratedColumn<String> userPhone = GeneratedColumn<String>(
+      'user_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -27,6 +33,21 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
   late final GeneratedColumn<String> phone = GeneratedColumn<String>(
       'phone', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _addressMeta =
+      const VerificationMeta('address');
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+      'address', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _cnicMeta = const VerificationMeta('cnic');
+  @override
+  late final GeneratedColumn<String> cnic = GeneratedColumn<String>(
+      'cnic', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
   static const VerificationMeta _totalCreditMeta =
       const VerificationMeta('totalCredit');
   @override
@@ -52,8 +73,17 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, name, phone, totalCredit, totalDebit, createdAt];
+  List<GeneratedColumn> get $columns => [
+        id,
+        userPhone,
+        name,
+        phone,
+        address,
+        cnic,
+        totalCredit,
+        totalDebit,
+        createdAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -67,6 +97,12 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
+    if (data.containsKey('user_phone')) {
+      context.handle(_userPhoneMeta,
+          userPhone.isAcceptableOrUnknown(data['user_phone']!, _userPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_userPhoneMeta);
+    }
     if (data.containsKey('name')) {
       context.handle(
           _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
@@ -78,6 +114,14 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
           _phoneMeta, phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta));
     } else if (isInserting) {
       context.missing(_phoneMeta);
+    }
+    if (data.containsKey('address')) {
+      context.handle(_addressMeta,
+          address.isAcceptableOrUnknown(data['address']!, _addressMeta));
+    }
+    if (data.containsKey('cnic')) {
+      context.handle(
+          _cnicMeta, cnic.isAcceptableOrUnknown(data['cnic']!, _cnicMeta));
     }
     if (data.containsKey('total_credit')) {
       context.handle(
@@ -106,10 +150,16 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
     return Farmer(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      userPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_phone'])!,
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       phone: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}phone'])!,
+      address: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}address'])!,
+      cnic: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cnic'])!,
       totalCredit: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}total_credit'])!,
       totalDebit: attachedDatabase.typeMapping
@@ -127,15 +177,21 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
 
 class Farmer extends DataClass implements Insertable<Farmer> {
   final int id;
+  final String userPhone;
   final String name;
   final String phone;
+  final String address;
+  final String cnic;
   final double totalCredit;
   final double totalDebit;
   final DateTime createdAt;
   const Farmer(
       {required this.id,
+      required this.userPhone,
       required this.name,
       required this.phone,
+      required this.address,
+      required this.cnic,
       required this.totalCredit,
       required this.totalDebit,
       required this.createdAt});
@@ -143,8 +199,11 @@ class Farmer extends DataClass implements Insertable<Farmer> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['user_phone'] = Variable<String>(userPhone);
     map['name'] = Variable<String>(name);
     map['phone'] = Variable<String>(phone);
+    map['address'] = Variable<String>(address);
+    map['cnic'] = Variable<String>(cnic);
     map['total_credit'] = Variable<double>(totalCredit);
     map['total_debit'] = Variable<double>(totalDebit);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -154,8 +213,11 @@ class Farmer extends DataClass implements Insertable<Farmer> {
   FarmersCompanion toCompanion(bool nullToAbsent) {
     return FarmersCompanion(
       id: Value(id),
+      userPhone: Value(userPhone),
       name: Value(name),
       phone: Value(phone),
+      address: Value(address),
+      cnic: Value(cnic),
       totalCredit: Value(totalCredit),
       totalDebit: Value(totalDebit),
       createdAt: Value(createdAt),
@@ -167,8 +229,11 @@ class Farmer extends DataClass implements Insertable<Farmer> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Farmer(
       id: serializer.fromJson<int>(json['id']),
+      userPhone: serializer.fromJson<String>(json['userPhone']),
       name: serializer.fromJson<String>(json['name']),
       phone: serializer.fromJson<String>(json['phone']),
+      address: serializer.fromJson<String>(json['address']),
+      cnic: serializer.fromJson<String>(json['cnic']),
       totalCredit: serializer.fromJson<double>(json['totalCredit']),
       totalDebit: serializer.fromJson<double>(json['totalDebit']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -179,8 +244,11 @@ class Farmer extends DataClass implements Insertable<Farmer> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'userPhone': serializer.toJson<String>(userPhone),
       'name': serializer.toJson<String>(name),
       'phone': serializer.toJson<String>(phone),
+      'address': serializer.toJson<String>(address),
+      'cnic': serializer.toJson<String>(cnic),
       'totalCredit': serializer.toJson<double>(totalCredit),
       'totalDebit': serializer.toJson<double>(totalDebit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -189,15 +257,21 @@ class Farmer extends DataClass implements Insertable<Farmer> {
 
   Farmer copyWith(
           {int? id,
+          String? userPhone,
           String? name,
           String? phone,
+          String? address,
+          String? cnic,
           double? totalCredit,
           double? totalDebit,
           DateTime? createdAt}) =>
       Farmer(
         id: id ?? this.id,
+        userPhone: userPhone ?? this.userPhone,
         name: name ?? this.name,
         phone: phone ?? this.phone,
+        address: address ?? this.address,
+        cnic: cnic ?? this.cnic,
         totalCredit: totalCredit ?? this.totalCredit,
         totalDebit: totalDebit ?? this.totalDebit,
         createdAt: createdAt ?? this.createdAt,
@@ -206,8 +280,11 @@ class Farmer extends DataClass implements Insertable<Farmer> {
   String toString() {
     return (StringBuffer('Farmer(')
           ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
+          ..write('address: $address, ')
+          ..write('cnic: $cnic, ')
           ..write('totalCredit: $totalCredit, ')
           ..write('totalDebit: $totalDebit, ')
           ..write('createdAt: $createdAt')
@@ -216,15 +293,18 @@ class Farmer extends DataClass implements Insertable<Farmer> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, phone, totalCredit, totalDebit, createdAt);
+  int get hashCode => Object.hash(id, userPhone, name, phone, address, cnic,
+      totalCredit, totalDebit, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Farmer &&
           other.id == this.id &&
+          other.userPhone == this.userPhone &&
           other.name == this.name &&
           other.phone == this.phone &&
+          other.address == this.address &&
+          other.cnic == this.cnic &&
           other.totalCredit == this.totalCredit &&
           other.totalDebit == this.totalDebit &&
           other.createdAt == this.createdAt);
@@ -232,40 +312,56 @@ class Farmer extends DataClass implements Insertable<Farmer> {
 
 class FarmersCompanion extends UpdateCompanion<Farmer> {
   final Value<int> id;
+  final Value<String> userPhone;
   final Value<String> name;
   final Value<String> phone;
+  final Value<String> address;
+  final Value<String> cnic;
   final Value<double> totalCredit;
   final Value<double> totalDebit;
   final Value<DateTime> createdAt;
   const FarmersCompanion({
     this.id = const Value.absent(),
+    this.userPhone = const Value.absent(),
     this.name = const Value.absent(),
     this.phone = const Value.absent(),
+    this.address = const Value.absent(),
+    this.cnic = const Value.absent(),
     this.totalCredit = const Value.absent(),
     this.totalDebit = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   FarmersCompanion.insert({
     this.id = const Value.absent(),
+    required String userPhone,
     required String name,
     required String phone,
+    this.address = const Value.absent(),
+    this.cnic = const Value.absent(),
     this.totalCredit = const Value.absent(),
     this.totalDebit = const Value.absent(),
     this.createdAt = const Value.absent(),
-  })  : name = Value(name),
+  })  : userPhone = Value(userPhone),
+        name = Value(name),
         phone = Value(phone);
   static Insertable<Farmer> custom({
     Expression<int>? id,
+    Expression<String>? userPhone,
     Expression<String>? name,
     Expression<String>? phone,
+    Expression<String>? address,
+    Expression<String>? cnic,
     Expression<double>? totalCredit,
     Expression<double>? totalDebit,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userPhone != null) 'user_phone': userPhone,
       if (name != null) 'name': name,
       if (phone != null) 'phone': phone,
+      if (address != null) 'address': address,
+      if (cnic != null) 'cnic': cnic,
       if (totalCredit != null) 'total_credit': totalCredit,
       if (totalDebit != null) 'total_debit': totalDebit,
       if (createdAt != null) 'created_at': createdAt,
@@ -274,15 +370,21 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
 
   FarmersCompanion copyWith(
       {Value<int>? id,
+      Value<String>? userPhone,
       Value<String>? name,
       Value<String>? phone,
+      Value<String>? address,
+      Value<String>? cnic,
       Value<double>? totalCredit,
       Value<double>? totalDebit,
       Value<DateTime>? createdAt}) {
     return FarmersCompanion(
       id: id ?? this.id,
+      userPhone: userPhone ?? this.userPhone,
       name: name ?? this.name,
       phone: phone ?? this.phone,
+      address: address ?? this.address,
+      cnic: cnic ?? this.cnic,
       totalCredit: totalCredit ?? this.totalCredit,
       totalDebit: totalDebit ?? this.totalDebit,
       createdAt: createdAt ?? this.createdAt,
@@ -295,11 +397,20 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
+    if (userPhone.present) {
+      map['user_phone'] = Variable<String>(userPhone.value);
+    }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
+    }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (cnic.present) {
+      map['cnic'] = Variable<String>(cnic.value);
     }
     if (totalCredit.present) {
       map['total_credit'] = Variable<double>(totalCredit.value);
@@ -317,8 +428,11 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
   String toString() {
     return (StringBuffer('FarmersCompanion(')
           ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
+          ..write('address: $address, ')
+          ..write('cnic: $cnic, ')
           ..write('totalCredit: $totalCredit, ')
           ..write('totalDebit: $totalDebit, ')
           ..write('createdAt: $createdAt')
@@ -341,6 +455,12 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
       requiredDuringInsert: false,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _userPhoneMeta =
+      const VerificationMeta('userPhone');
+  @override
+  late final GeneratedColumn<String> userPhone = GeneratedColumn<String>(
+      'user_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
   late final GeneratedColumn<String> name = GeneratedColumn<String>(
@@ -351,6 +471,34 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
   late final GeneratedColumn<String> phone = GeneratedColumn<String>(
       'phone', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _addressMeta =
+      const VerificationMeta('address');
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+      'address', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _cnicMeta = const VerificationMeta('cnic');
+  @override
+  late final GeneratedColumn<String> cnic = GeneratedColumn<String>(
+      'cnic', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _roleMeta = const VerificationMeta('role');
+  @override
+  late final GeneratedColumn<String> role = GeneratedColumn<String>(
+      'role', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('helper'));
+  static const VerificationMeta _photoPathMeta =
+      const VerificationMeta('photoPath');
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+      'photo_path', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _wagePerDayMeta =
       const VerificationMeta('wagePerDay');
   @override
@@ -367,6 +515,14 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
       type: DriftSqlType.double,
       requiredDuringInsert: false,
       defaultValue: const Constant(0.0));
+  static const VerificationMeta _totalPendingMeta =
+      const VerificationMeta('totalPending');
+  @override
+  late final GeneratedColumn<double> totalPending = GeneratedColumn<double>(
+      'total_pending', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -376,8 +532,20 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, name, phone, wagePerDay, totalPaid, createdAt];
+  List<GeneratedColumn> get $columns => [
+        id,
+        userPhone,
+        name,
+        phone,
+        address,
+        cnic,
+        role,
+        photoPath,
+        wagePerDay,
+        totalPaid,
+        totalPending,
+        createdAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -391,6 +559,12 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     }
+    if (data.containsKey('user_phone')) {
+      context.handle(_userPhoneMeta,
+          userPhone.isAcceptableOrUnknown(data['user_phone']!, _userPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_userPhoneMeta);
+    }
     if (data.containsKey('name')) {
       context.handle(
           _nameMeta, name.isAcceptableOrUnknown(data['name']!, _nameMeta));
@@ -403,6 +577,22 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
     } else if (isInserting) {
       context.missing(_phoneMeta);
     }
+    if (data.containsKey('address')) {
+      context.handle(_addressMeta,
+          address.isAcceptableOrUnknown(data['address']!, _addressMeta));
+    }
+    if (data.containsKey('cnic')) {
+      context.handle(
+          _cnicMeta, cnic.isAcceptableOrUnknown(data['cnic']!, _cnicMeta));
+    }
+    if (data.containsKey('role')) {
+      context.handle(
+          _roleMeta, role.isAcceptableOrUnknown(data['role']!, _roleMeta));
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(_photoPathMeta,
+          photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
+    }
     if (data.containsKey('wage_per_day')) {
       context.handle(
           _wagePerDayMeta,
@@ -412,6 +602,12 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
     if (data.containsKey('total_paid')) {
       context.handle(_totalPaidMeta,
           totalPaid.isAcceptableOrUnknown(data['total_paid']!, _totalPaidMeta));
+    }
+    if (data.containsKey('total_pending')) {
+      context.handle(
+          _totalPendingMeta,
+          totalPending.isAcceptableOrUnknown(
+              data['total_pending']!, _totalPendingMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -428,14 +624,26 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
     return Worker(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      userPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_phone'])!,
       name: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       phone: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}phone'])!,
+      address: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}address'])!,
+      cnic: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}cnic'])!,
+      role: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}role'])!,
+      photoPath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
       wagePerDay: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}wage_per_day'])!,
       totalPaid: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}total_paid'])!,
+      totalPending: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}total_pending'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
@@ -449,26 +657,46 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
 
 class Worker extends DataClass implements Insertable<Worker> {
   final int id;
+  final String userPhone;
   final String name;
   final String phone;
+  final String address;
+  final String cnic;
+  final String role;
+  final String? photoPath;
   final double wagePerDay;
   final double totalPaid;
+  final double totalPending;
   final DateTime createdAt;
   const Worker(
       {required this.id,
+      required this.userPhone,
       required this.name,
       required this.phone,
+      required this.address,
+      required this.cnic,
+      required this.role,
+      this.photoPath,
       required this.wagePerDay,
       required this.totalPaid,
+      required this.totalPending,
       required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['user_phone'] = Variable<String>(userPhone);
     map['name'] = Variable<String>(name);
     map['phone'] = Variable<String>(phone);
+    map['address'] = Variable<String>(address);
+    map['cnic'] = Variable<String>(cnic);
+    map['role'] = Variable<String>(role);
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
     map['wage_per_day'] = Variable<double>(wagePerDay);
     map['total_paid'] = Variable<double>(totalPaid);
+    map['total_pending'] = Variable<double>(totalPending);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -476,10 +704,18 @@ class Worker extends DataClass implements Insertable<Worker> {
   WorkersCompanion toCompanion(bool nullToAbsent) {
     return WorkersCompanion(
       id: Value(id),
+      userPhone: Value(userPhone),
       name: Value(name),
       phone: Value(phone),
+      address: Value(address),
+      cnic: Value(cnic),
+      role: Value(role),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
       wagePerDay: Value(wagePerDay),
       totalPaid: Value(totalPaid),
+      totalPending: Value(totalPending),
       createdAt: Value(createdAt),
     );
   }
@@ -489,10 +725,16 @@ class Worker extends DataClass implements Insertable<Worker> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Worker(
       id: serializer.fromJson<int>(json['id']),
+      userPhone: serializer.fromJson<String>(json['userPhone']),
       name: serializer.fromJson<String>(json['name']),
       phone: serializer.fromJson<String>(json['phone']),
+      address: serializer.fromJson<String>(json['address']),
+      cnic: serializer.fromJson<String>(json['cnic']),
+      role: serializer.fromJson<String>(json['role']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
       wagePerDay: serializer.fromJson<double>(json['wagePerDay']),
       totalPaid: serializer.fromJson<double>(json['totalPaid']),
+      totalPending: serializer.fromJson<double>(json['totalPending']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -501,112 +743,185 @@ class Worker extends DataClass implements Insertable<Worker> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'userPhone': serializer.toJson<String>(userPhone),
       'name': serializer.toJson<String>(name),
       'phone': serializer.toJson<String>(phone),
+      'address': serializer.toJson<String>(address),
+      'cnic': serializer.toJson<String>(cnic),
+      'role': serializer.toJson<String>(role),
+      'photoPath': serializer.toJson<String?>(photoPath),
       'wagePerDay': serializer.toJson<double>(wagePerDay),
       'totalPaid': serializer.toJson<double>(totalPaid),
+      'totalPending': serializer.toJson<double>(totalPending),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
 
   Worker copyWith(
           {int? id,
+          String? userPhone,
           String? name,
           String? phone,
+          String? address,
+          String? cnic,
+          String? role,
+          Value<String?> photoPath = const Value.absent(),
           double? wagePerDay,
           double? totalPaid,
+          double? totalPending,
           DateTime? createdAt}) =>
       Worker(
         id: id ?? this.id,
+        userPhone: userPhone ?? this.userPhone,
         name: name ?? this.name,
         phone: phone ?? this.phone,
+        address: address ?? this.address,
+        cnic: cnic ?? this.cnic,
+        role: role ?? this.role,
+        photoPath: photoPath.present ? photoPath.value : this.photoPath,
         wagePerDay: wagePerDay ?? this.wagePerDay,
         totalPaid: totalPaid ?? this.totalPaid,
+        totalPending: totalPending ?? this.totalPending,
         createdAt: createdAt ?? this.createdAt,
       );
   @override
   String toString() {
     return (StringBuffer('Worker(')
           ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
+          ..write('address: $address, ')
+          ..write('cnic: $cnic, ')
+          ..write('role: $role, ')
+          ..write('photoPath: $photoPath, ')
           ..write('wagePerDay: $wagePerDay, ')
           ..write('totalPaid: $totalPaid, ')
+          ..write('totalPending: $totalPending, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, phone, wagePerDay, totalPaid, createdAt);
+  int get hashCode => Object.hash(id, userPhone, name, phone, address, cnic,
+      role, photoPath, wagePerDay, totalPaid, totalPending, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Worker &&
           other.id == this.id &&
+          other.userPhone == this.userPhone &&
           other.name == this.name &&
           other.phone == this.phone &&
+          other.address == this.address &&
+          other.cnic == this.cnic &&
+          other.role == this.role &&
+          other.photoPath == this.photoPath &&
           other.wagePerDay == this.wagePerDay &&
           other.totalPaid == this.totalPaid &&
+          other.totalPending == this.totalPending &&
           other.createdAt == this.createdAt);
 }
 
 class WorkersCompanion extends UpdateCompanion<Worker> {
   final Value<int> id;
+  final Value<String> userPhone;
   final Value<String> name;
   final Value<String> phone;
+  final Value<String> address;
+  final Value<String> cnic;
+  final Value<String> role;
+  final Value<String?> photoPath;
   final Value<double> wagePerDay;
   final Value<double> totalPaid;
+  final Value<double> totalPending;
   final Value<DateTime> createdAt;
   const WorkersCompanion({
     this.id = const Value.absent(),
+    this.userPhone = const Value.absent(),
     this.name = const Value.absent(),
     this.phone = const Value.absent(),
+    this.address = const Value.absent(),
+    this.cnic = const Value.absent(),
+    this.role = const Value.absent(),
+    this.photoPath = const Value.absent(),
     this.wagePerDay = const Value.absent(),
     this.totalPaid = const Value.absent(),
+    this.totalPending = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   WorkersCompanion.insert({
     this.id = const Value.absent(),
+    required String userPhone,
     required String name,
     required String phone,
+    this.address = const Value.absent(),
+    this.cnic = const Value.absent(),
+    this.role = const Value.absent(),
+    this.photoPath = const Value.absent(),
     this.wagePerDay = const Value.absent(),
     this.totalPaid = const Value.absent(),
+    this.totalPending = const Value.absent(),
     this.createdAt = const Value.absent(),
-  })  : name = Value(name),
+  })  : userPhone = Value(userPhone),
+        name = Value(name),
         phone = Value(phone);
   static Insertable<Worker> custom({
     Expression<int>? id,
+    Expression<String>? userPhone,
     Expression<String>? name,
     Expression<String>? phone,
+    Expression<String>? address,
+    Expression<String>? cnic,
+    Expression<String>? role,
+    Expression<String>? photoPath,
     Expression<double>? wagePerDay,
     Expression<double>? totalPaid,
+    Expression<double>? totalPending,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userPhone != null) 'user_phone': userPhone,
       if (name != null) 'name': name,
       if (phone != null) 'phone': phone,
+      if (address != null) 'address': address,
+      if (cnic != null) 'cnic': cnic,
+      if (role != null) 'role': role,
+      if (photoPath != null) 'photo_path': photoPath,
       if (wagePerDay != null) 'wage_per_day': wagePerDay,
       if (totalPaid != null) 'total_paid': totalPaid,
+      if (totalPending != null) 'total_pending': totalPending,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
 
   WorkersCompanion copyWith(
       {Value<int>? id,
+      Value<String>? userPhone,
       Value<String>? name,
       Value<String>? phone,
+      Value<String>? address,
+      Value<String>? cnic,
+      Value<String>? role,
+      Value<String?>? photoPath,
       Value<double>? wagePerDay,
       Value<double>? totalPaid,
+      Value<double>? totalPending,
       Value<DateTime>? createdAt}) {
     return WorkersCompanion(
       id: id ?? this.id,
+      userPhone: userPhone ?? this.userPhone,
       name: name ?? this.name,
       phone: phone ?? this.phone,
+      address: address ?? this.address,
+      cnic: cnic ?? this.cnic,
+      role: role ?? this.role,
+      photoPath: photoPath ?? this.photoPath,
       wagePerDay: wagePerDay ?? this.wagePerDay,
       totalPaid: totalPaid ?? this.totalPaid,
+      totalPending: totalPending ?? this.totalPending,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -617,17 +932,35 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
+    if (userPhone.present) {
+      map['user_phone'] = Variable<String>(userPhone.value);
+    }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
     }
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
     }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (cnic.present) {
+      map['cnic'] = Variable<String>(cnic.value);
+    }
+    if (role.present) {
+      map['role'] = Variable<String>(role.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
     if (wagePerDay.present) {
       map['wage_per_day'] = Variable<double>(wagePerDay.value);
     }
     if (totalPaid.present) {
       map['total_paid'] = Variable<double>(totalPaid.value);
+    }
+    if (totalPending.present) {
+      map['total_pending'] = Variable<double>(totalPending.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -639,10 +972,16 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
   String toString() {
     return (StringBuffer('WorkersCompanion(')
           ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
+          ..write('address: $address, ')
+          ..write('cnic: $cnic, ')
+          ..write('role: $role, ')
+          ..write('photoPath: $photoPath, ')
           ..write('wagePerDay: $wagePerDay, ')
           ..write('totalPaid: $totalPaid, ')
+          ..write('totalPending: $totalPending, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -663,6 +1002,12 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
       requiredDuringInsert: false,
       defaultConstraints:
           GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _userPhoneMeta =
+      const VerificationMeta('userPhone');
+  @override
+  late final GeneratedColumn<String> userPhone = GeneratedColumn<String>(
+      'user_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
   static const VerificationMeta _farmerIdMeta =
       const VerificationMeta('farmerId');
   @override
@@ -670,8 +1015,8 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
       'farmer_id', aliasedName, false,
       type: DriftSqlType.int,
       requiredDuringInsert: true,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES farmers (id)'));
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES farmers (id) ON DELETE CASCADE'));
   static const VerificationMeta _cropTypeMeta =
       const VerificationMeta('cropType');
   @override
@@ -683,11 +1028,11 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
   late final GeneratedColumn<double> acres = GeneratedColumn<double>(
       'acres', aliasedName, false,
       type: DriftSqlType.double, requiredDuringInsert: true);
-  static const VerificationMeta _fuelUsedMeta =
-      const VerificationMeta('fuelUsed');
+  static const VerificationMeta _ratePerAcreMeta =
+      const VerificationMeta('ratePerAcre');
   @override
-  late final GeneratedColumn<double> fuelUsed = GeneratedColumn<double>(
-      'fuel_used', aliasedName, false,
+  late final GeneratedColumn<double> ratePerAcre = GeneratedColumn<double>(
+      'rate_per_acre', aliasedName, false,
       type: DriftSqlType.double,
       requiredDuringInsert: false,
       defaultValue: const Constant(0.0));
@@ -699,6 +1044,70 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
       type: DriftSqlType.double,
       requiredDuringInsert: false,
       defaultValue: const Constant(0.0));
+  static const VerificationMeta _farmerPaidMeta =
+      const VerificationMeta('farmerPaid');
+  @override
+  late final GeneratedColumn<double> farmerPaid = GeneratedColumn<double>(
+      'farmer_paid', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _farmerRemainingMeta =
+      const VerificationMeta('farmerRemaining');
+  @override
+  late final GeneratedColumn<double> farmerRemaining = GeneratedColumn<double>(
+      'farmer_remaining', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _fuelLitersMeta =
+      const VerificationMeta('fuelLiters');
+  @override
+  late final GeneratedColumn<double> fuelLiters = GeneratedColumn<double>(
+      'fuel_liters', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _fuelPricePerLiterMeta =
+      const VerificationMeta('fuelPricePerLiter');
+  @override
+  late final GeneratedColumn<double> fuelPricePerLiter =
+      GeneratedColumn<double>('fuel_price_per_liter', aliasedName, false,
+          type: DriftSqlType.double,
+          requiredDuringInsert: false,
+          defaultValue: const Constant(0.0));
+  static const VerificationMeta _fuelCostMeta =
+      const VerificationMeta('fuelCost');
+  @override
+  late final GeneratedColumn<double> fuelCost = GeneratedColumn<double>(
+      'fuel_cost', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _workerWagesMeta =
+      const VerificationMeta('workerWages');
+  @override
+  late final GeneratedColumn<double> workerWages = GeneratedColumn<double>(
+      'worker_wages', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _partsCostMeta =
+      const VerificationMeta('partsCost');
+  @override
+  late final GeneratedColumn<double> partsCost = GeneratedColumn<double>(
+      'parts_cost', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _otherExpensesMeta =
+      const VerificationMeta('otherExpenses');
+  @override
+  late final GeneratedColumn<double> otherExpenses = GeneratedColumn<double>(
+      'other_expenses', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
   static const VerificationMeta _totalExpenseMeta =
       const VerificationMeta('totalExpense');
   @override
@@ -707,10 +1116,11 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
       type: DriftSqlType.double,
       requiredDuringInsert: false,
       defaultValue: const Constant(0.0));
-  static const VerificationMeta _profitMeta = const VerificationMeta('profit');
+  static const VerificationMeta _netProfitMeta =
+      const VerificationMeta('netProfit');
   @override
-  late final GeneratedColumn<double> profit = GeneratedColumn<double>(
-      'profit', aliasedName, false,
+  late final GeneratedColumn<double> netProfit = GeneratedColumn<double>(
+      'net_profit', aliasedName, false,
       type: DriftSqlType.double,
       requiredDuringInsert: false,
       defaultValue: const Constant(0.0));
@@ -727,6 +1137,13 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
   late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
       'photo_path', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
   static const VerificationMeta _jobDateMeta =
       const VerificationMeta('jobDate');
   @override
@@ -738,15 +1155,25 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
   @override
   List<GeneratedColumn> get $columns => [
         id,
+        userPhone,
         farmerId,
         cropType,
         acres,
-        fuelUsed,
+        ratePerAcre,
         totalIncome,
+        farmerPaid,
+        farmerRemaining,
+        fuelLiters,
+        fuelPricePerLiter,
+        fuelCost,
+        workerWages,
+        partsCost,
+        otherExpenses,
         totalExpense,
-        profit,
+        netProfit,
         status,
         photoPath,
+        notes,
         jobDate
       ];
   @override
@@ -761,6 +1188,12 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
     final data = instance.toColumns(true);
     if (data.containsKey('id')) {
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('user_phone')) {
+      context.handle(_userPhoneMeta,
+          userPhone.isAcceptableOrUnknown(data['user_phone']!, _userPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_userPhoneMeta);
     }
     if (data.containsKey('farmer_id')) {
       context.handle(_farmerIdMeta,
@@ -780,9 +1213,11 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
     } else if (isInserting) {
       context.missing(_acresMeta);
     }
-    if (data.containsKey('fuel_used')) {
-      context.handle(_fuelUsedMeta,
-          fuelUsed.isAcceptableOrUnknown(data['fuel_used']!, _fuelUsedMeta));
+    if (data.containsKey('rate_per_acre')) {
+      context.handle(
+          _ratePerAcreMeta,
+          ratePerAcre.isAcceptableOrUnknown(
+              data['rate_per_acre']!, _ratePerAcreMeta));
     }
     if (data.containsKey('total_income')) {
       context.handle(
@@ -790,15 +1225,59 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
           totalIncome.isAcceptableOrUnknown(
               data['total_income']!, _totalIncomeMeta));
     }
+    if (data.containsKey('farmer_paid')) {
+      context.handle(
+          _farmerPaidMeta,
+          farmerPaid.isAcceptableOrUnknown(
+              data['farmer_paid']!, _farmerPaidMeta));
+    }
+    if (data.containsKey('farmer_remaining')) {
+      context.handle(
+          _farmerRemainingMeta,
+          farmerRemaining.isAcceptableOrUnknown(
+              data['farmer_remaining']!, _farmerRemainingMeta));
+    }
+    if (data.containsKey('fuel_liters')) {
+      context.handle(
+          _fuelLitersMeta,
+          fuelLiters.isAcceptableOrUnknown(
+              data['fuel_liters']!, _fuelLitersMeta));
+    }
+    if (data.containsKey('fuel_price_per_liter')) {
+      context.handle(
+          _fuelPricePerLiterMeta,
+          fuelPricePerLiter.isAcceptableOrUnknown(
+              data['fuel_price_per_liter']!, _fuelPricePerLiterMeta));
+    }
+    if (data.containsKey('fuel_cost')) {
+      context.handle(_fuelCostMeta,
+          fuelCost.isAcceptableOrUnknown(data['fuel_cost']!, _fuelCostMeta));
+    }
+    if (data.containsKey('worker_wages')) {
+      context.handle(
+          _workerWagesMeta,
+          workerWages.isAcceptableOrUnknown(
+              data['worker_wages']!, _workerWagesMeta));
+    }
+    if (data.containsKey('parts_cost')) {
+      context.handle(_partsCostMeta,
+          partsCost.isAcceptableOrUnknown(data['parts_cost']!, _partsCostMeta));
+    }
+    if (data.containsKey('other_expenses')) {
+      context.handle(
+          _otherExpensesMeta,
+          otherExpenses.isAcceptableOrUnknown(
+              data['other_expenses']!, _otherExpensesMeta));
+    }
     if (data.containsKey('total_expense')) {
       context.handle(
           _totalExpenseMeta,
           totalExpense.isAcceptableOrUnknown(
               data['total_expense']!, _totalExpenseMeta));
     }
-    if (data.containsKey('profit')) {
-      context.handle(_profitMeta,
-          profit.isAcceptableOrUnknown(data['profit']!, _profitMeta));
+    if (data.containsKey('net_profit')) {
+      context.handle(_netProfitMeta,
+          netProfit.isAcceptableOrUnknown(data['net_profit']!, _netProfitMeta));
     }
     if (data.containsKey('status')) {
       context.handle(_statusMeta,
@@ -807,6 +1286,10 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
     if (data.containsKey('photo_path')) {
       context.handle(_photoPathMeta,
           photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
     }
     if (data.containsKey('job_date')) {
       context.handle(_jobDateMeta,
@@ -823,24 +1306,44 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
     return Job(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      userPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_phone'])!,
       farmerId: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}farmer_id'])!,
       cropType: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}crop_type'])!,
       acres: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}acres'])!,
-      fuelUsed: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}fuel_used'])!,
+      ratePerAcre: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}rate_per_acre'])!,
       totalIncome: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}total_income'])!,
+      farmerPaid: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}farmer_paid'])!,
+      farmerRemaining: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}farmer_remaining'])!,
+      fuelLiters: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}fuel_liters'])!,
+      fuelPricePerLiter: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}fuel_price_per_liter'])!,
+      fuelCost: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}fuel_cost'])!,
+      workerWages: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}worker_wages'])!,
+      partsCost: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}parts_cost'])!,
+      otherExpenses: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}other_expenses'])!,
       totalExpense: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}total_expense'])!,
-      profit: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}profit'])!,
+      netProfit: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}net_profit'])!,
       status: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
       photoPath: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
       jobDate: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}job_date'])!,
     );
@@ -854,43 +1357,73 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
 
 class Job extends DataClass implements Insertable<Job> {
   final int id;
+  final String userPhone;
   final int farmerId;
   final String cropType;
   final double acres;
-  final double fuelUsed;
+  final double ratePerAcre;
   final double totalIncome;
+  final double farmerPaid;
+  final double farmerRemaining;
+  final double fuelLiters;
+  final double fuelPricePerLiter;
+  final double fuelCost;
+  final double workerWages;
+  final double partsCost;
+  final double otherExpenses;
   final double totalExpense;
-  final double profit;
+  final double netProfit;
   final String status;
   final String? photoPath;
+  final String notes;
   final DateTime jobDate;
   const Job(
       {required this.id,
+      required this.userPhone,
       required this.farmerId,
       required this.cropType,
       required this.acres,
-      required this.fuelUsed,
+      required this.ratePerAcre,
       required this.totalIncome,
+      required this.farmerPaid,
+      required this.farmerRemaining,
+      required this.fuelLiters,
+      required this.fuelPricePerLiter,
+      required this.fuelCost,
+      required this.workerWages,
+      required this.partsCost,
+      required this.otherExpenses,
       required this.totalExpense,
-      required this.profit,
+      required this.netProfit,
       required this.status,
       this.photoPath,
+      required this.notes,
       required this.jobDate});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
+    map['user_phone'] = Variable<String>(userPhone);
     map['farmer_id'] = Variable<int>(farmerId);
     map['crop_type'] = Variable<String>(cropType);
     map['acres'] = Variable<double>(acres);
-    map['fuel_used'] = Variable<double>(fuelUsed);
+    map['rate_per_acre'] = Variable<double>(ratePerAcre);
     map['total_income'] = Variable<double>(totalIncome);
+    map['farmer_paid'] = Variable<double>(farmerPaid);
+    map['farmer_remaining'] = Variable<double>(farmerRemaining);
+    map['fuel_liters'] = Variable<double>(fuelLiters);
+    map['fuel_price_per_liter'] = Variable<double>(fuelPricePerLiter);
+    map['fuel_cost'] = Variable<double>(fuelCost);
+    map['worker_wages'] = Variable<double>(workerWages);
+    map['parts_cost'] = Variable<double>(partsCost);
+    map['other_expenses'] = Variable<double>(otherExpenses);
     map['total_expense'] = Variable<double>(totalExpense);
-    map['profit'] = Variable<double>(profit);
+    map['net_profit'] = Variable<double>(netProfit);
     map['status'] = Variable<String>(status);
     if (!nullToAbsent || photoPath != null) {
       map['photo_path'] = Variable<String>(photoPath);
     }
+    map['notes'] = Variable<String>(notes);
     map['job_date'] = Variable<DateTime>(jobDate);
     return map;
   }
@@ -898,17 +1431,27 @@ class Job extends DataClass implements Insertable<Job> {
   JobsCompanion toCompanion(bool nullToAbsent) {
     return JobsCompanion(
       id: Value(id),
+      userPhone: Value(userPhone),
       farmerId: Value(farmerId),
       cropType: Value(cropType),
       acres: Value(acres),
-      fuelUsed: Value(fuelUsed),
+      ratePerAcre: Value(ratePerAcre),
       totalIncome: Value(totalIncome),
+      farmerPaid: Value(farmerPaid),
+      farmerRemaining: Value(farmerRemaining),
+      fuelLiters: Value(fuelLiters),
+      fuelPricePerLiter: Value(fuelPricePerLiter),
+      fuelCost: Value(fuelCost),
+      workerWages: Value(workerWages),
+      partsCost: Value(partsCost),
+      otherExpenses: Value(otherExpenses),
       totalExpense: Value(totalExpense),
-      profit: Value(profit),
+      netProfit: Value(netProfit),
       status: Value(status),
       photoPath: photoPath == null && nullToAbsent
           ? const Value.absent()
           : Value(photoPath),
+      notes: Value(notes),
       jobDate: Value(jobDate),
     );
   }
@@ -918,15 +1461,25 @@ class Job extends DataClass implements Insertable<Job> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Job(
       id: serializer.fromJson<int>(json['id']),
+      userPhone: serializer.fromJson<String>(json['userPhone']),
       farmerId: serializer.fromJson<int>(json['farmerId']),
       cropType: serializer.fromJson<String>(json['cropType']),
       acres: serializer.fromJson<double>(json['acres']),
-      fuelUsed: serializer.fromJson<double>(json['fuelUsed']),
+      ratePerAcre: serializer.fromJson<double>(json['ratePerAcre']),
       totalIncome: serializer.fromJson<double>(json['totalIncome']),
+      farmerPaid: serializer.fromJson<double>(json['farmerPaid']),
+      farmerRemaining: serializer.fromJson<double>(json['farmerRemaining']),
+      fuelLiters: serializer.fromJson<double>(json['fuelLiters']),
+      fuelPricePerLiter: serializer.fromJson<double>(json['fuelPricePerLiter']),
+      fuelCost: serializer.fromJson<double>(json['fuelCost']),
+      workerWages: serializer.fromJson<double>(json['workerWages']),
+      partsCost: serializer.fromJson<double>(json['partsCost']),
+      otherExpenses: serializer.fromJson<double>(json['otherExpenses']),
       totalExpense: serializer.fromJson<double>(json['totalExpense']),
-      profit: serializer.fromJson<double>(json['profit']),
+      netProfit: serializer.fromJson<double>(json['netProfit']),
       status: serializer.fromJson<String>(json['status']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
+      notes: serializer.fromJson<String>(json['notes']),
       jobDate: serializer.fromJson<DateTime>(json['jobDate']),
     );
   }
@@ -935,173 +1488,315 @@ class Job extends DataClass implements Insertable<Job> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
+      'userPhone': serializer.toJson<String>(userPhone),
       'farmerId': serializer.toJson<int>(farmerId),
       'cropType': serializer.toJson<String>(cropType),
       'acres': serializer.toJson<double>(acres),
-      'fuelUsed': serializer.toJson<double>(fuelUsed),
+      'ratePerAcre': serializer.toJson<double>(ratePerAcre),
       'totalIncome': serializer.toJson<double>(totalIncome),
+      'farmerPaid': serializer.toJson<double>(farmerPaid),
+      'farmerRemaining': serializer.toJson<double>(farmerRemaining),
+      'fuelLiters': serializer.toJson<double>(fuelLiters),
+      'fuelPricePerLiter': serializer.toJson<double>(fuelPricePerLiter),
+      'fuelCost': serializer.toJson<double>(fuelCost),
+      'workerWages': serializer.toJson<double>(workerWages),
+      'partsCost': serializer.toJson<double>(partsCost),
+      'otherExpenses': serializer.toJson<double>(otherExpenses),
       'totalExpense': serializer.toJson<double>(totalExpense),
-      'profit': serializer.toJson<double>(profit),
+      'netProfit': serializer.toJson<double>(netProfit),
       'status': serializer.toJson<String>(status),
       'photoPath': serializer.toJson<String?>(photoPath),
+      'notes': serializer.toJson<String>(notes),
       'jobDate': serializer.toJson<DateTime>(jobDate),
     };
   }
 
   Job copyWith(
           {int? id,
+          String? userPhone,
           int? farmerId,
           String? cropType,
           double? acres,
-          double? fuelUsed,
+          double? ratePerAcre,
           double? totalIncome,
+          double? farmerPaid,
+          double? farmerRemaining,
+          double? fuelLiters,
+          double? fuelPricePerLiter,
+          double? fuelCost,
+          double? workerWages,
+          double? partsCost,
+          double? otherExpenses,
           double? totalExpense,
-          double? profit,
+          double? netProfit,
           String? status,
           Value<String?> photoPath = const Value.absent(),
+          String? notes,
           DateTime? jobDate}) =>
       Job(
         id: id ?? this.id,
+        userPhone: userPhone ?? this.userPhone,
         farmerId: farmerId ?? this.farmerId,
         cropType: cropType ?? this.cropType,
         acres: acres ?? this.acres,
-        fuelUsed: fuelUsed ?? this.fuelUsed,
+        ratePerAcre: ratePerAcre ?? this.ratePerAcre,
         totalIncome: totalIncome ?? this.totalIncome,
+        farmerPaid: farmerPaid ?? this.farmerPaid,
+        farmerRemaining: farmerRemaining ?? this.farmerRemaining,
+        fuelLiters: fuelLiters ?? this.fuelLiters,
+        fuelPricePerLiter: fuelPricePerLiter ?? this.fuelPricePerLiter,
+        fuelCost: fuelCost ?? this.fuelCost,
+        workerWages: workerWages ?? this.workerWages,
+        partsCost: partsCost ?? this.partsCost,
+        otherExpenses: otherExpenses ?? this.otherExpenses,
         totalExpense: totalExpense ?? this.totalExpense,
-        profit: profit ?? this.profit,
+        netProfit: netProfit ?? this.netProfit,
         status: status ?? this.status,
         photoPath: photoPath.present ? photoPath.value : this.photoPath,
+        notes: notes ?? this.notes,
         jobDate: jobDate ?? this.jobDate,
       );
   @override
   String toString() {
     return (StringBuffer('Job(')
           ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
           ..write('farmerId: $farmerId, ')
           ..write('cropType: $cropType, ')
           ..write('acres: $acres, ')
-          ..write('fuelUsed: $fuelUsed, ')
+          ..write('ratePerAcre: $ratePerAcre, ')
           ..write('totalIncome: $totalIncome, ')
+          ..write('farmerPaid: $farmerPaid, ')
+          ..write('farmerRemaining: $farmerRemaining, ')
+          ..write('fuelLiters: $fuelLiters, ')
+          ..write('fuelPricePerLiter: $fuelPricePerLiter, ')
+          ..write('fuelCost: $fuelCost, ')
+          ..write('workerWages: $workerWages, ')
+          ..write('partsCost: $partsCost, ')
+          ..write('otherExpenses: $otherExpenses, ')
           ..write('totalExpense: $totalExpense, ')
-          ..write('profit: $profit, ')
+          ..write('netProfit: $netProfit, ')
           ..write('status: $status, ')
           ..write('photoPath: $photoPath, ')
+          ..write('notes: $notes, ')
           ..write('jobDate: $jobDate')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, farmerId, cropType, acres, fuelUsed,
-      totalIncome, totalExpense, profit, status, photoPath, jobDate);
+  int get hashCode => Object.hashAll([
+        id,
+        userPhone,
+        farmerId,
+        cropType,
+        acres,
+        ratePerAcre,
+        totalIncome,
+        farmerPaid,
+        farmerRemaining,
+        fuelLiters,
+        fuelPricePerLiter,
+        fuelCost,
+        workerWages,
+        partsCost,
+        otherExpenses,
+        totalExpense,
+        netProfit,
+        status,
+        photoPath,
+        notes,
+        jobDate
+      ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Job &&
           other.id == this.id &&
+          other.userPhone == this.userPhone &&
           other.farmerId == this.farmerId &&
           other.cropType == this.cropType &&
           other.acres == this.acres &&
-          other.fuelUsed == this.fuelUsed &&
+          other.ratePerAcre == this.ratePerAcre &&
           other.totalIncome == this.totalIncome &&
+          other.farmerPaid == this.farmerPaid &&
+          other.farmerRemaining == this.farmerRemaining &&
+          other.fuelLiters == this.fuelLiters &&
+          other.fuelPricePerLiter == this.fuelPricePerLiter &&
+          other.fuelCost == this.fuelCost &&
+          other.workerWages == this.workerWages &&
+          other.partsCost == this.partsCost &&
+          other.otherExpenses == this.otherExpenses &&
           other.totalExpense == this.totalExpense &&
-          other.profit == this.profit &&
+          other.netProfit == this.netProfit &&
           other.status == this.status &&
           other.photoPath == this.photoPath &&
+          other.notes == this.notes &&
           other.jobDate == this.jobDate);
 }
 
 class JobsCompanion extends UpdateCompanion<Job> {
   final Value<int> id;
+  final Value<String> userPhone;
   final Value<int> farmerId;
   final Value<String> cropType;
   final Value<double> acres;
-  final Value<double> fuelUsed;
+  final Value<double> ratePerAcre;
   final Value<double> totalIncome;
+  final Value<double> farmerPaid;
+  final Value<double> farmerRemaining;
+  final Value<double> fuelLiters;
+  final Value<double> fuelPricePerLiter;
+  final Value<double> fuelCost;
+  final Value<double> workerWages;
+  final Value<double> partsCost;
+  final Value<double> otherExpenses;
   final Value<double> totalExpense;
-  final Value<double> profit;
+  final Value<double> netProfit;
   final Value<String> status;
   final Value<String?> photoPath;
+  final Value<String> notes;
   final Value<DateTime> jobDate;
   const JobsCompanion({
     this.id = const Value.absent(),
+    this.userPhone = const Value.absent(),
     this.farmerId = const Value.absent(),
     this.cropType = const Value.absent(),
     this.acres = const Value.absent(),
-    this.fuelUsed = const Value.absent(),
+    this.ratePerAcre = const Value.absent(),
     this.totalIncome = const Value.absent(),
+    this.farmerPaid = const Value.absent(),
+    this.farmerRemaining = const Value.absent(),
+    this.fuelLiters = const Value.absent(),
+    this.fuelPricePerLiter = const Value.absent(),
+    this.fuelCost = const Value.absent(),
+    this.workerWages = const Value.absent(),
+    this.partsCost = const Value.absent(),
+    this.otherExpenses = const Value.absent(),
     this.totalExpense = const Value.absent(),
-    this.profit = const Value.absent(),
+    this.netProfit = const Value.absent(),
     this.status = const Value.absent(),
     this.photoPath = const Value.absent(),
+    this.notes = const Value.absent(),
     this.jobDate = const Value.absent(),
   });
   JobsCompanion.insert({
     this.id = const Value.absent(),
+    required String userPhone,
     required int farmerId,
     required String cropType,
     required double acres,
-    this.fuelUsed = const Value.absent(),
+    this.ratePerAcre = const Value.absent(),
     this.totalIncome = const Value.absent(),
+    this.farmerPaid = const Value.absent(),
+    this.farmerRemaining = const Value.absent(),
+    this.fuelLiters = const Value.absent(),
+    this.fuelPricePerLiter = const Value.absent(),
+    this.fuelCost = const Value.absent(),
+    this.workerWages = const Value.absent(),
+    this.partsCost = const Value.absent(),
+    this.otherExpenses = const Value.absent(),
     this.totalExpense = const Value.absent(),
-    this.profit = const Value.absent(),
+    this.netProfit = const Value.absent(),
     this.status = const Value.absent(),
     this.photoPath = const Value.absent(),
+    this.notes = const Value.absent(),
     this.jobDate = const Value.absent(),
-  })  : farmerId = Value(farmerId),
+  })  : userPhone = Value(userPhone),
+        farmerId = Value(farmerId),
         cropType = Value(cropType),
         acres = Value(acres);
   static Insertable<Job> custom({
     Expression<int>? id,
+    Expression<String>? userPhone,
     Expression<int>? farmerId,
     Expression<String>? cropType,
     Expression<double>? acres,
-    Expression<double>? fuelUsed,
+    Expression<double>? ratePerAcre,
     Expression<double>? totalIncome,
+    Expression<double>? farmerPaid,
+    Expression<double>? farmerRemaining,
+    Expression<double>? fuelLiters,
+    Expression<double>? fuelPricePerLiter,
+    Expression<double>? fuelCost,
+    Expression<double>? workerWages,
+    Expression<double>? partsCost,
+    Expression<double>? otherExpenses,
     Expression<double>? totalExpense,
-    Expression<double>? profit,
+    Expression<double>? netProfit,
     Expression<String>? status,
     Expression<String>? photoPath,
+    Expression<String>? notes,
     Expression<DateTime>? jobDate,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (userPhone != null) 'user_phone': userPhone,
       if (farmerId != null) 'farmer_id': farmerId,
       if (cropType != null) 'crop_type': cropType,
       if (acres != null) 'acres': acres,
-      if (fuelUsed != null) 'fuel_used': fuelUsed,
+      if (ratePerAcre != null) 'rate_per_acre': ratePerAcre,
       if (totalIncome != null) 'total_income': totalIncome,
+      if (farmerPaid != null) 'farmer_paid': farmerPaid,
+      if (farmerRemaining != null) 'farmer_remaining': farmerRemaining,
+      if (fuelLiters != null) 'fuel_liters': fuelLiters,
+      if (fuelPricePerLiter != null) 'fuel_price_per_liter': fuelPricePerLiter,
+      if (fuelCost != null) 'fuel_cost': fuelCost,
+      if (workerWages != null) 'worker_wages': workerWages,
+      if (partsCost != null) 'parts_cost': partsCost,
+      if (otherExpenses != null) 'other_expenses': otherExpenses,
       if (totalExpense != null) 'total_expense': totalExpense,
-      if (profit != null) 'profit': profit,
+      if (netProfit != null) 'net_profit': netProfit,
       if (status != null) 'status': status,
       if (photoPath != null) 'photo_path': photoPath,
+      if (notes != null) 'notes': notes,
       if (jobDate != null) 'job_date': jobDate,
     });
   }
 
   JobsCompanion copyWith(
       {Value<int>? id,
+      Value<String>? userPhone,
       Value<int>? farmerId,
       Value<String>? cropType,
       Value<double>? acres,
-      Value<double>? fuelUsed,
+      Value<double>? ratePerAcre,
       Value<double>? totalIncome,
+      Value<double>? farmerPaid,
+      Value<double>? farmerRemaining,
+      Value<double>? fuelLiters,
+      Value<double>? fuelPricePerLiter,
+      Value<double>? fuelCost,
+      Value<double>? workerWages,
+      Value<double>? partsCost,
+      Value<double>? otherExpenses,
       Value<double>? totalExpense,
-      Value<double>? profit,
+      Value<double>? netProfit,
       Value<String>? status,
       Value<String?>? photoPath,
+      Value<String>? notes,
       Value<DateTime>? jobDate}) {
     return JobsCompanion(
       id: id ?? this.id,
+      userPhone: userPhone ?? this.userPhone,
       farmerId: farmerId ?? this.farmerId,
       cropType: cropType ?? this.cropType,
       acres: acres ?? this.acres,
-      fuelUsed: fuelUsed ?? this.fuelUsed,
+      ratePerAcre: ratePerAcre ?? this.ratePerAcre,
       totalIncome: totalIncome ?? this.totalIncome,
+      farmerPaid: farmerPaid ?? this.farmerPaid,
+      farmerRemaining: farmerRemaining ?? this.farmerRemaining,
+      fuelLiters: fuelLiters ?? this.fuelLiters,
+      fuelPricePerLiter: fuelPricePerLiter ?? this.fuelPricePerLiter,
+      fuelCost: fuelCost ?? this.fuelCost,
+      workerWages: workerWages ?? this.workerWages,
+      partsCost: partsCost ?? this.partsCost,
+      otherExpenses: otherExpenses ?? this.otherExpenses,
       totalExpense: totalExpense ?? this.totalExpense,
-      profit: profit ?? this.profit,
+      netProfit: netProfit ?? this.netProfit,
       status: status ?? this.status,
       photoPath: photoPath ?? this.photoPath,
+      notes: notes ?? this.notes,
       jobDate: jobDate ?? this.jobDate,
     );
   }
@@ -1112,6 +1807,9 @@ class JobsCompanion extends UpdateCompanion<Job> {
     if (id.present) {
       map['id'] = Variable<int>(id.value);
     }
+    if (userPhone.present) {
+      map['user_phone'] = Variable<String>(userPhone.value);
+    }
     if (farmerId.present) {
       map['farmer_id'] = Variable<int>(farmerId.value);
     }
@@ -1121,23 +1819,50 @@ class JobsCompanion extends UpdateCompanion<Job> {
     if (acres.present) {
       map['acres'] = Variable<double>(acres.value);
     }
-    if (fuelUsed.present) {
-      map['fuel_used'] = Variable<double>(fuelUsed.value);
+    if (ratePerAcre.present) {
+      map['rate_per_acre'] = Variable<double>(ratePerAcre.value);
     }
     if (totalIncome.present) {
       map['total_income'] = Variable<double>(totalIncome.value);
     }
+    if (farmerPaid.present) {
+      map['farmer_paid'] = Variable<double>(farmerPaid.value);
+    }
+    if (farmerRemaining.present) {
+      map['farmer_remaining'] = Variable<double>(farmerRemaining.value);
+    }
+    if (fuelLiters.present) {
+      map['fuel_liters'] = Variable<double>(fuelLiters.value);
+    }
+    if (fuelPricePerLiter.present) {
+      map['fuel_price_per_liter'] = Variable<double>(fuelPricePerLiter.value);
+    }
+    if (fuelCost.present) {
+      map['fuel_cost'] = Variable<double>(fuelCost.value);
+    }
+    if (workerWages.present) {
+      map['worker_wages'] = Variable<double>(workerWages.value);
+    }
+    if (partsCost.present) {
+      map['parts_cost'] = Variable<double>(partsCost.value);
+    }
+    if (otherExpenses.present) {
+      map['other_expenses'] = Variable<double>(otherExpenses.value);
+    }
     if (totalExpense.present) {
       map['total_expense'] = Variable<double>(totalExpense.value);
     }
-    if (profit.present) {
-      map['profit'] = Variable<double>(profit.value);
+    if (netProfit.present) {
+      map['net_profit'] = Variable<double>(netProfit.value);
     }
     if (status.present) {
       map['status'] = Variable<String>(status.value);
     }
     if (photoPath.present) {
       map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
     }
     if (jobDate.present) {
       map['job_date'] = Variable<DateTime>(jobDate.value);
@@ -1149,26 +1874,37 @@ class JobsCompanion extends UpdateCompanion<Job> {
   String toString() {
     return (StringBuffer('JobsCompanion(')
           ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
           ..write('farmerId: $farmerId, ')
           ..write('cropType: $cropType, ')
           ..write('acres: $acres, ')
-          ..write('fuelUsed: $fuelUsed, ')
+          ..write('ratePerAcre: $ratePerAcre, ')
           ..write('totalIncome: $totalIncome, ')
+          ..write('farmerPaid: $farmerPaid, ')
+          ..write('farmerRemaining: $farmerRemaining, ')
+          ..write('fuelLiters: $fuelLiters, ')
+          ..write('fuelPricePerLiter: $fuelPricePerLiter, ')
+          ..write('fuelCost: $fuelCost, ')
+          ..write('workerWages: $workerWages, ')
+          ..write('partsCost: $partsCost, ')
+          ..write('otherExpenses: $otherExpenses, ')
           ..write('totalExpense: $totalExpense, ')
-          ..write('profit: $profit, ')
+          ..write('netProfit: $netProfit, ')
           ..write('status: $status, ')
           ..write('photoPath: $photoPath, ')
+          ..write('notes: $notes, ')
           ..write('jobDate: $jobDate')
           ..write(')'))
         .toString();
   }
 }
 
-class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
+class $JobWorkersTable extends JobWorkers
+    with TableInfo<$JobWorkersTable, JobWorker> {
   @override
   final GeneratedDatabase attachedDatabase;
   final String? _alias;
-  $ExpensesTable(this.attachedDatabase, [this._alias]);
+  $JobWorkersTable(this.attachedDatabase, [this._alias]);
   static const VerificationMeta _idMeta = const VerificationMeta('id');
   @override
   late final GeneratedColumn<int> id = GeneratedColumn<int>(
@@ -1184,26 +1920,42 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
       'job_id', aliasedName, false,
       type: DriftSqlType.int,
       requiredDuringInsert: true,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('REFERENCES jobs (id)'));
-  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES jobs (id) ON DELETE CASCADE'));
+  static const VerificationMeta _workerIdMeta =
+      const VerificationMeta('workerId');
   @override
-  late final GeneratedColumn<String> title = GeneratedColumn<String>(
-      'title', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  late final GeneratedColumn<int> workerId = GeneratedColumn<int>(
+      'worker_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES workers (id) ON DELETE CASCADE'));
+  static const VerificationMeta _daysWorkedMeta =
+      const VerificationMeta('daysWorked');
   @override
-  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
-      'amount', aliasedName, false,
-      type: DriftSqlType.double, requiredDuringInsert: true);
-  static const VerificationMeta _categoryMeta =
-      const VerificationMeta('category');
-  @override
-  late final GeneratedColumn<String> category = GeneratedColumn<String>(
-      'category', aliasedName, false,
-      type: DriftSqlType.string,
+  late final GeneratedColumn<int> daysWorked = GeneratedColumn<int>(
+      'days_worked', aliasedName, false,
+      type: DriftSqlType.int,
       requiredDuringInsert: false,
-      defaultValue: const Constant('general'));
+      defaultValue: const Constant(0));
+  static const VerificationMeta _wagesAmountMeta =
+      const VerificationMeta('wagesAmount');
+  @override
+  late final GeneratedColumn<double> wagesAmount = GeneratedColumn<double>(
+      'wages_amount', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _isPaidMeta = const VerificationMeta('isPaid');
+  @override
+  late final GeneratedColumn<bool> isPaid = GeneratedColumn<bool>(
+      'is_paid', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_paid" IN (0, 1))'),
+      defaultValue: const Constant(false));
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -1214,14 +1966,14 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
       defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, jobId, title, amount, category, createdAt];
+      [id, jobId, workerId, daysWorked, wagesAmount, isPaid, createdAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
   String get actualTableName => $name;
-  static const String $name = 'expenses';
+  static const String $name = 'job_workers';
   @override
-  VerificationContext validateIntegrity(Insertable<Expense> instance,
+  VerificationContext validateIntegrity(Insertable<JobWorker> instance,
       {bool isInserting = false}) {
     final context = VerificationContext();
     final data = instance.toColumns(true);
@@ -1234,21 +1986,27 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
     } else if (isInserting) {
       context.missing(_jobIdMeta);
     }
-    if (data.containsKey('title')) {
+    if (data.containsKey('worker_id')) {
+      context.handle(_workerIdMeta,
+          workerId.isAcceptableOrUnknown(data['worker_id']!, _workerIdMeta));
+    } else if (isInserting) {
+      context.missing(_workerIdMeta);
+    }
+    if (data.containsKey('days_worked')) {
       context.handle(
-          _titleMeta, title.isAcceptableOrUnknown(data['title']!, _titleMeta));
-    } else if (isInserting) {
-      context.missing(_titleMeta);
+          _daysWorkedMeta,
+          daysWorked.isAcceptableOrUnknown(
+              data['days_worked']!, _daysWorkedMeta));
     }
-    if (data.containsKey('amount')) {
-      context.handle(_amountMeta,
-          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
-    } else if (isInserting) {
-      context.missing(_amountMeta);
+    if (data.containsKey('wages_amount')) {
+      context.handle(
+          _wagesAmountMeta,
+          wagesAmount.isAcceptableOrUnknown(
+              data['wages_amount']!, _wagesAmountMeta));
     }
-    if (data.containsKey('category')) {
-      context.handle(_categoryMeta,
-          category.isAcceptableOrUnknown(data['category']!, _categoryMeta));
+    if (data.containsKey('is_paid')) {
+      context.handle(_isPaidMeta,
+          isPaid.isAcceptableOrUnknown(data['is_paid']!, _isPaidMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -1260,76 +2018,83 @@ class $ExpensesTable extends Expenses with TableInfo<$ExpensesTable, Expense> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
-  Expense map(Map<String, dynamic> data, {String? tablePrefix}) {
+  JobWorker map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Expense(
+    return JobWorker(
       id: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
       jobId: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}job_id'])!,
-      title: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}title'])!,
-      amount: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}amount'])!,
-      category: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}category'])!,
+      workerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}worker_id'])!,
+      daysWorked: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}days_worked'])!,
+      wagesAmount: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}wages_amount'])!,
+      isPaid: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_paid'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
   }
 
   @override
-  $ExpensesTable createAlias(String alias) {
-    return $ExpensesTable(attachedDatabase, alias);
+  $JobWorkersTable createAlias(String alias) {
+    return $JobWorkersTable(attachedDatabase, alias);
   }
 }
 
-class Expense extends DataClass implements Insertable<Expense> {
+class JobWorker extends DataClass implements Insertable<JobWorker> {
   final int id;
   final int jobId;
-  final String title;
-  final double amount;
-  final String category;
+  final int workerId;
+  final int daysWorked;
+  final double wagesAmount;
+  final bool isPaid;
   final DateTime createdAt;
-  const Expense(
+  const JobWorker(
       {required this.id,
       required this.jobId,
-      required this.title,
-      required this.amount,
-      required this.category,
+      required this.workerId,
+      required this.daysWorked,
+      required this.wagesAmount,
+      required this.isPaid,
       required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<int>(id);
     map['job_id'] = Variable<int>(jobId);
-    map['title'] = Variable<String>(title);
-    map['amount'] = Variable<double>(amount);
-    map['category'] = Variable<String>(category);
+    map['worker_id'] = Variable<int>(workerId);
+    map['days_worked'] = Variable<int>(daysWorked);
+    map['wages_amount'] = Variable<double>(wagesAmount);
+    map['is_paid'] = Variable<bool>(isPaid);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
 
-  ExpensesCompanion toCompanion(bool nullToAbsent) {
-    return ExpensesCompanion(
+  JobWorkersCompanion toCompanion(bool nullToAbsent) {
+    return JobWorkersCompanion(
       id: Value(id),
       jobId: Value(jobId),
-      title: Value(title),
-      amount: Value(amount),
-      category: Value(category),
+      workerId: Value(workerId),
+      daysWorked: Value(daysWorked),
+      wagesAmount: Value(wagesAmount),
+      isPaid: Value(isPaid),
       createdAt: Value(createdAt),
     );
   }
 
-  factory Expense.fromJson(Map<String, dynamic> json,
+  factory JobWorker.fromJson(Map<String, dynamic> json,
       {ValueSerializer? serializer}) {
     serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Expense(
+    return JobWorker(
       id: serializer.fromJson<int>(json['id']),
       jobId: serializer.fromJson<int>(json['jobId']),
-      title: serializer.fromJson<String>(json['title']),
-      amount: serializer.fromJson<double>(json['amount']),
-      category: serializer.fromJson<String>(json['category']),
+      workerId: serializer.fromJson<int>(json['workerId']),
+      daysWorked: serializer.fromJson<int>(json['daysWorked']),
+      wagesAmount: serializer.fromJson<double>(json['wagesAmount']),
+      isPaid: serializer.fromJson<bool>(json['isPaid']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1339,112 +2104,123 @@ class Expense extends DataClass implements Insertable<Expense> {
     return <String, dynamic>{
       'id': serializer.toJson<int>(id),
       'jobId': serializer.toJson<int>(jobId),
-      'title': serializer.toJson<String>(title),
-      'amount': serializer.toJson<double>(amount),
-      'category': serializer.toJson<String>(category),
+      'workerId': serializer.toJson<int>(workerId),
+      'daysWorked': serializer.toJson<int>(daysWorked),
+      'wagesAmount': serializer.toJson<double>(wagesAmount),
+      'isPaid': serializer.toJson<bool>(isPaid),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
 
-  Expense copyWith(
+  JobWorker copyWith(
           {int? id,
           int? jobId,
-          String? title,
-          double? amount,
-          String? category,
+          int? workerId,
+          int? daysWorked,
+          double? wagesAmount,
+          bool? isPaid,
           DateTime? createdAt}) =>
-      Expense(
+      JobWorker(
         id: id ?? this.id,
         jobId: jobId ?? this.jobId,
-        title: title ?? this.title,
-        amount: amount ?? this.amount,
-        category: category ?? this.category,
+        workerId: workerId ?? this.workerId,
+        daysWorked: daysWorked ?? this.daysWorked,
+        wagesAmount: wagesAmount ?? this.wagesAmount,
+        isPaid: isPaid ?? this.isPaid,
         createdAt: createdAt ?? this.createdAt,
       );
   @override
   String toString() {
-    return (StringBuffer('Expense(')
+    return (StringBuffer('JobWorker(')
           ..write('id: $id, ')
           ..write('jobId: $jobId, ')
-          ..write('title: $title, ')
-          ..write('amount: $amount, ')
-          ..write('category: $category, ')
+          ..write('workerId: $workerId, ')
+          ..write('daysWorked: $daysWorked, ')
+          ..write('wagesAmount: $wagesAmount, ')
+          ..write('isPaid: $isPaid, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, jobId, title, amount, category, createdAt);
+  int get hashCode => Object.hash(
+      id, jobId, workerId, daysWorked, wagesAmount, isPaid, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      (other is Expense &&
+      (other is JobWorker &&
           other.id == this.id &&
           other.jobId == this.jobId &&
-          other.title == this.title &&
-          other.amount == this.amount &&
-          other.category == this.category &&
+          other.workerId == this.workerId &&
+          other.daysWorked == this.daysWorked &&
+          other.wagesAmount == this.wagesAmount &&
+          other.isPaid == this.isPaid &&
           other.createdAt == this.createdAt);
 }
 
-class ExpensesCompanion extends UpdateCompanion<Expense> {
+class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
   final Value<int> id;
   final Value<int> jobId;
-  final Value<String> title;
-  final Value<double> amount;
-  final Value<String> category;
+  final Value<int> workerId;
+  final Value<int> daysWorked;
+  final Value<double> wagesAmount;
+  final Value<bool> isPaid;
   final Value<DateTime> createdAt;
-  const ExpensesCompanion({
+  const JobWorkersCompanion({
     this.id = const Value.absent(),
     this.jobId = const Value.absent(),
-    this.title = const Value.absent(),
-    this.amount = const Value.absent(),
-    this.category = const Value.absent(),
+    this.workerId = const Value.absent(),
+    this.daysWorked = const Value.absent(),
+    this.wagesAmount = const Value.absent(),
+    this.isPaid = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
-  ExpensesCompanion.insert({
+  JobWorkersCompanion.insert({
     this.id = const Value.absent(),
     required int jobId,
-    required String title,
-    required double amount,
-    this.category = const Value.absent(),
+    required int workerId,
+    this.daysWorked = const Value.absent(),
+    this.wagesAmount = const Value.absent(),
+    this.isPaid = const Value.absent(),
     this.createdAt = const Value.absent(),
   })  : jobId = Value(jobId),
-        title = Value(title),
-        amount = Value(amount);
-  static Insertable<Expense> custom({
+        workerId = Value(workerId);
+  static Insertable<JobWorker> custom({
     Expression<int>? id,
     Expression<int>? jobId,
-    Expression<String>? title,
-    Expression<double>? amount,
-    Expression<String>? category,
+    Expression<int>? workerId,
+    Expression<int>? daysWorked,
+    Expression<double>? wagesAmount,
+    Expression<bool>? isPaid,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (jobId != null) 'job_id': jobId,
-      if (title != null) 'title': title,
-      if (amount != null) 'amount': amount,
-      if (category != null) 'category': category,
+      if (workerId != null) 'worker_id': workerId,
+      if (daysWorked != null) 'days_worked': daysWorked,
+      if (wagesAmount != null) 'wages_amount': wagesAmount,
+      if (isPaid != null) 'is_paid': isPaid,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
 
-  ExpensesCompanion copyWith(
+  JobWorkersCompanion copyWith(
       {Value<int>? id,
       Value<int>? jobId,
-      Value<String>? title,
-      Value<double>? amount,
-      Value<String>? category,
+      Value<int>? workerId,
+      Value<int>? daysWorked,
+      Value<double>? wagesAmount,
+      Value<bool>? isPaid,
       Value<DateTime>? createdAt}) {
-    return ExpensesCompanion(
+    return JobWorkersCompanion(
       id: id ?? this.id,
       jobId: jobId ?? this.jobId,
-      title: title ?? this.title,
-      amount: amount ?? this.amount,
-      category: category ?? this.category,
+      workerId: workerId ?? this.workerId,
+      daysWorked: daysWorked ?? this.daysWorked,
+      wagesAmount: wagesAmount ?? this.wagesAmount,
+      isPaid: isPaid ?? this.isPaid,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -1458,14 +2234,17 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
     if (jobId.present) {
       map['job_id'] = Variable<int>(jobId.value);
     }
-    if (title.present) {
-      map['title'] = Variable<String>(title.value);
+    if (workerId.present) {
+      map['worker_id'] = Variable<int>(workerId.value);
     }
-    if (amount.present) {
-      map['amount'] = Variable<double>(amount.value);
+    if (daysWorked.present) {
+      map['days_worked'] = Variable<int>(daysWorked.value);
     }
-    if (category.present) {
-      map['category'] = Variable<String>(category.value);
+    if (wagesAmount.present) {
+      map['wages_amount'] = Variable<double>(wagesAmount.value);
+    }
+    if (isPaid.present) {
+      map['is_paid'] = Variable<bool>(isPaid.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -1475,12 +2254,2623 @@ class ExpensesCompanion extends UpdateCompanion<Expense> {
 
   @override
   String toString() {
-    return (StringBuffer('ExpensesCompanion(')
+    return (StringBuffer('JobWorkersCompanion(')
           ..write('id: $id, ')
           ..write('jobId: $jobId, ')
-          ..write('title: $title, ')
+          ..write('workerId: $workerId, ')
+          ..write('daysWorked: $daysWorked, ')
+          ..write('wagesAmount: $wagesAmount, ')
+          ..write('isPaid: $isPaid, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MachinePartsTable extends MachineParts
+    with TableInfo<$MachinePartsTable, MachinePart> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MachinePartsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _userPhoneMeta =
+      const VerificationMeta('userPhone');
+  @override
+  late final GeneratedColumn<String> userPhone = GeneratedColumn<String>(
+      'user_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _jobIdMeta = const VerificationMeta('jobId');
+  @override
+  late final GeneratedColumn<int> jobId = GeneratedColumn<int>(
+      'job_id', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES jobs (id) ON DELETE SET NULL'));
+  static const VerificationMeta _partNameMeta =
+      const VerificationMeta('partName');
+  @override
+  late final GeneratedColumn<String> partName = GeneratedColumn<String>(
+      'part_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _photoPathMeta =
+      const VerificationMeta('photoPath');
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+      'photo_path', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _costMeta = const VerificationMeta('cost');
+  @override
+  late final GeneratedColumn<double> cost = GeneratedColumn<double>(
+      'cost', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _shopNameMeta =
+      const VerificationMeta('shopName');
+  @override
+  late final GeneratedColumn<String> shopName = GeneratedColumn<String>(
+      'shop_name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _mechanicNameMeta =
+      const VerificationMeta('mechanicName');
+  @override
+  late final GeneratedColumn<String> mechanicName = GeneratedColumn<String>(
+      'mechanic_name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _mechanicPhoneMeta =
+      const VerificationMeta('mechanicPhone');
+  @override
+  late final GeneratedColumn<String> mechanicPhone = GeneratedColumn<String>(
+      'mechanic_phone', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _repairDateMeta =
+      const VerificationMeta('repairDate');
+  @override
+  late final GeneratedColumn<DateTime> repairDate = GeneratedColumn<DateTime>(
+      'repair_date', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        userPhone,
+        jobId,
+        partName,
+        photoPath,
+        cost,
+        shopName,
+        mechanicName,
+        mechanicPhone,
+        notes,
+        repairDate
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'machine_parts';
+  @override
+  VerificationContext validateIntegrity(Insertable<MachinePart> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('user_phone')) {
+      context.handle(_userPhoneMeta,
+          userPhone.isAcceptableOrUnknown(data['user_phone']!, _userPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_userPhoneMeta);
+    }
+    if (data.containsKey('job_id')) {
+      context.handle(
+          _jobIdMeta, jobId.isAcceptableOrUnknown(data['job_id']!, _jobIdMeta));
+    }
+    if (data.containsKey('part_name')) {
+      context.handle(_partNameMeta,
+          partName.isAcceptableOrUnknown(data['part_name']!, _partNameMeta));
+    } else if (isInserting) {
+      context.missing(_partNameMeta);
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(_photoPathMeta,
+          photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
+    }
+    if (data.containsKey('cost')) {
+      context.handle(
+          _costMeta, cost.isAcceptableOrUnknown(data['cost']!, _costMeta));
+    }
+    if (data.containsKey('shop_name')) {
+      context.handle(_shopNameMeta,
+          shopName.isAcceptableOrUnknown(data['shop_name']!, _shopNameMeta));
+    }
+    if (data.containsKey('mechanic_name')) {
+      context.handle(
+          _mechanicNameMeta,
+          mechanicName.isAcceptableOrUnknown(
+              data['mechanic_name']!, _mechanicNameMeta));
+    }
+    if (data.containsKey('mechanic_phone')) {
+      context.handle(
+          _mechanicPhoneMeta,
+          mechanicPhone.isAcceptableOrUnknown(
+              data['mechanic_phone']!, _mechanicPhoneMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('repair_date')) {
+      context.handle(
+          _repairDateMeta,
+          repairDate.isAcceptableOrUnknown(
+              data['repair_date']!, _repairDateMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MachinePart map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MachinePart(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      userPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_phone'])!,
+      jobId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}job_id']),
+      partName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}part_name'])!,
+      photoPath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
+      cost: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}cost'])!,
+      shopName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}shop_name'])!,
+      mechanicName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}mechanic_name'])!,
+      mechanicPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}mechanic_phone'])!,
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      repairDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}repair_date'])!,
+    );
+  }
+
+  @override
+  $MachinePartsTable createAlias(String alias) {
+    return $MachinePartsTable(attachedDatabase, alias);
+  }
+}
+
+class MachinePart extends DataClass implements Insertable<MachinePart> {
+  final int id;
+  final String userPhone;
+  final int? jobId;
+  final String partName;
+  final String? photoPath;
+  final double cost;
+  final String shopName;
+  final String mechanicName;
+  final String mechanicPhone;
+  final String notes;
+  final DateTime repairDate;
+  const MachinePart(
+      {required this.id,
+      required this.userPhone,
+      this.jobId,
+      required this.partName,
+      this.photoPath,
+      required this.cost,
+      required this.shopName,
+      required this.mechanicName,
+      required this.mechanicPhone,
+      required this.notes,
+      required this.repairDate});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['user_phone'] = Variable<String>(userPhone);
+    if (!nullToAbsent || jobId != null) {
+      map['job_id'] = Variable<int>(jobId);
+    }
+    map['part_name'] = Variable<String>(partName);
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
+    map['cost'] = Variable<double>(cost);
+    map['shop_name'] = Variable<String>(shopName);
+    map['mechanic_name'] = Variable<String>(mechanicName);
+    map['mechanic_phone'] = Variable<String>(mechanicPhone);
+    map['notes'] = Variable<String>(notes);
+    map['repair_date'] = Variable<DateTime>(repairDate);
+    return map;
+  }
+
+  MachinePartsCompanion toCompanion(bool nullToAbsent) {
+    return MachinePartsCompanion(
+      id: Value(id),
+      userPhone: Value(userPhone),
+      jobId:
+          jobId == null && nullToAbsent ? const Value.absent() : Value(jobId),
+      partName: Value(partName),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
+      cost: Value(cost),
+      shopName: Value(shopName),
+      mechanicName: Value(mechanicName),
+      mechanicPhone: Value(mechanicPhone),
+      notes: Value(notes),
+      repairDate: Value(repairDate),
+    );
+  }
+
+  factory MachinePart.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MachinePart(
+      id: serializer.fromJson<int>(json['id']),
+      userPhone: serializer.fromJson<String>(json['userPhone']),
+      jobId: serializer.fromJson<int?>(json['jobId']),
+      partName: serializer.fromJson<String>(json['partName']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
+      cost: serializer.fromJson<double>(json['cost']),
+      shopName: serializer.fromJson<String>(json['shopName']),
+      mechanicName: serializer.fromJson<String>(json['mechanicName']),
+      mechanicPhone: serializer.fromJson<String>(json['mechanicPhone']),
+      notes: serializer.fromJson<String>(json['notes']),
+      repairDate: serializer.fromJson<DateTime>(json['repairDate']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'userPhone': serializer.toJson<String>(userPhone),
+      'jobId': serializer.toJson<int?>(jobId),
+      'partName': serializer.toJson<String>(partName),
+      'photoPath': serializer.toJson<String?>(photoPath),
+      'cost': serializer.toJson<double>(cost),
+      'shopName': serializer.toJson<String>(shopName),
+      'mechanicName': serializer.toJson<String>(mechanicName),
+      'mechanicPhone': serializer.toJson<String>(mechanicPhone),
+      'notes': serializer.toJson<String>(notes),
+      'repairDate': serializer.toJson<DateTime>(repairDate),
+    };
+  }
+
+  MachinePart copyWith(
+          {int? id,
+          String? userPhone,
+          Value<int?> jobId = const Value.absent(),
+          String? partName,
+          Value<String?> photoPath = const Value.absent(),
+          double? cost,
+          String? shopName,
+          String? mechanicName,
+          String? mechanicPhone,
+          String? notes,
+          DateTime? repairDate}) =>
+      MachinePart(
+        id: id ?? this.id,
+        userPhone: userPhone ?? this.userPhone,
+        jobId: jobId.present ? jobId.value : this.jobId,
+        partName: partName ?? this.partName,
+        photoPath: photoPath.present ? photoPath.value : this.photoPath,
+        cost: cost ?? this.cost,
+        shopName: shopName ?? this.shopName,
+        mechanicName: mechanicName ?? this.mechanicName,
+        mechanicPhone: mechanicPhone ?? this.mechanicPhone,
+        notes: notes ?? this.notes,
+        repairDate: repairDate ?? this.repairDate,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('MachinePart(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('jobId: $jobId, ')
+          ..write('partName: $partName, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('cost: $cost, ')
+          ..write('shopName: $shopName, ')
+          ..write('mechanicName: $mechanicName, ')
+          ..write('mechanicPhone: $mechanicPhone, ')
+          ..write('notes: $notes, ')
+          ..write('repairDate: $repairDate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, userPhone, jobId, partName, photoPath,
+      cost, shopName, mechanicName, mechanicPhone, notes, repairDate);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MachinePart &&
+          other.id == this.id &&
+          other.userPhone == this.userPhone &&
+          other.jobId == this.jobId &&
+          other.partName == this.partName &&
+          other.photoPath == this.photoPath &&
+          other.cost == this.cost &&
+          other.shopName == this.shopName &&
+          other.mechanicName == this.mechanicName &&
+          other.mechanicPhone == this.mechanicPhone &&
+          other.notes == this.notes &&
+          other.repairDate == this.repairDate);
+}
+
+class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
+  final Value<int> id;
+  final Value<String> userPhone;
+  final Value<int?> jobId;
+  final Value<String> partName;
+  final Value<String?> photoPath;
+  final Value<double> cost;
+  final Value<String> shopName;
+  final Value<String> mechanicName;
+  final Value<String> mechanicPhone;
+  final Value<String> notes;
+  final Value<DateTime> repairDate;
+  const MachinePartsCompanion({
+    this.id = const Value.absent(),
+    this.userPhone = const Value.absent(),
+    this.jobId = const Value.absent(),
+    this.partName = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.cost = const Value.absent(),
+    this.shopName = const Value.absent(),
+    this.mechanicName = const Value.absent(),
+    this.mechanicPhone = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.repairDate = const Value.absent(),
+  });
+  MachinePartsCompanion.insert({
+    this.id = const Value.absent(),
+    required String userPhone,
+    this.jobId = const Value.absent(),
+    required String partName,
+    this.photoPath = const Value.absent(),
+    this.cost = const Value.absent(),
+    this.shopName = const Value.absent(),
+    this.mechanicName = const Value.absent(),
+    this.mechanicPhone = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.repairDate = const Value.absent(),
+  })  : userPhone = Value(userPhone),
+        partName = Value(partName);
+  static Insertable<MachinePart> custom({
+    Expression<int>? id,
+    Expression<String>? userPhone,
+    Expression<int>? jobId,
+    Expression<String>? partName,
+    Expression<String>? photoPath,
+    Expression<double>? cost,
+    Expression<String>? shopName,
+    Expression<String>? mechanicName,
+    Expression<String>? mechanicPhone,
+    Expression<String>? notes,
+    Expression<DateTime>? repairDate,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userPhone != null) 'user_phone': userPhone,
+      if (jobId != null) 'job_id': jobId,
+      if (partName != null) 'part_name': partName,
+      if (photoPath != null) 'photo_path': photoPath,
+      if (cost != null) 'cost': cost,
+      if (shopName != null) 'shop_name': shopName,
+      if (mechanicName != null) 'mechanic_name': mechanicName,
+      if (mechanicPhone != null) 'mechanic_phone': mechanicPhone,
+      if (notes != null) 'notes': notes,
+      if (repairDate != null) 'repair_date': repairDate,
+    });
+  }
+
+  MachinePartsCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? userPhone,
+      Value<int?>? jobId,
+      Value<String>? partName,
+      Value<String?>? photoPath,
+      Value<double>? cost,
+      Value<String>? shopName,
+      Value<String>? mechanicName,
+      Value<String>? mechanicPhone,
+      Value<String>? notes,
+      Value<DateTime>? repairDate}) {
+    return MachinePartsCompanion(
+      id: id ?? this.id,
+      userPhone: userPhone ?? this.userPhone,
+      jobId: jobId ?? this.jobId,
+      partName: partName ?? this.partName,
+      photoPath: photoPath ?? this.photoPath,
+      cost: cost ?? this.cost,
+      shopName: shopName ?? this.shopName,
+      mechanicName: mechanicName ?? this.mechanicName,
+      mechanicPhone: mechanicPhone ?? this.mechanicPhone,
+      notes: notes ?? this.notes,
+      repairDate: repairDate ?? this.repairDate,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (userPhone.present) {
+      map['user_phone'] = Variable<String>(userPhone.value);
+    }
+    if (jobId.present) {
+      map['job_id'] = Variable<int>(jobId.value);
+    }
+    if (partName.present) {
+      map['part_name'] = Variable<String>(partName.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (cost.present) {
+      map['cost'] = Variable<double>(cost.value);
+    }
+    if (shopName.present) {
+      map['shop_name'] = Variable<String>(shopName.value);
+    }
+    if (mechanicName.present) {
+      map['mechanic_name'] = Variable<String>(mechanicName.value);
+    }
+    if (mechanicPhone.present) {
+      map['mechanic_phone'] = Variable<String>(mechanicPhone.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (repairDate.present) {
+      map['repair_date'] = Variable<DateTime>(repairDate.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MachinePartsCompanion(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('jobId: $jobId, ')
+          ..write('partName: $partName, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('cost: $cost, ')
+          ..write('shopName: $shopName, ')
+          ..write('mechanicName: $mechanicName, ')
+          ..write('mechanicPhone: $mechanicPhone, ')
+          ..write('notes: $notes, ')
+          ..write('repairDate: $repairDate')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $WorkerPaymentsTable extends WorkerPayments
+    with TableInfo<$WorkerPaymentsTable, WorkerPayment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $WorkerPaymentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _userPhoneMeta =
+      const VerificationMeta('userPhone');
+  @override
+  late final GeneratedColumn<String> userPhone = GeneratedColumn<String>(
+      'user_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _workerIdMeta =
+      const VerificationMeta('workerId');
+  @override
+  late final GeneratedColumn<int> workerId = GeneratedColumn<int>(
+      'worker_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES workers (id) ON DELETE CASCADE'));
+  static const VerificationMeta _jobIdMeta = const VerificationMeta('jobId');
+  @override
+  late final GeneratedColumn<int> jobId = GeneratedColumn<int>(
+      'job_id', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES jobs (id) ON DELETE SET NULL'));
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+      'amount', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _daysMeta = const VerificationMeta('days');
+  @override
+  late final GeneratedColumn<int> days = GeneratedColumn<int>(
+      'days', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0));
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _paidAtMeta = const VerificationMeta('paidAt');
+  @override
+  late final GeneratedColumn<DateTime> paidAt = GeneratedColumn<DateTime>(
+      'paid_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, userPhone, workerId, jobId, amount, days, note, paidAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'worker_payments';
+  @override
+  VerificationContext validateIntegrity(Insertable<WorkerPayment> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('user_phone')) {
+      context.handle(_userPhoneMeta,
+          userPhone.isAcceptableOrUnknown(data['user_phone']!, _userPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_userPhoneMeta);
+    }
+    if (data.containsKey('worker_id')) {
+      context.handle(_workerIdMeta,
+          workerId.isAcceptableOrUnknown(data['worker_id']!, _workerIdMeta));
+    } else if (isInserting) {
+      context.missing(_workerIdMeta);
+    }
+    if (data.containsKey('job_id')) {
+      context.handle(
+          _jobIdMeta, jobId.isAcceptableOrUnknown(data['job_id']!, _jobIdMeta));
+    }
+    if (data.containsKey('amount')) {
+      context.handle(_amountMeta,
+          amount.isAcceptableOrUnknown(data['amount']!, _amountMeta));
+    } else if (isInserting) {
+      context.missing(_amountMeta);
+    }
+    if (data.containsKey('days')) {
+      context.handle(
+          _daysMeta, days.isAcceptableOrUnknown(data['days']!, _daysMeta));
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('paid_at')) {
+      context.handle(_paidAtMeta,
+          paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  WorkerPayment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return WorkerPayment(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      userPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_phone'])!,
+      workerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}worker_id'])!,
+      jobId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}job_id']),
+      amount: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}amount'])!,
+      days: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}days'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
+      paidAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}paid_at'])!,
+    );
+  }
+
+  @override
+  $WorkerPaymentsTable createAlias(String alias) {
+    return $WorkerPaymentsTable(attachedDatabase, alias);
+  }
+}
+
+class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
+  final int id;
+  final String userPhone;
+  final int workerId;
+  final int? jobId;
+  final double amount;
+  final int days;
+  final String note;
+  final DateTime paidAt;
+  const WorkerPayment(
+      {required this.id,
+      required this.userPhone,
+      required this.workerId,
+      this.jobId,
+      required this.amount,
+      required this.days,
+      required this.note,
+      required this.paidAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['user_phone'] = Variable<String>(userPhone);
+    map['worker_id'] = Variable<int>(workerId);
+    if (!nullToAbsent || jobId != null) {
+      map['job_id'] = Variable<int>(jobId);
+    }
+    map['amount'] = Variable<double>(amount);
+    map['days'] = Variable<int>(days);
+    map['note'] = Variable<String>(note);
+    map['paid_at'] = Variable<DateTime>(paidAt);
+    return map;
+  }
+
+  WorkerPaymentsCompanion toCompanion(bool nullToAbsent) {
+    return WorkerPaymentsCompanion(
+      id: Value(id),
+      userPhone: Value(userPhone),
+      workerId: Value(workerId),
+      jobId:
+          jobId == null && nullToAbsent ? const Value.absent() : Value(jobId),
+      amount: Value(amount),
+      days: Value(days),
+      note: Value(note),
+      paidAt: Value(paidAt),
+    );
+  }
+
+  factory WorkerPayment.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return WorkerPayment(
+      id: serializer.fromJson<int>(json['id']),
+      userPhone: serializer.fromJson<String>(json['userPhone']),
+      workerId: serializer.fromJson<int>(json['workerId']),
+      jobId: serializer.fromJson<int?>(json['jobId']),
+      amount: serializer.fromJson<double>(json['amount']),
+      days: serializer.fromJson<int>(json['days']),
+      note: serializer.fromJson<String>(json['note']),
+      paidAt: serializer.fromJson<DateTime>(json['paidAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'userPhone': serializer.toJson<String>(userPhone),
+      'workerId': serializer.toJson<int>(workerId),
+      'jobId': serializer.toJson<int?>(jobId),
+      'amount': serializer.toJson<double>(amount),
+      'days': serializer.toJson<int>(days),
+      'note': serializer.toJson<String>(note),
+      'paidAt': serializer.toJson<DateTime>(paidAt),
+    };
+  }
+
+  WorkerPayment copyWith(
+          {int? id,
+          String? userPhone,
+          int? workerId,
+          Value<int?> jobId = const Value.absent(),
+          double? amount,
+          int? days,
+          String? note,
+          DateTime? paidAt}) =>
+      WorkerPayment(
+        id: id ?? this.id,
+        userPhone: userPhone ?? this.userPhone,
+        workerId: workerId ?? this.workerId,
+        jobId: jobId.present ? jobId.value : this.jobId,
+        amount: amount ?? this.amount,
+        days: days ?? this.days,
+        note: note ?? this.note,
+        paidAt: paidAt ?? this.paidAt,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('WorkerPayment(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('workerId: $workerId, ')
+          ..write('jobId: $jobId, ')
           ..write('amount: $amount, ')
-          ..write('category: $category, ')
+          ..write('days: $days, ')
+          ..write('note: $note, ')
+          ..write('paidAt: $paidAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, userPhone, workerId, jobId, amount, days, note, paidAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is WorkerPayment &&
+          other.id == this.id &&
+          other.userPhone == this.userPhone &&
+          other.workerId == this.workerId &&
+          other.jobId == this.jobId &&
+          other.amount == this.amount &&
+          other.days == this.days &&
+          other.note == this.note &&
+          other.paidAt == this.paidAt);
+}
+
+class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
+  final Value<int> id;
+  final Value<String> userPhone;
+  final Value<int> workerId;
+  final Value<int?> jobId;
+  final Value<double> amount;
+  final Value<int> days;
+  final Value<String> note;
+  final Value<DateTime> paidAt;
+  const WorkerPaymentsCompanion({
+    this.id = const Value.absent(),
+    this.userPhone = const Value.absent(),
+    this.workerId = const Value.absent(),
+    this.jobId = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.days = const Value.absent(),
+    this.note = const Value.absent(),
+    this.paidAt = const Value.absent(),
+  });
+  WorkerPaymentsCompanion.insert({
+    this.id = const Value.absent(),
+    required String userPhone,
+    required int workerId,
+    this.jobId = const Value.absent(),
+    required double amount,
+    this.days = const Value.absent(),
+    this.note = const Value.absent(),
+    this.paidAt = const Value.absent(),
+  })  : userPhone = Value(userPhone),
+        workerId = Value(workerId),
+        amount = Value(amount);
+  static Insertable<WorkerPayment> custom({
+    Expression<int>? id,
+    Expression<String>? userPhone,
+    Expression<int>? workerId,
+    Expression<int>? jobId,
+    Expression<double>? amount,
+    Expression<int>? days,
+    Expression<String>? note,
+    Expression<DateTime>? paidAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userPhone != null) 'user_phone': userPhone,
+      if (workerId != null) 'worker_id': workerId,
+      if (jobId != null) 'job_id': jobId,
+      if (amount != null) 'amount': amount,
+      if (days != null) 'days': days,
+      if (note != null) 'note': note,
+      if (paidAt != null) 'paid_at': paidAt,
+    });
+  }
+
+  WorkerPaymentsCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? userPhone,
+      Value<int>? workerId,
+      Value<int?>? jobId,
+      Value<double>? amount,
+      Value<int>? days,
+      Value<String>? note,
+      Value<DateTime>? paidAt}) {
+    return WorkerPaymentsCompanion(
+      id: id ?? this.id,
+      userPhone: userPhone ?? this.userPhone,
+      workerId: workerId ?? this.workerId,
+      jobId: jobId ?? this.jobId,
+      amount: amount ?? this.amount,
+      days: days ?? this.days,
+      note: note ?? this.note,
+      paidAt: paidAt ?? this.paidAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (userPhone.present) {
+      map['user_phone'] = Variable<String>(userPhone.value);
+    }
+    if (workerId.present) {
+      map['worker_id'] = Variable<int>(workerId.value);
+    }
+    if (jobId.present) {
+      map['job_id'] = Variable<int>(jobId.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (days.present) {
+      map['days'] = Variable<int>(days.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (paidAt.present) {
+      map['paid_at'] = Variable<DateTime>(paidAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('WorkerPaymentsCompanion(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('workerId: $workerId, ')
+          ..write('jobId: $jobId, ')
+          ..write('amount: $amount, ')
+          ..write('days: $days, ')
+          ..write('note: $note, ')
+          ..write('paidAt: $paidAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FarmerPaymentsTable extends FarmerPayments
+    with TableInfo<$FarmerPaymentsTable, FarmerPayment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FarmerPaymentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _userPhoneMeta =
+      const VerificationMeta('userPhone');
+  @override
+  late final GeneratedColumn<String> userPhone = GeneratedColumn<String>(
+      'user_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _farmerIdMeta =
+      const VerificationMeta('farmerId');
+  @override
+  late final GeneratedColumn<int> farmerId = GeneratedColumn<int>(
+      'farmer_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES farmers (id) ON DELETE CASCADE'));
+  static const VerificationMeta _jobIdMeta = const VerificationMeta('jobId');
+  @override
+  late final GeneratedColumn<int> jobId = GeneratedColumn<int>(
+      'job_id', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES jobs (id) ON DELETE SET NULL'));
+  static const VerificationMeta _totalAmountMeta =
+      const VerificationMeta('totalAmount');
+  @override
+  late final GeneratedColumn<double> totalAmount = GeneratedColumn<double>(
+      'total_amount', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _paidAmountMeta =
+      const VerificationMeta('paidAmount');
+  @override
+  late final GeneratedColumn<double> paidAmount = GeneratedColumn<double>(
+      'paid_amount', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _remainingAmountMeta =
+      const VerificationMeta('remainingAmount');
+  @override
+  late final GeneratedColumn<double> remainingAmount = GeneratedColumn<double>(
+      'remaining_amount', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+      'note', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _paymentDateMeta =
+      const VerificationMeta('paymentDate');
+  @override
+  late final GeneratedColumn<DateTime> paymentDate = GeneratedColumn<DateTime>(
+      'payment_date', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        userPhone,
+        farmerId,
+        jobId,
+        totalAmount,
+        paidAmount,
+        remainingAmount,
+        note,
+        paymentDate
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'farmer_payments';
+  @override
+  VerificationContext validateIntegrity(Insertable<FarmerPayment> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('user_phone')) {
+      context.handle(_userPhoneMeta,
+          userPhone.isAcceptableOrUnknown(data['user_phone']!, _userPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_userPhoneMeta);
+    }
+    if (data.containsKey('farmer_id')) {
+      context.handle(_farmerIdMeta,
+          farmerId.isAcceptableOrUnknown(data['farmer_id']!, _farmerIdMeta));
+    } else if (isInserting) {
+      context.missing(_farmerIdMeta);
+    }
+    if (data.containsKey('job_id')) {
+      context.handle(
+          _jobIdMeta, jobId.isAcceptableOrUnknown(data['job_id']!, _jobIdMeta));
+    }
+    if (data.containsKey('total_amount')) {
+      context.handle(
+          _totalAmountMeta,
+          totalAmount.isAcceptableOrUnknown(
+              data['total_amount']!, _totalAmountMeta));
+    } else if (isInserting) {
+      context.missing(_totalAmountMeta);
+    }
+    if (data.containsKey('paid_amount')) {
+      context.handle(
+          _paidAmountMeta,
+          paidAmount.isAcceptableOrUnknown(
+              data['paid_amount']!, _paidAmountMeta));
+    } else if (isInserting) {
+      context.missing(_paidAmountMeta);
+    }
+    if (data.containsKey('remaining_amount')) {
+      context.handle(
+          _remainingAmountMeta,
+          remainingAmount.isAcceptableOrUnknown(
+              data['remaining_amount']!, _remainingAmountMeta));
+    } else if (isInserting) {
+      context.missing(_remainingAmountMeta);
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+          _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
+    }
+    if (data.containsKey('payment_date')) {
+      context.handle(
+          _paymentDateMeta,
+          paymentDate.isAcceptableOrUnknown(
+              data['payment_date']!, _paymentDateMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FarmerPayment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FarmerPayment(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      userPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_phone'])!,
+      farmerId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}farmer_id'])!,
+      jobId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}job_id']),
+      totalAmount: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}total_amount'])!,
+      paidAmount: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}paid_amount'])!,
+      remainingAmount: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}remaining_amount'])!,
+      note: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
+      paymentDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}payment_date'])!,
+    );
+  }
+
+  @override
+  $FarmerPaymentsTable createAlias(String alias) {
+    return $FarmerPaymentsTable(attachedDatabase, alias);
+  }
+}
+
+class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
+  final int id;
+  final String userPhone;
+  final int farmerId;
+  final int? jobId;
+  final double totalAmount;
+  final double paidAmount;
+  final double remainingAmount;
+  final String note;
+  final DateTime paymentDate;
+  const FarmerPayment(
+      {required this.id,
+      required this.userPhone,
+      required this.farmerId,
+      this.jobId,
+      required this.totalAmount,
+      required this.paidAmount,
+      required this.remainingAmount,
+      required this.note,
+      required this.paymentDate});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['user_phone'] = Variable<String>(userPhone);
+    map['farmer_id'] = Variable<int>(farmerId);
+    if (!nullToAbsent || jobId != null) {
+      map['job_id'] = Variable<int>(jobId);
+    }
+    map['total_amount'] = Variable<double>(totalAmount);
+    map['paid_amount'] = Variable<double>(paidAmount);
+    map['remaining_amount'] = Variable<double>(remainingAmount);
+    map['note'] = Variable<String>(note);
+    map['payment_date'] = Variable<DateTime>(paymentDate);
+    return map;
+  }
+
+  FarmerPaymentsCompanion toCompanion(bool nullToAbsent) {
+    return FarmerPaymentsCompanion(
+      id: Value(id),
+      userPhone: Value(userPhone),
+      farmerId: Value(farmerId),
+      jobId:
+          jobId == null && nullToAbsent ? const Value.absent() : Value(jobId),
+      totalAmount: Value(totalAmount),
+      paidAmount: Value(paidAmount),
+      remainingAmount: Value(remainingAmount),
+      note: Value(note),
+      paymentDate: Value(paymentDate),
+    );
+  }
+
+  factory FarmerPayment.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FarmerPayment(
+      id: serializer.fromJson<int>(json['id']),
+      userPhone: serializer.fromJson<String>(json['userPhone']),
+      farmerId: serializer.fromJson<int>(json['farmerId']),
+      jobId: serializer.fromJson<int?>(json['jobId']),
+      totalAmount: serializer.fromJson<double>(json['totalAmount']),
+      paidAmount: serializer.fromJson<double>(json['paidAmount']),
+      remainingAmount: serializer.fromJson<double>(json['remainingAmount']),
+      note: serializer.fromJson<String>(json['note']),
+      paymentDate: serializer.fromJson<DateTime>(json['paymentDate']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'userPhone': serializer.toJson<String>(userPhone),
+      'farmerId': serializer.toJson<int>(farmerId),
+      'jobId': serializer.toJson<int?>(jobId),
+      'totalAmount': serializer.toJson<double>(totalAmount),
+      'paidAmount': serializer.toJson<double>(paidAmount),
+      'remainingAmount': serializer.toJson<double>(remainingAmount),
+      'note': serializer.toJson<String>(note),
+      'paymentDate': serializer.toJson<DateTime>(paymentDate),
+    };
+  }
+
+  FarmerPayment copyWith(
+          {int? id,
+          String? userPhone,
+          int? farmerId,
+          Value<int?> jobId = const Value.absent(),
+          double? totalAmount,
+          double? paidAmount,
+          double? remainingAmount,
+          String? note,
+          DateTime? paymentDate}) =>
+      FarmerPayment(
+        id: id ?? this.id,
+        userPhone: userPhone ?? this.userPhone,
+        farmerId: farmerId ?? this.farmerId,
+        jobId: jobId.present ? jobId.value : this.jobId,
+        totalAmount: totalAmount ?? this.totalAmount,
+        paidAmount: paidAmount ?? this.paidAmount,
+        remainingAmount: remainingAmount ?? this.remainingAmount,
+        note: note ?? this.note,
+        paymentDate: paymentDate ?? this.paymentDate,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('FarmerPayment(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('farmerId: $farmerId, ')
+          ..write('jobId: $jobId, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('paidAmount: $paidAmount, ')
+          ..write('remainingAmount: $remainingAmount, ')
+          ..write('note: $note, ')
+          ..write('paymentDate: $paymentDate')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, userPhone, farmerId, jobId, totalAmount,
+      paidAmount, remainingAmount, note, paymentDate);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FarmerPayment &&
+          other.id == this.id &&
+          other.userPhone == this.userPhone &&
+          other.farmerId == this.farmerId &&
+          other.jobId == this.jobId &&
+          other.totalAmount == this.totalAmount &&
+          other.paidAmount == this.paidAmount &&
+          other.remainingAmount == this.remainingAmount &&
+          other.note == this.note &&
+          other.paymentDate == this.paymentDate);
+}
+
+class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
+  final Value<int> id;
+  final Value<String> userPhone;
+  final Value<int> farmerId;
+  final Value<int?> jobId;
+  final Value<double> totalAmount;
+  final Value<double> paidAmount;
+  final Value<double> remainingAmount;
+  final Value<String> note;
+  final Value<DateTime> paymentDate;
+  const FarmerPaymentsCompanion({
+    this.id = const Value.absent(),
+    this.userPhone = const Value.absent(),
+    this.farmerId = const Value.absent(),
+    this.jobId = const Value.absent(),
+    this.totalAmount = const Value.absent(),
+    this.paidAmount = const Value.absent(),
+    this.remainingAmount = const Value.absent(),
+    this.note = const Value.absent(),
+    this.paymentDate = const Value.absent(),
+  });
+  FarmerPaymentsCompanion.insert({
+    this.id = const Value.absent(),
+    required String userPhone,
+    required int farmerId,
+    this.jobId = const Value.absent(),
+    required double totalAmount,
+    required double paidAmount,
+    required double remainingAmount,
+    this.note = const Value.absent(),
+    this.paymentDate = const Value.absent(),
+  })  : userPhone = Value(userPhone),
+        farmerId = Value(farmerId),
+        totalAmount = Value(totalAmount),
+        paidAmount = Value(paidAmount),
+        remainingAmount = Value(remainingAmount);
+  static Insertable<FarmerPayment> custom({
+    Expression<int>? id,
+    Expression<String>? userPhone,
+    Expression<int>? farmerId,
+    Expression<int>? jobId,
+    Expression<double>? totalAmount,
+    Expression<double>? paidAmount,
+    Expression<double>? remainingAmount,
+    Expression<String>? note,
+    Expression<DateTime>? paymentDate,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userPhone != null) 'user_phone': userPhone,
+      if (farmerId != null) 'farmer_id': farmerId,
+      if (jobId != null) 'job_id': jobId,
+      if (totalAmount != null) 'total_amount': totalAmount,
+      if (paidAmount != null) 'paid_amount': paidAmount,
+      if (remainingAmount != null) 'remaining_amount': remainingAmount,
+      if (note != null) 'note': note,
+      if (paymentDate != null) 'payment_date': paymentDate,
+    });
+  }
+
+  FarmerPaymentsCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? userPhone,
+      Value<int>? farmerId,
+      Value<int?>? jobId,
+      Value<double>? totalAmount,
+      Value<double>? paidAmount,
+      Value<double>? remainingAmount,
+      Value<String>? note,
+      Value<DateTime>? paymentDate}) {
+    return FarmerPaymentsCompanion(
+      id: id ?? this.id,
+      userPhone: userPhone ?? this.userPhone,
+      farmerId: farmerId ?? this.farmerId,
+      jobId: jobId ?? this.jobId,
+      totalAmount: totalAmount ?? this.totalAmount,
+      paidAmount: paidAmount ?? this.paidAmount,
+      remainingAmount: remainingAmount ?? this.remainingAmount,
+      note: note ?? this.note,
+      paymentDate: paymentDate ?? this.paymentDate,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (userPhone.present) {
+      map['user_phone'] = Variable<String>(userPhone.value);
+    }
+    if (farmerId.present) {
+      map['farmer_id'] = Variable<int>(farmerId.value);
+    }
+    if (jobId.present) {
+      map['job_id'] = Variable<int>(jobId.value);
+    }
+    if (totalAmount.present) {
+      map['total_amount'] = Variable<double>(totalAmount.value);
+    }
+    if (paidAmount.present) {
+      map['paid_amount'] = Variable<double>(paidAmount.value);
+    }
+    if (remainingAmount.present) {
+      map['remaining_amount'] = Variable<double>(remainingAmount.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (paymentDate.present) {
+      map['payment_date'] = Variable<DateTime>(paymentDate.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FarmerPaymentsCompanion(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('farmerId: $farmerId, ')
+          ..write('jobId: $jobId, ')
+          ..write('totalAmount: $totalAmount, ')
+          ..write('paidAmount: $paidAmount, ')
+          ..write('remainingAmount: $remainingAmount, ')
+          ..write('note: $note, ')
+          ..write('paymentDate: $paymentDate')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FasalInfoTable extends FasalInfo
+    with TableInfo<$FasalInfoTable, FasalInfoData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FasalInfoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _farmerPhoneMeta =
+      const VerificationMeta('farmerPhone');
+  @override
+  late final GeneratedColumn<String> farmerPhone = GeneratedColumn<String>(
+      'farmer_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _farmerNameMeta =
+      const VerificationMeta('farmerName');
+  @override
+  late final GeneratedColumn<String> farmerName = GeneratedColumn<String>(
+      'farmer_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _cropTypeMeta =
+      const VerificationMeta('cropType');
+  @override
+  late final GeneratedColumn<String> cropType = GeneratedColumn<String>(
+      'crop_type', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _acresMeta = const VerificationMeta('acres');
+  @override
+  late final GeneratedColumn<double> acres = GeneratedColumn<double>(
+      'acres', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _readyPercentMeta =
+      const VerificationMeta('readyPercent');
+  @override
+  late final GeneratedColumn<double> readyPercent = GeneratedColumn<double>(
+      'ready_percent', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _locationMeta =
+      const VerificationMeta('location');
+  @override
+  late final GeneratedColumn<String> location = GeneratedColumn<String>(
+      'location', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _photoPathMeta =
+      const VerificationMeta('photoPath');
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+      'photo_path', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _isAvailableMeta =
+      const VerificationMeta('isAvailable');
+  @override
+  late final GeneratedColumn<bool> isAvailable = GeneratedColumn<bool>(
+      'is_available', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("is_available" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        farmerPhone,
+        farmerName,
+        cropType,
+        acres,
+        readyPercent,
+        location,
+        photoPath,
+        notes,
+        isAvailable,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fasal_info';
+  @override
+  VerificationContext validateIntegrity(Insertable<FasalInfoData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('farmer_phone')) {
+      context.handle(
+          _farmerPhoneMeta,
+          farmerPhone.isAcceptableOrUnknown(
+              data['farmer_phone']!, _farmerPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_farmerPhoneMeta);
+    }
+    if (data.containsKey('farmer_name')) {
+      context.handle(
+          _farmerNameMeta,
+          farmerName.isAcceptableOrUnknown(
+              data['farmer_name']!, _farmerNameMeta));
+    } else if (isInserting) {
+      context.missing(_farmerNameMeta);
+    }
+    if (data.containsKey('crop_type')) {
+      context.handle(_cropTypeMeta,
+          cropType.isAcceptableOrUnknown(data['crop_type']!, _cropTypeMeta));
+    } else if (isInserting) {
+      context.missing(_cropTypeMeta);
+    }
+    if (data.containsKey('acres')) {
+      context.handle(
+          _acresMeta, acres.isAcceptableOrUnknown(data['acres']!, _acresMeta));
+    }
+    if (data.containsKey('ready_percent')) {
+      context.handle(
+          _readyPercentMeta,
+          readyPercent.isAcceptableOrUnknown(
+              data['ready_percent']!, _readyPercentMeta));
+    }
+    if (data.containsKey('location')) {
+      context.handle(_locationMeta,
+          location.isAcceptableOrUnknown(data['location']!, _locationMeta));
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(_photoPathMeta,
+          photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('is_available')) {
+      context.handle(
+          _isAvailableMeta,
+          isAvailable.isAcceptableOrUnknown(
+              data['is_available']!, _isAvailableMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FasalInfoData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FasalInfoData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      farmerPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}farmer_phone'])!,
+      farmerName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}farmer_name'])!,
+      cropType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}crop_type'])!,
+      acres: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}acres'])!,
+      readyPercent: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}ready_percent'])!,
+      location: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}location'])!,
+      photoPath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      isAvailable: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_available'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $FasalInfoTable createAlias(String alias) {
+    return $FasalInfoTable(attachedDatabase, alias);
+  }
+}
+
+class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
+  final int id;
+  final String farmerPhone;
+  final String farmerName;
+  final String cropType;
+  final double acres;
+  final double readyPercent;
+  final String location;
+  final String? photoPath;
+  final String notes;
+  final bool isAvailable;
+  final DateTime updatedAt;
+  const FasalInfoData(
+      {required this.id,
+      required this.farmerPhone,
+      required this.farmerName,
+      required this.cropType,
+      required this.acres,
+      required this.readyPercent,
+      required this.location,
+      this.photoPath,
+      required this.notes,
+      required this.isAvailable,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['farmer_phone'] = Variable<String>(farmerPhone);
+    map['farmer_name'] = Variable<String>(farmerName);
+    map['crop_type'] = Variable<String>(cropType);
+    map['acres'] = Variable<double>(acres);
+    map['ready_percent'] = Variable<double>(readyPercent);
+    map['location'] = Variable<String>(location);
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
+    map['notes'] = Variable<String>(notes);
+    map['is_available'] = Variable<bool>(isAvailable);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FasalInfoCompanion toCompanion(bool nullToAbsent) {
+    return FasalInfoCompanion(
+      id: Value(id),
+      farmerPhone: Value(farmerPhone),
+      farmerName: Value(farmerName),
+      cropType: Value(cropType),
+      acres: Value(acres),
+      readyPercent: Value(readyPercent),
+      location: Value(location),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
+      notes: Value(notes),
+      isAvailable: Value(isAvailable),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FasalInfoData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FasalInfoData(
+      id: serializer.fromJson<int>(json['id']),
+      farmerPhone: serializer.fromJson<String>(json['farmerPhone']),
+      farmerName: serializer.fromJson<String>(json['farmerName']),
+      cropType: serializer.fromJson<String>(json['cropType']),
+      acres: serializer.fromJson<double>(json['acres']),
+      readyPercent: serializer.fromJson<double>(json['readyPercent']),
+      location: serializer.fromJson<String>(json['location']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
+      notes: serializer.fromJson<String>(json['notes']),
+      isAvailable: serializer.fromJson<bool>(json['isAvailable']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'farmerPhone': serializer.toJson<String>(farmerPhone),
+      'farmerName': serializer.toJson<String>(farmerName),
+      'cropType': serializer.toJson<String>(cropType),
+      'acres': serializer.toJson<double>(acres),
+      'readyPercent': serializer.toJson<double>(readyPercent),
+      'location': serializer.toJson<String>(location),
+      'photoPath': serializer.toJson<String?>(photoPath),
+      'notes': serializer.toJson<String>(notes),
+      'isAvailable': serializer.toJson<bool>(isAvailable),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FasalInfoData copyWith(
+          {int? id,
+          String? farmerPhone,
+          String? farmerName,
+          String? cropType,
+          double? acres,
+          double? readyPercent,
+          String? location,
+          Value<String?> photoPath = const Value.absent(),
+          String? notes,
+          bool? isAvailable,
+          DateTime? updatedAt}) =>
+      FasalInfoData(
+        id: id ?? this.id,
+        farmerPhone: farmerPhone ?? this.farmerPhone,
+        farmerName: farmerName ?? this.farmerName,
+        cropType: cropType ?? this.cropType,
+        acres: acres ?? this.acres,
+        readyPercent: readyPercent ?? this.readyPercent,
+        location: location ?? this.location,
+        photoPath: photoPath.present ? photoPath.value : this.photoPath,
+        notes: notes ?? this.notes,
+        isAvailable: isAvailable ?? this.isAvailable,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('FasalInfoData(')
+          ..write('id: $id, ')
+          ..write('farmerPhone: $farmerPhone, ')
+          ..write('farmerName: $farmerName, ')
+          ..write('cropType: $cropType, ')
+          ..write('acres: $acres, ')
+          ..write('readyPercent: $readyPercent, ')
+          ..write('location: $location, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('notes: $notes, ')
+          ..write('isAvailable: $isAvailable, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, farmerPhone, farmerName, cropType, acres,
+      readyPercent, location, photoPath, notes, isAvailable, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FasalInfoData &&
+          other.id == this.id &&
+          other.farmerPhone == this.farmerPhone &&
+          other.farmerName == this.farmerName &&
+          other.cropType == this.cropType &&
+          other.acres == this.acres &&
+          other.readyPercent == this.readyPercent &&
+          other.location == this.location &&
+          other.photoPath == this.photoPath &&
+          other.notes == this.notes &&
+          other.isAvailable == this.isAvailable &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
+  final Value<int> id;
+  final Value<String> farmerPhone;
+  final Value<String> farmerName;
+  final Value<String> cropType;
+  final Value<double> acres;
+  final Value<double> readyPercent;
+  final Value<String> location;
+  final Value<String?> photoPath;
+  final Value<String> notes;
+  final Value<bool> isAvailable;
+  final Value<DateTime> updatedAt;
+  const FasalInfoCompanion({
+    this.id = const Value.absent(),
+    this.farmerPhone = const Value.absent(),
+    this.farmerName = const Value.absent(),
+    this.cropType = const Value.absent(),
+    this.acres = const Value.absent(),
+    this.readyPercent = const Value.absent(),
+    this.location = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isAvailable = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  FasalInfoCompanion.insert({
+    this.id = const Value.absent(),
+    required String farmerPhone,
+    required String farmerName,
+    required String cropType,
+    this.acres = const Value.absent(),
+    this.readyPercent = const Value.absent(),
+    this.location = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isAvailable = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  })  : farmerPhone = Value(farmerPhone),
+        farmerName = Value(farmerName),
+        cropType = Value(cropType);
+  static Insertable<FasalInfoData> custom({
+    Expression<int>? id,
+    Expression<String>? farmerPhone,
+    Expression<String>? farmerName,
+    Expression<String>? cropType,
+    Expression<double>? acres,
+    Expression<double>? readyPercent,
+    Expression<String>? location,
+    Expression<String>? photoPath,
+    Expression<String>? notes,
+    Expression<bool>? isAvailable,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmerPhone != null) 'farmer_phone': farmerPhone,
+      if (farmerName != null) 'farmer_name': farmerName,
+      if (cropType != null) 'crop_type': cropType,
+      if (acres != null) 'acres': acres,
+      if (readyPercent != null) 'ready_percent': readyPercent,
+      if (location != null) 'location': location,
+      if (photoPath != null) 'photo_path': photoPath,
+      if (notes != null) 'notes': notes,
+      if (isAvailable != null) 'is_available': isAvailable,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  FasalInfoCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? farmerPhone,
+      Value<String>? farmerName,
+      Value<String>? cropType,
+      Value<double>? acres,
+      Value<double>? readyPercent,
+      Value<String>? location,
+      Value<String?>? photoPath,
+      Value<String>? notes,
+      Value<bool>? isAvailable,
+      Value<DateTime>? updatedAt}) {
+    return FasalInfoCompanion(
+      id: id ?? this.id,
+      farmerPhone: farmerPhone ?? this.farmerPhone,
+      farmerName: farmerName ?? this.farmerName,
+      cropType: cropType ?? this.cropType,
+      acres: acres ?? this.acres,
+      readyPercent: readyPercent ?? this.readyPercent,
+      location: location ?? this.location,
+      photoPath: photoPath ?? this.photoPath,
+      notes: notes ?? this.notes,
+      isAvailable: isAvailable ?? this.isAvailable,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (farmerPhone.present) {
+      map['farmer_phone'] = Variable<String>(farmerPhone.value);
+    }
+    if (farmerName.present) {
+      map['farmer_name'] = Variable<String>(farmerName.value);
+    }
+    if (cropType.present) {
+      map['crop_type'] = Variable<String>(cropType.value);
+    }
+    if (acres.present) {
+      map['acres'] = Variable<double>(acres.value);
+    }
+    if (readyPercent.present) {
+      map['ready_percent'] = Variable<double>(readyPercent.value);
+    }
+    if (location.present) {
+      map['location'] = Variable<String>(location.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (isAvailable.present) {
+      map['is_available'] = Variable<bool>(isAvailable.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FasalInfoCompanion(')
+          ..write('id: $id, ')
+          ..write('farmerPhone: $farmerPhone, ')
+          ..write('farmerName: $farmerName, ')
+          ..write('cropType: $cropType, ')
+          ..write('acres: $acres, ')
+          ..write('readyPercent: $readyPercent, ')
+          ..write('location: $location, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('notes: $notes, ')
+          ..write('isAvailable: $isAvailable, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DealsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _operatorPhoneMeta =
+      const VerificationMeta('operatorPhone');
+  @override
+  late final GeneratedColumn<String> operatorPhone = GeneratedColumn<String>(
+      'operator_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _farmerPhoneMeta =
+      const VerificationMeta('farmerPhone');
+  @override
+  late final GeneratedColumn<String> farmerPhone = GeneratedColumn<String>(
+      'farmer_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _fasalInfoIdMeta =
+      const VerificationMeta('fasalInfoId');
+  @override
+  late final GeneratedColumn<int> fasalInfoId = GeneratedColumn<int>(
+      'fasal_info_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES fasal_info (id) ON DELETE CASCADE'));
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('pending'));
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, operatorPhone, farmerPhone, fasalInfoId, status, notes, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'deals';
+  @override
+  VerificationContext validateIntegrity(Insertable<Deal> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('operator_phone')) {
+      context.handle(
+          _operatorPhoneMeta,
+          operatorPhone.isAcceptableOrUnknown(
+              data['operator_phone']!, _operatorPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_operatorPhoneMeta);
+    }
+    if (data.containsKey('farmer_phone')) {
+      context.handle(
+          _farmerPhoneMeta,
+          farmerPhone.isAcceptableOrUnknown(
+              data['farmer_phone']!, _farmerPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_farmerPhoneMeta);
+    }
+    if (data.containsKey('fasal_info_id')) {
+      context.handle(
+          _fasalInfoIdMeta,
+          fasalInfoId.isAcceptableOrUnknown(
+              data['fasal_info_id']!, _fasalInfoIdMeta));
+    } else if (isInserting) {
+      context.missing(_fasalInfoIdMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Deal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Deal(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      operatorPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}operator_phone'])!,
+      farmerPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}farmer_phone'])!,
+      fasalInfoId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}fasal_info_id'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $DealsTable createAlias(String alias) {
+    return $DealsTable(attachedDatabase, alias);
+  }
+}
+
+class Deal extends DataClass implements Insertable<Deal> {
+  final int id;
+  final String operatorPhone;
+  final String farmerPhone;
+  final int fasalInfoId;
+  final String status;
+  final String notes;
+  final DateTime createdAt;
+  const Deal(
+      {required this.id,
+      required this.operatorPhone,
+      required this.farmerPhone,
+      required this.fasalInfoId,
+      required this.status,
+      required this.notes,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['operator_phone'] = Variable<String>(operatorPhone);
+    map['farmer_phone'] = Variable<String>(farmerPhone);
+    map['fasal_info_id'] = Variable<int>(fasalInfoId);
+    map['status'] = Variable<String>(status);
+    map['notes'] = Variable<String>(notes);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  DealsCompanion toCompanion(bool nullToAbsent) {
+    return DealsCompanion(
+      id: Value(id),
+      operatorPhone: Value(operatorPhone),
+      farmerPhone: Value(farmerPhone),
+      fasalInfoId: Value(fasalInfoId),
+      status: Value(status),
+      notes: Value(notes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Deal.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Deal(
+      id: serializer.fromJson<int>(json['id']),
+      operatorPhone: serializer.fromJson<String>(json['operatorPhone']),
+      farmerPhone: serializer.fromJson<String>(json['farmerPhone']),
+      fasalInfoId: serializer.fromJson<int>(json['fasalInfoId']),
+      status: serializer.fromJson<String>(json['status']),
+      notes: serializer.fromJson<String>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'operatorPhone': serializer.toJson<String>(operatorPhone),
+      'farmerPhone': serializer.toJson<String>(farmerPhone),
+      'fasalInfoId': serializer.toJson<int>(fasalInfoId),
+      'status': serializer.toJson<String>(status),
+      'notes': serializer.toJson<String>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  Deal copyWith(
+          {int? id,
+          String? operatorPhone,
+          String? farmerPhone,
+          int? fasalInfoId,
+          String? status,
+          String? notes,
+          DateTime? createdAt}) =>
+      Deal(
+        id: id ?? this.id,
+        operatorPhone: operatorPhone ?? this.operatorPhone,
+        farmerPhone: farmerPhone ?? this.farmerPhone,
+        fasalInfoId: fasalInfoId ?? this.fasalInfoId,
+        status: status ?? this.status,
+        notes: notes ?? this.notes,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('Deal(')
+          ..write('id: $id, ')
+          ..write('operatorPhone: $operatorPhone, ')
+          ..write('farmerPhone: $farmerPhone, ')
+          ..write('fasalInfoId: $fasalInfoId, ')
+          ..write('status: $status, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id, operatorPhone, farmerPhone, fasalInfoId, status, notes, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Deal &&
+          other.id == this.id &&
+          other.operatorPhone == this.operatorPhone &&
+          other.farmerPhone == this.farmerPhone &&
+          other.fasalInfoId == this.fasalInfoId &&
+          other.status == this.status &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt);
+}
+
+class DealsCompanion extends UpdateCompanion<Deal> {
+  final Value<int> id;
+  final Value<String> operatorPhone;
+  final Value<String> farmerPhone;
+  final Value<int> fasalInfoId;
+  final Value<String> status;
+  final Value<String> notes;
+  final Value<DateTime> createdAt;
+  const DealsCompanion({
+    this.id = const Value.absent(),
+    this.operatorPhone = const Value.absent(),
+    this.farmerPhone = const Value.absent(),
+    this.fasalInfoId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  DealsCompanion.insert({
+    this.id = const Value.absent(),
+    required String operatorPhone,
+    required String farmerPhone,
+    required int fasalInfoId,
+    this.status = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  })  : operatorPhone = Value(operatorPhone),
+        farmerPhone = Value(farmerPhone),
+        fasalInfoId = Value(fasalInfoId);
+  static Insertable<Deal> custom({
+    Expression<int>? id,
+    Expression<String>? operatorPhone,
+    Expression<String>? farmerPhone,
+    Expression<int>? fasalInfoId,
+    Expression<String>? status,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (operatorPhone != null) 'operator_phone': operatorPhone,
+      if (farmerPhone != null) 'farmer_phone': farmerPhone,
+      if (fasalInfoId != null) 'fasal_info_id': fasalInfoId,
+      if (status != null) 'status': status,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  DealsCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? operatorPhone,
+      Value<String>? farmerPhone,
+      Value<int>? fasalInfoId,
+      Value<String>? status,
+      Value<String>? notes,
+      Value<DateTime>? createdAt}) {
+    return DealsCompanion(
+      id: id ?? this.id,
+      operatorPhone: operatorPhone ?? this.operatorPhone,
+      farmerPhone: farmerPhone ?? this.farmerPhone,
+      fasalInfoId: fasalInfoId ?? this.fasalInfoId,
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (operatorPhone.present) {
+      map['operator_phone'] = Variable<String>(operatorPhone.value);
+    }
+    if (farmerPhone.present) {
+      map['farmer_phone'] = Variable<String>(farmerPhone.value);
+    }
+    if (fasalInfoId.present) {
+      map['fasal_info_id'] = Variable<int>(fasalInfoId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DealsCompanion(')
+          ..write('id: $id, ')
+          ..write('operatorPhone: $operatorPhone, ')
+          ..write('farmerPhone: $farmerPhone, ')
+          ..write('fasalInfoId: $fasalInfoId, ')
+          ..write('status: $status, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ReviewsTable extends Reviews with TableInfo<$ReviewsTable, Review> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReviewsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _fromPhoneMeta =
+      const VerificationMeta('fromPhone');
+  @override
+  late final GeneratedColumn<String> fromPhone = GeneratedColumn<String>(
+      'from_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _toPhoneMeta =
+      const VerificationMeta('toPhone');
+  @override
+  late final GeneratedColumn<String> toPhone = GeneratedColumn<String>(
+      'to_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _fromRoleMeta =
+      const VerificationMeta('fromRole');
+  @override
+  late final GeneratedColumn<String> fromRole = GeneratedColumn<String>(
+      'from_role', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  @override
+  late final GeneratedColumn<double> rating = GeneratedColumn<double>(
+      'rating', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _commentMeta =
+      const VerificationMeta('comment');
+  @override
+  late final GeneratedColumn<String> comment = GeneratedColumn<String>(
+      'comment', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, fromPhone, toPhone, fromRole, rating, comment, createdAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'reviews';
+  @override
+  VerificationContext validateIntegrity(Insertable<Review> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('from_phone')) {
+      context.handle(_fromPhoneMeta,
+          fromPhone.isAcceptableOrUnknown(data['from_phone']!, _fromPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_fromPhoneMeta);
+    }
+    if (data.containsKey('to_phone')) {
+      context.handle(_toPhoneMeta,
+          toPhone.isAcceptableOrUnknown(data['to_phone']!, _toPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_toPhoneMeta);
+    }
+    if (data.containsKey('from_role')) {
+      context.handle(_fromRoleMeta,
+          fromRole.isAcceptableOrUnknown(data['from_role']!, _fromRoleMeta));
+    } else if (isInserting) {
+      context.missing(_fromRoleMeta);
+    }
+    if (data.containsKey('rating')) {
+      context.handle(_ratingMeta,
+          rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta));
+    } else if (isInserting) {
+      context.missing(_ratingMeta);
+    }
+    if (data.containsKey('comment')) {
+      context.handle(_commentMeta,
+          comment.isAcceptableOrUnknown(data['comment']!, _commentMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Review map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Review(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      fromPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}from_phone'])!,
+      toPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}to_phone'])!,
+      fromRole: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}from_role'])!,
+      rating: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}rating'])!,
+      comment: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}comment'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $ReviewsTable createAlias(String alias) {
+    return $ReviewsTable(attachedDatabase, alias);
+  }
+}
+
+class Review extends DataClass implements Insertable<Review> {
+  final int id;
+  final String fromPhone;
+  final String toPhone;
+  final String fromRole;
+  final double rating;
+  final String comment;
+  final DateTime createdAt;
+  const Review(
+      {required this.id,
+      required this.fromPhone,
+      required this.toPhone,
+      required this.fromRole,
+      required this.rating,
+      required this.comment,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['from_phone'] = Variable<String>(fromPhone);
+    map['to_phone'] = Variable<String>(toPhone);
+    map['from_role'] = Variable<String>(fromRole);
+    map['rating'] = Variable<double>(rating);
+    map['comment'] = Variable<String>(comment);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  ReviewsCompanion toCompanion(bool nullToAbsent) {
+    return ReviewsCompanion(
+      id: Value(id),
+      fromPhone: Value(fromPhone),
+      toPhone: Value(toPhone),
+      fromRole: Value(fromRole),
+      rating: Value(rating),
+      comment: Value(comment),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Review.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Review(
+      id: serializer.fromJson<int>(json['id']),
+      fromPhone: serializer.fromJson<String>(json['fromPhone']),
+      toPhone: serializer.fromJson<String>(json['toPhone']),
+      fromRole: serializer.fromJson<String>(json['fromRole']),
+      rating: serializer.fromJson<double>(json['rating']),
+      comment: serializer.fromJson<String>(json['comment']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'fromPhone': serializer.toJson<String>(fromPhone),
+      'toPhone': serializer.toJson<String>(toPhone),
+      'fromRole': serializer.toJson<String>(fromRole),
+      'rating': serializer.toJson<double>(rating),
+      'comment': serializer.toJson<String>(comment),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  Review copyWith(
+          {int? id,
+          String? fromPhone,
+          String? toPhone,
+          String? fromRole,
+          double? rating,
+          String? comment,
+          DateTime? createdAt}) =>
+      Review(
+        id: id ?? this.id,
+        fromPhone: fromPhone ?? this.fromPhone,
+        toPhone: toPhone ?? this.toPhone,
+        fromRole: fromRole ?? this.fromRole,
+        rating: rating ?? this.rating,
+        comment: comment ?? this.comment,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('Review(')
+          ..write('id: $id, ')
+          ..write('fromPhone: $fromPhone, ')
+          ..write('toPhone: $toPhone, ')
+          ..write('fromRole: $fromRole, ')
+          ..write('rating: $rating, ')
+          ..write('comment: $comment, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, fromPhone, toPhone, fromRole, rating, comment, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Review &&
+          other.id == this.id &&
+          other.fromPhone == this.fromPhone &&
+          other.toPhone == this.toPhone &&
+          other.fromRole == this.fromRole &&
+          other.rating == this.rating &&
+          other.comment == this.comment &&
+          other.createdAt == this.createdAt);
+}
+
+class ReviewsCompanion extends UpdateCompanion<Review> {
+  final Value<int> id;
+  final Value<String> fromPhone;
+  final Value<String> toPhone;
+  final Value<String> fromRole;
+  final Value<double> rating;
+  final Value<String> comment;
+  final Value<DateTime> createdAt;
+  const ReviewsCompanion({
+    this.id = const Value.absent(),
+    this.fromPhone = const Value.absent(),
+    this.toPhone = const Value.absent(),
+    this.fromRole = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.comment = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  ReviewsCompanion.insert({
+    this.id = const Value.absent(),
+    required String fromPhone,
+    required String toPhone,
+    required String fromRole,
+    required double rating,
+    this.comment = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  })  : fromPhone = Value(fromPhone),
+        toPhone = Value(toPhone),
+        fromRole = Value(fromRole),
+        rating = Value(rating);
+  static Insertable<Review> custom({
+    Expression<int>? id,
+    Expression<String>? fromPhone,
+    Expression<String>? toPhone,
+    Expression<String>? fromRole,
+    Expression<double>? rating,
+    Expression<String>? comment,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (fromPhone != null) 'from_phone': fromPhone,
+      if (toPhone != null) 'to_phone': toPhone,
+      if (fromRole != null) 'from_role': fromRole,
+      if (rating != null) 'rating': rating,
+      if (comment != null) 'comment': comment,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  ReviewsCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? fromPhone,
+      Value<String>? toPhone,
+      Value<String>? fromRole,
+      Value<double>? rating,
+      Value<String>? comment,
+      Value<DateTime>? createdAt}) {
+    return ReviewsCompanion(
+      id: id ?? this.id,
+      fromPhone: fromPhone ?? this.fromPhone,
+      toPhone: toPhone ?? this.toPhone,
+      fromRole: fromRole ?? this.fromRole,
+      rating: rating ?? this.rating,
+      comment: comment ?? this.comment,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (fromPhone.present) {
+      map['from_phone'] = Variable<String>(fromPhone.value);
+    }
+    if (toPhone.present) {
+      map['to_phone'] = Variable<String>(toPhone.value);
+    }
+    if (fromRole.present) {
+      map['from_role'] = Variable<String>(fromRole.value);
+    }
+    if (rating.present) {
+      map['rating'] = Variable<double>(rating.value);
+    }
+    if (comment.present) {
+      map['comment'] = Variable<String>(comment.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReviewsCompanion(')
+          ..write('id: $id, ')
+          ..write('fromPhone: $fromPhone, ')
+          ..write('toPhone: $toPhone, ')
+          ..write('fromRole: $fromRole, ')
+          ..write('rating: $rating, ')
+          ..write('comment: $comment, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1492,11 +4882,95 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FarmersTable farmers = $FarmersTable(this);
   late final $WorkersTable workers = $WorkersTable(this);
   late final $JobsTable jobs = $JobsTable(this);
-  late final $ExpensesTable expenses = $ExpensesTable(this);
+  late final $JobWorkersTable jobWorkers = $JobWorkersTable(this);
+  late final $MachinePartsTable machineParts = $MachinePartsTable(this);
+  late final $WorkerPaymentsTable workerPayments = $WorkerPaymentsTable(this);
+  late final $FarmerPaymentsTable farmerPayments = $FarmerPaymentsTable(this);
+  late final $FasalInfoTable fasalInfo = $FasalInfoTable(this);
+  late final $DealsTable deals = $DealsTable(this);
+  late final $ReviewsTable reviews = $ReviewsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
-  List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [farmers, workers, jobs, expenses];
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+        farmers,
+        workers,
+        jobs,
+        jobWorkers,
+        machineParts,
+        workerPayments,
+        farmerPayments,
+        fasalInfo,
+        deals,
+        reviews
+      ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules(
+        [
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('farmers',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('jobs', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('jobs',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('job_workers', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('workers',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('job_workers', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('jobs',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('machine_parts', kind: UpdateKind.update),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('workers',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('worker_payments', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('jobs',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('worker_payments', kind: UpdateKind.update),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('farmers',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('farmer_payments', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('jobs',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('farmer_payments', kind: UpdateKind.update),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('fasal_info',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('deals', kind: UpdateKind.delete),
+            ],
+          ),
+        ],
+      );
 }

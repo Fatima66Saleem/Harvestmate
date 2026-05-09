@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import '../../main.dart';
 import '../../utils/language_manager.dart';
 import '../farmers/farmers_screen.dart';
 import '../workers/workers_screen.dart';
 import '../jobs/jobs_screen.dart';
 import '../profit/profit_screen.dart';
+import '../farmer_payments/farmer_payments_screen.dart';
+import '../settings/settings_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import '../../db/database_instance.dart';
+import '../../db/database.dart';
+import '../operator/fasal_map_screen.dart';
+import '../operator/operator_deals_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,16 +23,24 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _currentIndex = 0;
   String _selectedLang = 'en';
+  String _userPhone = '';
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
   @override
   void initState() {
     super.initState();
     _loadLanguage();
+    _loadUserPhone();
   }
 
   Future<void> _loadLanguage() async {
     final lang = await LanguageManager.getSavedLanguage();
     setState(() => _selectedLang = lang);
+  }
+
+  Future<void> _loadUserPhone() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() => _userPhone = prefs.getString('phone') ?? '');
   }
 
   String _t(String en, String ur, String roman) {
@@ -35,74 +49,156 @@ class _HomeScreenState extends State<HomeScreen> {
     return en;
   }
 
+  bool get isUrdu => _selectedLang == 'ur';
+
+  Future<bool> _onWillPop() async {
+    if (_currentIndex != 0) {
+      setState(() => _currentIndex = 0);
+      return false;
+    }
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(_t('Exit App', 'ایپ بند کریں', 'App Band Karein')),
+        content: Text(_t('Are you sure?', 'کیا آپ یقین رکھتے ہیں؟', 'Kya aap sure hain?')),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('No', 'نہیں', 'Nahi'))),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), style: ElevatedButton.styleFrom(backgroundColor: Colors.red), child: Text(_t('Yes', 'ہاں', 'Haan'))),
+        ],
+      ),
+    );
+    return shouldExit ?? false;
+  }
+
   List<Widget> get _screens => [
-    HomeDashboard(selectedLang: _selectedLang, t: _t),
+    HomeDashboard(selectedLang: _selectedLang, t: _t, userPhone: _userPhone),
     const FarmersScreen(),
     const WorkersScreen(),
     const JobsScreen(),
     const ProfitScreen(),
+    const FarmerPaymentsScreen(),
+    const FasalMapScreen(),
+    const OperatorDealsScreen(),
+    SettingsScreen(),
   ];
+
+  void _navigateTo(int index) {
+    setState(() => _currentIndex = index);
+    _scaffoldKey.currentState?.closeDrawer();
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'HarvestMate 🌾',
-          style: TextStyle(
-            fontFamily:
-            _selectedLang == 'ur' ? 'NotoNastaliqUrdu' : null,
-            fontWeight: FontWeight.bold,
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) async {
+        if (!didPop) {
+          final shouldPop = await _onWillPop();
+          if (shouldPop && mounted) {
+            Navigator.of(context).pop();
+          }
+        }
+      },
+      child: Scaffold(
+        key: _scaffoldKey,
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.menu_rounded),
+            onPressed: () => _scaffoldKey.currentState?.openDrawer(),
           ),
-        ),
-        actions: [
-          IconButton(
-            icon: Icon(
-              isDark ? Icons.wb_sunny_rounded : Icons.nightlight_round,
+          title: const Text(
+            'HarvestMate 🌾',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
             ),
-            onPressed: toggleTheme,
-            tooltip: _t('Toggle Theme', 'تھیم', 'Theme Badlein'),
           ),
-        ],
-      ),
-      body: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        child: KeyedSubtree(
-          key: ValueKey(_currentIndex),
-          child: _screens[_currentIndex],
+          centerTitle: true,
+          elevation: 0,
+        ),
+        drawer: Drawer(
+          child: Container(
+            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                DrawerHeader(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [const Color(0xFF2E7D32), const Color(0xFF43A047)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      const Text(
+                        '🌾',
+                        style: TextStyle(fontSize: 40),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'HarvestMate',
+                        style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        _t('Farm Management App', 'فارم مینجمنٹ ایپ', 'Farm Management App'),
+                        style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                _drawerItem(Icons.home_rounded, _t('Home', 'ہوم', 'Ghar'), 0),
+                _drawerItem(Icons.people_rounded, _t('Farmers', 'کسان', 'Kisan'), 1),
+                _drawerItem(Icons.engineering_rounded, _t('Workers', 'مزدور', 'Mazdoor'), 2),
+                _drawerItem(Icons.agriculture_rounded, _t('Jobs', 'کام', 'Kaam'), 3),
+                _drawerItem(Icons.bar_chart_rounded, _t('Profit', 'منافع', 'Munafa'), 4),
+                _drawerItem(Icons.payments_rounded, _t('Payments', 'ادائیگیاں', 'Payments'), 5),
+                _drawerItem(Icons.map_rounded, _t('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'), 6),
+                _drawerItem(Icons.history_rounded, _t('My Deals', 'میرے سودے', 'Mere Saude'), 7),
+                _drawerItem(Icons.settings_rounded, _t('Settings', 'ترتیبات', 'Settings'), 8),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(
+                    _t('v1.0 | Riphah International University', 'v1.0 | رفاہ انٹرنیشنل یونیورسٹی', 'v1.0 | Riphah International University'),
+                    style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        body: IndexedStack(
+          index: _currentIndex,
+          children: _screens,
         ),
       ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
-        type: BottomNavigationBarType.fixed,
-        selectedItemColor: const Color(0xFF2E7D32),
-        unselectedItemColor: Colors.grey,
-        items: [
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.home_rounded),
-            label: _t('Home', 'ہوم', 'Ghar'),
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.people_rounded),
-            label: _t('Farmers', 'کسان', 'Kisan'),
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.engineering_rounded),
-            label: _t('Workers', 'مزدور', 'Mazdoor'),
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.agriculture_rounded),
-            label: _t('Jobs', 'کام', 'Kaam'),
-          ),
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.bar_chart_rounded),
-            label: _t('Profit', 'منافع', 'Munafa'),
-          ),
-        ],
+    );
+  }
+
+  Widget _drawerItem(IconData icon, String title, int index) {
+    final isSelected = _currentIndex == index;
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return ListTile(
+      leading: Icon(icon, color: isSelected ? primary : Colors.grey[500]),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: isSelected ? primary : null,
+          fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+        ),
       ),
+      trailing: isSelected ? Icon(Icons.check_rounded, color: primary, size: 18) : null,
+      selected: isSelected,
+      onTap: () => _navigateTo(index),
     );
   }
 }
@@ -111,538 +207,252 @@ class _HomeScreenState extends State<HomeScreen> {
 class HomeDashboard extends StatefulWidget {
   final String selectedLang;
   final String Function(String, String, String) t;
+  final String userPhone;
 
   const HomeDashboard({
     super.key,
     required this.selectedLang,
     required this.t,
+    required this.userPhone,
   });
 
   @override
   State<HomeDashboard> createState() => _HomeDashboardState();
 }
 
-class _HomeDashboardState extends State<HomeDashboard>
-    with TickerProviderStateMixin {
-  late AnimationController _fadeController;
-  late AnimationController _slideController;
-  late Animation<double> _fadeAnim;
-  late Animation<Offset> _slideAnim;
-
+class _HomeDashboardState extends State<HomeDashboard> {
   bool get isUrdu => widget.selectedLang == 'ur';
-
-  @override
-  void initState() {
-    super.initState();
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-    _slideController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 600),
-    );
-    _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeIn),
-    );
-    _slideAnim =
-        Tween<Offset>(begin: const Offset(0, 0.2), end: Offset.zero).animate(
-          CurvedAnimation(parent: _slideController, curve: Curves.easeOut),
-        );
-    _fadeController.forward();
-    _slideController.forward();
-  }
-
-  @override
-  void dispose() {
-    _fadeController.dispose();
-    _slideController.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primary = Theme.of(context).colorScheme.primary;
 
-    return FadeTransition(
-      opacity: _fadeAnim,
-      child: SlideTransition(
-        position: _slideAnim,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // ── Hero Lottie + Welcome ──────────────────────────────
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark
-                        ? [
-                      const Color(0xFF1B5E20),
-                      const Color(0xFF2E7D32)
-                    ]
-                        : [
-                      const Color(0xFF2E7D32),
-                      const Color(0xFF66BB6A)
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF2E7D32).withValues(alpha: 0.3),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    // Lottie animation
-                    Lottie.asset(
-                      'assets/animations/harvest.json',
-                      height: 160,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stack) => const Icon(
-                        Icons.agriculture_rounded,
-                        size: 80,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      widget.t(
-                        '🌾 Welcome to HarvestMate!',
-                        '🌾 ہارویسٹ میٹ میں خوش آمدید!',
-                        '🌾 HarvestMate mein Khush Amdeed!',
-                      ),
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      widget.t(
-                        'Your smart harvesting companion',
-                        'آپ کا ذہین فصل کاری ساتھی',
-                        'Aapka smart harvesting saathi',
-                      ),
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.white.withValues(alpha: 0.85),
-                        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 16),
-                    // Stats row
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        _statChip(
-                          widget.t('Jobs', 'کام', 'Kaam'),
-                          '0',
-                          Icons.agriculture_rounded,
+    if (widget.userPhone.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return StreamBuilder<List<Farmer>>(
+      stream: appDatabase.watchAllFarmers(widget.userPhone),
+      builder: (context, farmerSnap) {
+        return StreamBuilder<List<Worker>>(
+          stream: appDatabase.watchAllWorkers(widget.userPhone),
+          builder: (context, workerSnap) {
+            return StreamBuilder<List<Job>>(
+              stream: appDatabase.watchAllJobs(widget.userPhone),
+              builder: (context, jobSnap) {
+                final farmers = farmerSnap.data ?? [];
+                final workers = workerSnap.data ?? [];
+                final jobs = jobSnap.data ?? [];
+
+                double totalNetProfit = 0;
+                double totalIncome = 0;
+                double totalExpense = 0;
+                int completedJobs = 0;
+
+                for (final job in jobs) {
+                  totalNetProfit += job.netProfit;
+                  totalIncome += job.totalIncome;
+                  totalExpense += job.totalExpense;
+                  if (job.status == 'completed') completedJobs++;
+                }
+
+                final recentJobs = jobs.length > 3 ? jobs.sublist(jobs.length - 3) : jobs;
+
+                return SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Hero Card
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: isDark ? [const Color(0xFF1B5E20), const Color(0xFF2E7D32)] : [const Color(0xFF2E7D32), const Color(0xFF66BB6A)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: [BoxShadow(color: primary.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 8))],
                         ),
-                        const SizedBox(width: 12),
-                        _statChip(
-                          widget.t('Profit', 'منافع', 'Munafa'),
-                          'Rs 0',
-                          Icons.trending_up_rounded,
+                        child: Column(
+                          children: [
+                            const Text(
+                              '🌾',
+                              style: TextStyle(fontSize: 50),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              widget.t('Welcome to HarvestMate!', 'ہارویسٹ میٹ میں خوش آمدید!', 'HarvestMate mein Khush Amdeed!'),
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                              children: [
+                                _statChip(widget.t('Jobs', 'کام', 'Kaam'), jobs.length.toString(), Icons.agriculture_rounded),
+                                _statChip(widget.t('Profit', 'منافع', 'Munafa'), 'Rs ${totalNetProfit.toStringAsFixed(0)}', Icons.trending_up_rounded),
+                                _statChip(widget.t('Farmers', 'کسان', 'Kisan'), farmers.length.toString(), Icons.people_rounded),
+                              ],
+                            ),
+                          ],
                         ),
-                        const SizedBox(width: 12),
-                        _statChip(
-                          widget.t('Farmers', 'کسان', 'Kisan'),
-                          '0',
-                          Icons.people_rounded,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
+                      ),
+                      const SizedBox(height: 20),
 
-              const SizedBox(height: 24),
+                      // Stats Grid
+                      GridView.count(
+                        crossAxisCount: 2,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 1.3,
+                        children: [
+                          _statCard(widget.t('Farmers', 'کسان', 'Kisan'), farmers.length.toString(), Icons.people_rounded, const Color(0xFF1976D2), isDark),
+                          _statCard(widget.t('Workers', 'مزدور', 'Mazdoor'), workers.length.toString(), Icons.engineering_rounded, const Color(0xFF7B1FA2), isDark),
+                          _statCard(widget.t('Completed', 'مکمل', 'Mukammal'), completedJobs.toString(), Icons.check_circle_rounded, Colors.green, isDark),
+                          _statCard(widget.t('Income', 'آمدن', 'Aamdani'), 'Rs ${totalIncome.toStringAsFixed(0)}', Icons.arrow_upward_rounded, Colors.green, isDark),
+                          _statCard(widget.t('Expense', 'خرچہ', 'Kharcha'), 'Rs ${totalExpense.toStringAsFixed(0)}', Icons.arrow_downward_rounded, Colors.red, isDark),
+                          _statCard(widget.t('Net Profit', 'خالص منافع', 'Net Munafa'), 'Rs ${totalNetProfit.toStringAsFixed(0)}', Icons.account_balance_wallet_rounded, primary, isDark),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
 
-              // ── Quick Actions ──────────────────────────────────────
-              _sectionTitle(
-                widget.t('Quick Actions', 'فوری اقدامات', 'Quick Actions'),
-                isDark,
-              ),
+                      // Recent Jobs
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            widget.t('Recent Jobs', 'حالیہ کام', 'Haalia Kaam'),
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1A1A1A)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
 
-              const SizedBox(height: 12),
-
-              GridView.count(
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-                childAspectRatio: 1.25,
-                children: [
-                  _actionCard(
-                    context,
-                    icon: Icons.people_rounded,
-                    color: const Color(0xFF1976D2),
-                    title: widget.t('Farmers', 'کسان', 'Kisan'),
-                    subtitle: widget.t(
-                        'Manage records', 'ریکارڈ دیکھیں', 'Record dekhein'),
-                    onTap: () {},
-                  ),
-                  _actionCard(
-                    context,
-                    icon: Icons.engineering_rounded,
-                    color: const Color(0xFF7B1FA2),
-                    title: widget.t('Workers', 'مزدور', 'Mazdoor'),
-                    subtitle: widget.t(
-                        'Manage wages', 'اجرت دیکھیں', 'Ujrat dekhein'),
-                    onTap: () {},
-                  ),
-                  _actionCard(
-                    context,
-                    icon: Icons.agriculture_rounded,
-                    color: const Color(0xFF2E7D32),
-                    title: widget.t('New Job', 'نیا کام', 'Naya Kaam'),
-                    subtitle: widget.t(
-                        'Record job', 'کام درج کریں', 'Kaam darj karein'),
-                    onTap: () {},
-                  ),
-                  _actionCard(
-                    context,
-                    icon: Icons.receipt_long_rounded,
-                    color: const Color(0xFFF57C00),
-                    title: widget.t('Expenses', 'اخراجات', 'Kharcha'),
-                    subtitle: widget.t(
-                        'Track costs', 'اخراجات دیکھیں', 'Kharcha dekhein'),
-                    onTap: () {},
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── Today summary ──────────────────────────────────────
-              _sectionTitle(
-                widget.t("Today's Summary", 'آج کا خلاصہ', 'Aaj ka Khulasa'),
-                isDark,
-              ),
-
-              const SizedBox(height: 12),
-
-              Row(
-                children: [
-                  Expanded(
-                    child: _summaryCard(
-                      context,
-                      title: widget.t('Income', 'آمدن', 'Aamdani'),
-                      value: 'Rs 0',
-                      icon: Icons.arrow_upward_rounded,
-                      color: const Color(0xFF2E7D32),
-                      isDark: isDark,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _summaryCard(
-                      context,
-                      title: widget.t('Expense', 'خرچہ', 'Kharcha'),
-                      value: 'Rs 0',
-                      icon: Icons.arrow_downward_rounded,
-                      color: Colors.red,
-                      isDark: isDark,
-                    ),
-                  ),
-                ],
-              ),
-
-              const SizedBox(height: 12),
-
-              // Net profit card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF1E1E1E)
-                      : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: const Color(0xFF2E7D32).withValues(alpha: 0.3),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      blurRadius: 10,
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
+                      if (recentJobs.isEmpty)
                         Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF2E7D32)
-                                .withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(10),
+                          padding: const EdgeInsets.all(40),
+                          decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E1E) : Colors.white, borderRadius: BorderRadius.circular(20)),
+                          child: Column(
+                            children: [
+                              Icon(Icons.inbox_rounded, size: 64, color: Colors.grey.withValues(alpha: 0.4)),
+                              const SizedBox(height: 12),
+                              Text(widget.t('No jobs yet', 'ابھی کوئی کام نہیں', 'Abhi koi kaam nahi'), style: TextStyle(color: Colors.grey[500])),
+                            ],
                           ),
-                          child: const Icon(
-                            Icons.account_balance_wallet_rounded,
-                            color: Color(0xFF2E7D32),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          widget.t(
-                              'Net Profit', 'خالص منافع', 'Net Munafa'),
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: isDark
-                                ? Colors.white
-                                : const Color(0xFF1A1A1A),
-                            fontFamily:
-                            isUrdu ? 'NotoNastaliqUrdu' : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      'Rs 0',
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF2E7D32),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // ── Recent Activity ────────────────────────────────────
-              _sectionTitle(
-                widget.t(
-                    'Recent Activity', 'حالیہ سرگرمی', 'Haalia Kaam'),
-                isDark,
-              ),
-
-              const SizedBox(height: 12),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(32),
-                decoration: BoxDecoration(
-                  color:
-                  isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    Lottie.asset(
-                      'assets/animations/harvest.json',
-                      height: 100,
-                      fit: BoxFit.contain,
-                      errorBuilder: (context, error, stack) => Icon(
-                        Icons.inbox_rounded,
-                        size: 48,
-                        color: Colors.grey.withValues(alpha: 0.5),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      widget.t(
-                        'No activity yet\nStart by adding a farmer!',
-                        'ابھی کوئی سرگرمی نہیں\nکسان شامل کریں!',
-                        'Abhi koi kaam nahi\nKisan shamil karein!',
-                      ),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey[500],
-                        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                        height: 1.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 32),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _sectionTitle(String title, bool isDark) {
-    return Text(
-      title,
-      style: TextStyle(
-        fontSize: 18,
-        fontWeight: FontWeight.bold,
-        color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-      ),
+                        )
+                      else
+                        ...recentJobs.reversed.map((job) {
+                          final farmer = farmers.firstWhere(
+                                (f) => f.id == job.farmerId,
+                            orElse: () => Farmer(
+                              id: 0,
+                              userPhone: '',
+                              name: 'Unknown',
+                              phone: '',
+                              address: '',
+                              cnic: '',
+                              totalCredit: 0,
+                              totalDebit: 0,
+                              createdAt: DateTime.now(),
+                            ),
+                          );
+                          return _jobCard(job, farmer, isDark);
+                        }),
+                      const SizedBox(height: 16),
+                    ],
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
     );
   }
 
   Widget _statChip(String label, String value, IconData icon) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.2),
-        borderRadius: BorderRadius.circular(12),
-      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(16)),
       child: Column(
         children: [
-          Icon(icon, color: Colors.white, size: 18),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-            ),
-          ),
-          Text(
-            label,
-            style: const TextStyle(color: Colors.white70, fontSize: 10),
-          ),
+          Icon(icon, color: Colors.white, size: 22),
+          const SizedBox(height: 4),
+          Text(value, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+          Text(label, style: const TextStyle(color: Colors.white70, fontSize: 9), textAlign: TextAlign.center),
         ],
       ),
     );
   }
 
-  Widget _actionCard(
-      BuildContext context, {
-        required IconData icon,
-        required Color color,
-        required String title,
-        required String subtitle,
-        required VoidCallback onTap,
-      }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.15),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 22),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-              ),
-            ),
-            Text(
-              subtitle,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 10,
-                color: Colors.grey[500],
-                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _summaryCard(
-      BuildContext context, {
-        required String title,
-        required String value,
-        required IconData icon,
-        required Color color,
-        required bool isDark,
-      }) {
+  Widget _statCard(String title, String value, IconData icon, Color color, bool isDark) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-          ),
-        ],
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8)],
+        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Icon(icon, color: color, size: 16),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey[500],
-                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                ),
-              ),
-            ],
+          Icon(icon, color: color, size: 24),
+          const SizedBox(height: 6),
+          Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
+          Text(title, style: TextStyle(fontSize: 10, color: Colors.grey[500]), textAlign: TextAlign.center),
+        ],
+      ),
+    );
+  }
+
+  Widget _jobCard(Job job, Farmer farmer, bool isDark) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8)],
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: const Color(0xFF2E7D32).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+            child: const Icon(Icons.agriculture_rounded, color: Color(0xFF2E7D32), size: 22),
           ),
-          const SizedBox(height: 8),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.bold,
-              color: color,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(job.cropType, style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: isDark ? Colors.white : Colors.black)),
+                Text(farmer.name, style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: job.netProfit >= 0 ? Colors.green.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              'Rs ${job.netProfit.toStringAsFixed(0)}',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: job.netProfit >= 0 ? Colors.green : Colors.red),
             ),
           ),
         ],

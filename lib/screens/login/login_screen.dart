@@ -3,7 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/language_manager.dart';
 import '../home/home_screen.dart';
-import '../farmers/farmer_home_screen.dart'; // ← yeh add karo
+import '../farmers/farmer_home_screen.dart';
 import 'otp_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -40,7 +40,6 @@ class _LoginScreenState extends State<LoginScreen>
   @override
   void initState() {
     super.initState();
-    _checkLogin();
     _loadLanguage();
     _animController = AnimationController(
       vsync: this,
@@ -71,25 +70,6 @@ class _LoginScreenState extends State<LoginScreen>
     _animController.dispose();
     _phoneController.dispose();
     super.dispose();
-  }
-
-  Future<void> _checkLogin() async {
-    final prefs = await SharedPreferences.getInstance();
-    final phone = prefs.getString('phone');
-    final savedRole = prefs.getString('role');
-    if (phone != null && savedRole != null && mounted) {
-      if (savedRole == 'operator') {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
-      } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const FarmerHomeScreen()),
-        );
-      }
-    }
   }
 
   void _continueWithPhone() {
@@ -187,8 +167,6 @@ class _LoginScreenState extends State<LoginScreen>
                             widget.role == 'operator'
                                 ? _selectedLang == 'ur'
                                 ? 'آپریٹر لاگ ان'
-                                : _selectedLang == 'roman_ur'
-                                ? 'Operator Login'
                                 : 'Operator Login'
                                 : _selectedLang == 'ur'
                                 ? 'کسان لاگ ان'

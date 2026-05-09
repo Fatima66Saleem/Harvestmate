@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+// Global language notifier — poori app mein kaam karega
+final ValueNotifier<String> languageNotifier =
+ValueNotifier<String>('en');
+
 class LanguageManager {
   static const String _key = 'language';
 
@@ -13,6 +17,7 @@ class LanguageManager {
   static Future<void> saveLanguage(String lang) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, lang);
+    languageNotifier.value = lang;
   }
 
   static Future<void> changeLanguage(
@@ -25,8 +30,8 @@ class LanguageManager {
     }
   }
 
-  static Future<bool> isRomanUrdu() async {
+  static Future<void> init() async {
     final lang = await getSavedLanguage();
-    return lang == 'roman_ur';
+    languageNotifier.value = lang;
   }
 }

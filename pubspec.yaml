@@ -33,8 +33,9 @@ flutter:
   uses-material-design: true
   assets:
     - assets/translations/
-    - assets/animations/
+    - assets/animations/harvest.json
+
   fonts:
     - family: NotoNastaliqUrdu
       fonts:
-        - asset: assets/fonts/NotoNastaliqUrdu-VariableFont_wght.ttf
+        - asset: assets/fonts/NotoNastaliqUrdu-Regular.ttf

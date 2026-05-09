@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/language_manager.dart';
+import '../home/home_screen.dart';
+import '../farmers/farmer_home_screen.dart';
 import 'login_screen.dart';
 
 class RoleSelectionScreen extends StatefulWidget {
@@ -46,14 +49,14 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   };
 
   String _t(String key) {
-    return _strings[_selectedLang]?[key] ??
-        _strings['en']![key]!;
+    return _strings[_selectedLang]?[key] ?? _strings['en']![key]!;
   }
 
   @override
   void initState() {
     super.initState();
     _loadLanguage();
+    _checkExistingLogin();
     _fadeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
@@ -71,6 +74,26 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
             parent: _slideController, curve: Curves.easeOut));
     _fadeController.forward();
     _slideController.forward();
+  }
+
+  Future<void> _checkExistingLogin() async {
+    final prefs = await SharedPreferences.getInstance();
+    final phone = prefs.getString('phone');
+    final role = prefs.getString('role');
+
+    if (phone != null && role != null && mounted) {
+      if (role == 'operator') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const HomeScreen()),
+        );
+      } else {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const FarmerHomeScreen()),
+        );
+      }
+    }
   }
 
   Future<void> _loadLanguage() async {
@@ -174,9 +197,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     _t('choose'),
                     style: TextStyle(
                       fontSize: 16,
-                      color: isDark
-                          ? Colors.grey[400]
-                          : Colors.grey[600],
+                      color: isDark ? Colors.grey[400] : Colors.grey[600],
                       fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                     ),
                   ),
@@ -315,8 +336,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     return GestureDetector(
       onTap: () => _changeLanguage(lang),
       child: Container(
-        padding:
-        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: isSelected
               ? primary.withValues(alpha: 0.15)
@@ -333,8 +353,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           label,
           style: TextStyle(
             fontSize: 11,
-            fontWeight:
-            isSelected ? FontWeight.w600 : FontWeight.normal,
+            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
             color: isSelected
                 ? primary
                 : (isDark ? Colors.grey[400] : Colors.grey[600]),

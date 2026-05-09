@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'db/database.dart';
 import 'utils/app_themes.dart';
+import 'utils/language_manager.dart';
 import 'screens/login/role_selection_screen.dart';
 
 final AppDatabase database = AppDatabase();
@@ -13,6 +14,9 @@ ValueNotifier(ThemeMode.light);
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
+
+  // Language init
+  await LanguageManager.init();
 
   final prefs = await SharedPreferences.getInstance();
   final savedLang = prefs.getString('language') ?? 'en';
