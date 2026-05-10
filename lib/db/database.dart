@@ -158,7 +158,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -297,10 +297,12 @@ class AppDatabase extends _$AppDatabase {
   Future<bool> updateFasalInfo(FasalInfoCompanion info) =>
       update(fasalInfo).replace(info);
 
-  Future<FasalInfoData?> getFasalInfoByFarmer(String farmerPhone) =>
-      (select(fasalInfo)
-        ..where((t) => t.farmerPhone.equals(farmerPhone)))
-          .getSingleOrNull();
+  Future<List<FasalInfoData>> getFasalInfoByFarmer(String farmerPhone) async {
+    return await (select(fasalInfo)
+      ..where((t) => t.farmerPhone.equals(farmerPhone))
+      ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+        .get();
+  }
 
   Future<int> deleteFasalInfo(int id) =>
       (delete(fasalInfo)..where((t) => t.id.equals(id))).go();
@@ -313,6 +315,14 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<Deal>> getAllDeals() async {
     return await select(deals).get();
+  }
+
+  Future<List<Deal>> getDealsByFarmer(String farmerPhone) async {
+    return await (select(deals)..where((t) => t.farmerPhone.equals(farmerPhone))).get();
+  }
+
+  Future<List<Deal>> getAcceptedDealsByFarmer(String farmerPhone) async {
+    return await (select(deals)..where((t) => t.farmerPhone.equals(farmerPhone) & t.status.equals('accepted'))).get();
   }
 
   Future<int> insertDeal(DealsCompanion deal) =>
@@ -331,6 +341,10 @@ class AppDatabase extends _$AppDatabase {
 
   Future<List<Review>> getAllReviews() async {
     return await select(reviews).get();
+  }
+
+  Future<List<Review>> getReviewsByFarmer(String fromPhone) async {
+    return await (select(reviews)..where((t) => t.fromPhone.equals(fromPhone))).get();
   }
 
   Future<int> insertReview(ReviewsCompanion review) =>
@@ -371,12 +385,19 @@ class AppDatabase extends _$AppDatabase {
       'totalPartsCost': totalPartsCost,
     };
   }
+
+  // ✅ Get all operators (all unique userPhones from farmers table)
+  Future<List<String>> getAllOperatorPhones() async {
+    final allFarmers = await (select(farmers)).get();
+    final phones = allFarmers.map((f) => f.userPhone).toSet().toList();
+    return phones;
+  }
 }
 
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'harvestmate_v4.db'));
+    final file = File(p.join(dbFolder.path, 'harvestmate_v5.db'));
     return NativeDatabase.createInBackground(file);
   });
 }
