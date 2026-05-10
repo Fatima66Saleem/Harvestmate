@@ -76,12 +76,33 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
 
   // ✅ Back button: go to home screen, NOT exit app
   Future<bool> _onWillPop() async {
+    // ✅ If not on home screen (index 0), go to home screen
     if (_currentIndex != 0) {
       setState(() => _currentIndex = 0);
-      return false;
+      return false;  // Return false to stay in app
     }
-    // On home screen - just go back to previous route (role selection)
-    return true;
+
+    // ✅ On home screen - show exit confirmation
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(_t('Exit App', 'ایپ بند کریں', 'App band karein')),
+        content: Text(_t('Are you sure you want to exit?', 'کیا آپ واقعی ایپ بند کرنا چاہتے ہیں؟', 'Kya aap waqai app band karna chahte hain?')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(_t('Cancel', 'منسوخ', 'Cancel')),
+          ),
+          ElevatedButton(
+            onPressed: () => SystemNavigator.pop(),
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            child: Text(_t('Exit', 'بند کریں', 'Band Karein')),
+          ),
+        ],
+      ),
+    );
+    return shouldExit ?? false;
   }
 
   Future<void> _logout() async {
