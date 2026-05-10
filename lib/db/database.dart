@@ -294,9 +294,11 @@ class AppDatabase extends _$AppDatabase {
   Future<int> insertFasalInfo(FasalInfoCompanion info) =>
       into(fasalInfo).insert(info);
 
+  // ✅ Update fasal info (ADDED)
   Future<bool> updateFasalInfo(FasalInfoCompanion info) =>
       update(fasalInfo).replace(info);
 
+  // ✅ Get fasal info list by farmer (returns List) (ADDED)
   Future<List<FasalInfoData>> getFasalInfoByFarmer(String farmerPhone) async {
     return await (select(fasalInfo)
       ..where((t) => t.farmerPhone.equals(farmerPhone))
@@ -343,6 +345,7 @@ class AppDatabase extends _$AppDatabase {
     return await select(reviews).get();
   }
 
+  // ✅ Get reviews by farmer (reviews given by farmer) (ADDED)
   Future<List<Review>> getReviewsByFarmer(String fromPhone) async {
     return await (select(reviews)..where((t) => t.fromPhone.equals(fromPhone))).get();
   }
@@ -350,9 +353,11 @@ class AppDatabase extends _$AppDatabase {
   Future<int> insertReview(ReviewsCompanion review) =>
       into(reviews).insert(review);
 
+  // ✅ Delete review (ADDED)
   Future<int> deleteReview(int id) =>
       (delete(reviews)..where((t) => t.id.equals(id))).go();
 
+  // ✅ Update review (ADDED)
   Future<bool> updateReview(ReviewsCompanion review) async {
     return await update(reviews).replace(review);
   }
@@ -386,7 +391,7 @@ class AppDatabase extends _$AppDatabase {
     };
   }
 
-  // ✅ Get all operators (all unique userPhones from farmers table)
+  // Get all operators (all unique userPhones from farmers table)
   Future<List<String>> getAllOperatorPhones() async {
     final allFarmers = await (select(farmers)).get();
     final phones = allFarmers.map((f) => f.userPhone).toSet().toList();
