@@ -3713,6 +3713,22 @@ class $FasalInfoTable extends FasalInfo
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'CHECK ("is_available" IN (0, 1))'),
       defaultValue: const Constant(true));
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _updatedAtMeta =
       const VerificationMeta('updatedAt');
   @override
@@ -3733,6 +3749,8 @@ class $FasalInfoTable extends FasalInfo
         photoPath,
         notes,
         isAvailable,
+        isDeleted,
+        deletedAt,
         updatedAt
       ];
   @override
@@ -3798,6 +3816,14 @@ class $FasalInfoTable extends FasalInfo
           isAvailable.isAcceptableOrUnknown(
               data['is_available']!, _isAvailableMeta));
     }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
     if (data.containsKey('updated_at')) {
       context.handle(_updatedAtMeta,
           updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
@@ -3831,6 +3857,10 @@ class $FasalInfoTable extends FasalInfo
           .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
       isAvailable: attachedDatabase.typeMapping
           .read(DriftSqlType.bool, data['${effectivePrefix}is_available'])!,
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
       updatedAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
@@ -3853,6 +3883,8 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
   final String? photoPath;
   final String notes;
   final bool isAvailable;
+  final bool isDeleted;
+  final DateTime? deletedAt;
   final DateTime updatedAt;
   const FasalInfoData(
       {required this.id,
@@ -3865,6 +3897,8 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
       this.photoPath,
       required this.notes,
       required this.isAvailable,
+      required this.isDeleted,
+      this.deletedAt,
       required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -3881,6 +3915,10 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
     }
     map['notes'] = Variable<String>(notes);
     map['is_available'] = Variable<bool>(isAvailable);
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -3899,6 +3937,10 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
           : Value(photoPath),
       notes: Value(notes),
       isAvailable: Value(isAvailable),
+      isDeleted: Value(isDeleted),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
       updatedAt: Value(updatedAt),
     );
   }
@@ -3917,6 +3959,8 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
       photoPath: serializer.fromJson<String?>(json['photoPath']),
       notes: serializer.fromJson<String>(json['notes']),
       isAvailable: serializer.fromJson<bool>(json['isAvailable']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -3934,6 +3978,8 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
       'photoPath': serializer.toJson<String?>(photoPath),
       'notes': serializer.toJson<String>(notes),
       'isAvailable': serializer.toJson<bool>(isAvailable),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -3949,6 +3995,8 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
           Value<String?> photoPath = const Value.absent(),
           String? notes,
           bool? isAvailable,
+          bool? isDeleted,
+          Value<DateTime?> deletedAt = const Value.absent(),
           DateTime? updatedAt}) =>
       FasalInfoData(
         id: id ?? this.id,
@@ -3961,6 +4009,8 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
         photoPath: photoPath.present ? photoPath.value : this.photoPath,
         notes: notes ?? this.notes,
         isAvailable: isAvailable ?? this.isAvailable,
+        isDeleted: isDeleted ?? this.isDeleted,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
         updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
@@ -3976,14 +4026,28 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
           ..write('photoPath: $photoPath, ')
           ..write('notes: $notes, ')
           ..write('isAvailable: $isAvailable, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, farmerPhone, farmerName, cropType, acres,
-      readyPercent, location, photoPath, notes, isAvailable, updatedAt);
+  int get hashCode => Object.hash(
+      id,
+      farmerPhone,
+      farmerName,
+      cropType,
+      acres,
+      readyPercent,
+      location,
+      photoPath,
+      notes,
+      isAvailable,
+      isDeleted,
+      deletedAt,
+      updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3998,6 +4062,8 @@ class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
           other.photoPath == this.photoPath &&
           other.notes == this.notes &&
           other.isAvailable == this.isAvailable &&
+          other.isDeleted == this.isDeleted &&
+          other.deletedAt == this.deletedAt &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -4012,6 +4078,8 @@ class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
   final Value<String?> photoPath;
   final Value<String> notes;
   final Value<bool> isAvailable;
+  final Value<bool> isDeleted;
+  final Value<DateTime?> deletedAt;
   final Value<DateTime> updatedAt;
   const FasalInfoCompanion({
     this.id = const Value.absent(),
@@ -4024,6 +4092,8 @@ class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
     this.photoPath = const Value.absent(),
     this.notes = const Value.absent(),
     this.isAvailable = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   });
   FasalInfoCompanion.insert({
@@ -4037,6 +4107,8 @@ class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
     this.photoPath = const Value.absent(),
     this.notes = const Value.absent(),
     this.isAvailable = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
   })  : farmerPhone = Value(farmerPhone),
         farmerName = Value(farmerName),
@@ -4052,6 +4124,8 @@ class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
     Expression<String>? photoPath,
     Expression<String>? notes,
     Expression<bool>? isAvailable,
+    Expression<bool>? isDeleted,
+    Expression<DateTime>? deletedAt,
     Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
@@ -4065,6 +4139,8 @@ class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
       if (photoPath != null) 'photo_path': photoPath,
       if (notes != null) 'notes': notes,
       if (isAvailable != null) 'is_available': isAvailable,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (deletedAt != null) 'deleted_at': deletedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
@@ -4080,6 +4156,8 @@ class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
       Value<String?>? photoPath,
       Value<String>? notes,
       Value<bool>? isAvailable,
+      Value<bool>? isDeleted,
+      Value<DateTime?>? deletedAt,
       Value<DateTime>? updatedAt}) {
     return FasalInfoCompanion(
       id: id ?? this.id,
@@ -4092,6 +4170,8 @@ class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
       photoPath: photoPath ?? this.photoPath,
       notes: notes ?? this.notes,
       isAvailable: isAvailable ?? this.isAvailable,
+      isDeleted: isDeleted ?? this.isDeleted,
+      deletedAt: deletedAt ?? this.deletedAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -4129,6 +4209,12 @@ class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
     if (isAvailable.present) {
       map['is_available'] = Variable<bool>(isAvailable.value);
     }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -4148,6 +4234,8 @@ class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
           ..write('photoPath: $photoPath, ')
           ..write('notes: $notes, ')
           ..write('isAvailable: $isAvailable, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -4188,7 +4276,7 @@ class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
       type: DriftSqlType.int,
       requiredDuringInsert: true,
       defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES fasal_info (id) ON DELETE CASCADE'));
+          'REFERENCES fasal_info (id) ON DELETE SET NULL'));
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
   @override
   late final GeneratedColumn<String> status = GeneratedColumn<String>(
@@ -4968,7 +5056,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
             on: TableUpdateQuery.onTableName('fasal_info',
                 limitUpdateKind: UpdateKind.delete),
             result: [
-              TableUpdate('deals', kind: UpdateKind.delete),
+              TableUpdate('deals', kind: UpdateKind.update),
             ],
           ),
         ],

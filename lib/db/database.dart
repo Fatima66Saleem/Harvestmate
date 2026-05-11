@@ -106,6 +106,7 @@ class FarmerPayments extends Table {
   DateTimeColumn get paymentDate => dateTime().withDefault(currentDateAndTime)();
 }
 
+// ✅ FIXED: Added isDeleted and deletedAt columns
 class FasalInfo extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get farmerPhone => text()();
@@ -117,6 +118,8 @@ class FasalInfo extends Table {
   TextColumn get photoPath => text().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
   BoolColumn get isAvailable => boolean().withDefault(const Constant(true))();
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();  // ✅ NEW
+  DateTimeColumn get deletedAt => dateTime().nullable()();  // ✅ NEW
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -124,7 +127,7 @@ class Deals extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get operatorPhone => text()();
   TextColumn get farmerPhone => text()();
-  IntColumn get fasalInfoId => integer().references(FasalInfo, #id, onDelete: KeyAction.cascade)();
+  IntColumn get fasalInfoId => integer().references(FasalInfo, #id, onDelete: KeyAction.setNull)();  // ✅ Changed to setNull
   TextColumn get status => text().withDefault(const Constant('pending'))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -158,12 +161,19 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;  // ✅ Increased version for migration
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+    },
     onUpgrade: (m, from, to) async {
+      if (from < 6) {
+        // ✅ Add new columns for FasalInfo
+        await m.addColumn(fasalInfo, fasalInfo.isDeleted);
+        await m.addColumn(fasalInfo, fasalInfo.deletedAt);
+      }
       await m.createAll();
     },
   );
@@ -281,27 +291,58 @@ class AppDatabase extends _$AppDatabase {
       into(farmerPayments).insert(payment);
 
   // ── Fasal Info ───────────────────────────────────────────────────
+  // ✅ Only show non-deleted crops
   Stream<List<FasalInfoData>> watchAllFasalInfo() =>
       (select(fasalInfo)
-        ..where((t) => t.isAvailable.equals(true))
+        ..where((t) => t.isAvailable.equals(true) & t.isDeleted.equals(false))
         ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
           .watch();
 
+  // ✅ Get all fasal info (including deleted - for admin/history)
   Future<List<FasalInfoData>> getAllFasalInfo() async {
     return await select(fasalInfo).get();
+  }
+
+  // ✅ Get only available (non-deleted) crops
+  Future<List<FasalInfoData>> getAvailableFasalInfo() async {
+    return await (select(fasalInfo)
+      ..where((t) => t.isAvailable.equals(true) & t.isDeleted.equals(false)))
+        .get();
   }
 
   Future<int> insertFasalInfo(FasalInfoCompanion info) =>
       into(fasalInfo).insert(info);
 
-  // ✅ Update fasal info (ADDED)
   Future<bool> updateFasalInfo(FasalInfoCompanion info) =>
       update(fasalInfo).replace(info);
 
-  // ✅ Get fasal info list by farmer (returns List) (ADDED)
+  // ✅ Soft delete crop (mark as deleted)
+  Future<bool> softDeleteFasalInfo(int id) async {
+    return await update(fasalInfo).replace(
+      FasalInfoCompanion(
+        id: Value(id),
+        isDeleted: const Value(true),
+        deletedAt: Value(DateTime.now()),
+        isAvailable: const Value(false),
+      ),
+    );
+  }
+
+  // ✅ Hard delete crop (permanent)
+  Future<int> hardDeleteFasalInfo(int id) =>
+      (delete(fasalInfo)..where((t) => t.id.equals(id))).go();
+
   Future<List<FasalInfoData>> getFasalInfoByFarmer(String farmerPhone) async {
     return await (select(fasalInfo)
       ..where((t) => t.farmerPhone.equals(farmerPhone))
+      ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+        .get();
+  }
+
+  // ✅ Get non-deleted crops by farmer
+  Future<List<FasalInfoData>> getAvailableFasalInfoByFarmer(String farmerPhone) async {
+    return await (select(fasalInfo)
+      ..where((t) => t.farmerPhone.equals(farmerPhone) & t.isDeleted.equals(false))
       ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
         .get();
   }
@@ -327,6 +368,32 @@ class AppDatabase extends _$AppDatabase {
     return await (select(deals)..where((t) => t.farmerPhone.equals(farmerPhone) & t.status.equals('accepted'))).get();
   }
 
+  // ✅ Get deals by fasalInfoId
+  Future<List<Deal>> getDealsByFasalId(int fasalInfoId) async {
+    return await (select(deals)..where((t) => t.fasalInfoId.equals(fasalInfoId))).get();
+  }
+
+  // ✅ Get pending deals by fasalInfoId
+  Future<List<Deal>> getPendingDealsByFasalId(int fasalInfoId) async {
+    return await (select(deals)..where((t) => t.fasalInfoId.equals(fasalInfoId) & t.status.equals('pending'))).get();
+  }
+
+  // ✅ Update deal status
+  Future<bool> updateDealStatus(int dealId, String newStatus) async {
+    final deal = await (select(deals)..where((t) => t.id.equals(dealId))).getSingle();
+    return await update(deals).replace(
+      DealsCompanion(
+        id: Value(deal.id),
+        operatorPhone: Value(deal.operatorPhone),
+        farmerPhone: Value(deal.farmerPhone),
+        fasalInfoId: Value(deal.fasalInfoId),
+        status: Value(newStatus),
+        notes: Value(deal.notes),
+        createdAt: Value(deal.createdAt),
+      ),
+    );
+  }
+
   Future<int> insertDeal(DealsCompanion deal) =>
       into(deals).insert(deal);
 
@@ -345,7 +412,6 @@ class AppDatabase extends _$AppDatabase {
     return await select(reviews).get();
   }
 
-  // ✅ Get reviews by farmer (reviews given by farmer) (ADDED)
   Future<List<Review>> getReviewsByFarmer(String fromPhone) async {
     return await (select(reviews)..where((t) => t.fromPhone.equals(fromPhone))).get();
   }
@@ -353,11 +419,9 @@ class AppDatabase extends _$AppDatabase {
   Future<int> insertReview(ReviewsCompanion review) =>
       into(reviews).insert(review);
 
-  // ✅ Delete review (ADDED)
   Future<int> deleteReview(int id) =>
       (delete(reviews)..where((t) => t.id.equals(id))).go();
 
-  // ✅ Update review (ADDED)
   Future<bool> updateReview(ReviewsCompanion review) async {
     return await update(reviews).replace(review);
   }
@@ -391,7 +455,7 @@ class AppDatabase extends _$AppDatabase {
     };
   }
 
-  // Get all operators (all unique userPhones from farmers table)
+  // Get all operators
   Future<List<String>> getAllOperatorPhones() async {
     final allFarmers = await (select(farmers)).get();
     final phones = allFarmers.map((f) => f.userPhone).toSet().toList();
@@ -402,7 +466,7 @@ class AppDatabase extends _$AppDatabase {
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'harvestmate_v5.db'));
+    final file = File(p.join(dbFolder.path, 'harvestmate_v6.db'));  // ✅ Version updated
     return NativeDatabase.createInBackground(file);
   });
 }

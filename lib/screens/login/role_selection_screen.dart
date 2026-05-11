@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/language_manager.dart';
+import '../../main.dart';
 import '../home/home_screen.dart';
 import '../farmers/farmer_home_screen.dart';
 import 'login_screen.dart';
@@ -68,10 +69,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _fadeController, curve: Curves.easeIn),
     );
-    _slideAnim =
-        Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero)
-            .animate(CurvedAnimation(
-            parent: _slideController, curve: Curves.easeOut));
+    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero)
+        .animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOut));
     _fadeController.forward();
     _slideController.forward();
   }
@@ -112,8 +111,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       PageRouteBuilder(
         pageBuilder: (context, animation, secondaryAnimation) =>
             LoginScreen(role: role),
-        transitionsBuilder:
-            (context, animation, secondaryAnimation, child) {
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return SlideTransition(
             position: Tween<Offset>(
               begin: const Offset(1, 0),
@@ -139,108 +137,127 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     final primary = Theme.of(context).colorScheme.primary;
     final isUrdu = _selectedLang == 'ur';
 
-    return Scaffold(
-      body: SafeArea(
-        child: FadeTransition(
-          opacity: _fadeAnim,
-          child: SlideTransition(
-            position: _slideAnim,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              child: Column(
-                children: [
-                  const SizedBox(height: 16),
+    // ✅ FORCE LTR - side navigation kabhi nahi badlega
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: Scaffold(
+        body: SafeArea(
+          child: FadeTransition(
+            opacity: _fadeAnim,
+            child: SlideTransition(
+              position: _slideAnim,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 16),
 
-                  // ── Language selector ───────────────────────────
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      _langBtn('EN', 'en', primary, isDark),
-                      const SizedBox(width: 8),
-                      _langBtn('اردو', 'ur', primary, isDark),
-                      const SizedBox(width: 8),
-                      _langBtn('Roman', 'roman_ur', primary, isDark),
-                    ],
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // ── Lottie ──────────────────────────────────────
-                  Lottie.asset(
-                    'assets/animations/harvest.json',
-                    height: 200,
-                    fit: BoxFit.contain,
-                    errorBuilder: (c, e, s) => Icon(
-                      Icons.agriculture_rounded,
-                      size: 100,
-                      color: primary,
+                    // ── Language + Theme selector ───────────────────
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        _langBtn('EN', 'en', primary, isDark),
+                        const SizedBox(width: 8),
+                        _langBtn('اردو', 'ur', primary, isDark),
+                        const SizedBox(width: 8),
+                        _langBtn('Roman', 'roman_ur', primary, isDark),
+                        const SizedBox(width: 12),
+                        GestureDetector(
+                          onTap: () {
+                            toggleTheme();
+                            setState(() {});
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: isDark ? Colors.grey[800] : Colors.grey[200],
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Icon(
+                              isDark ? Icons.wb_sunny_rounded : Icons.nightlight_rounded,
+                              size: 20,
+                              color: isDark ? Colors.amber : Colors.grey[700],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
 
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 20),
 
-                  // ── Welcome text ────────────────────────────────
-                  Text(
-                    _t('welcome'),
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: primary,
-                      fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                    Lottie.asset(
+                      'assets/animations/harvest.json',
+                      height: 200,
+                      fit: BoxFit.contain,
+                      errorBuilder: (c, e, s) => Icon(
+                        Icons.agriculture_rounded,
+                        size: 100,
+                        color: primary,
+                      ),
                     ),
-                    textAlign: TextAlign.center,
-                  ),
 
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 16),
 
-                  Text(
-                    _t('choose'),
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
-                      fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                    Text(
+                      _t('welcome'),
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: primary,
+                        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                      ),
+                      textAlign: TextAlign.center,
                     ),
-                  ),
 
-                  const SizedBox(height: 40),
+                    const SizedBox(height: 8),
 
-                  // ── Operator card ───────────────────────────────
-                  _roleCard(
-                    context,
-                    icon: Icons.agriculture_rounded,
-                    color: const Color(0xFF2E7D32),
-                    title: _t('operator'),
-                    desc: _t('operator_desc'),
-                    isDark: isDark,
-                    isUrdu: isUrdu,
-                    onTap: () => _goToLogin('operator'),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // ── Farmer card ─────────────────────────────────
-                  _roleCard(
-                    context,
-                    icon: Icons.person_rounded,
-                    color: const Color(0xFFF57C00),
-                    title: _t('farmer'),
-                    desc: _t('farmer_desc'),
-                    isDark: isDark,
-                    isUrdu: isUrdu,
-                    onTap: () => _goToLogin('farmer'),
-                  ),
-
-                  const Spacer(),
-
-                  Text(
-                    '🌾 HarvestMate v1.0',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey[400],
+                    Text(
+                      _t('choose'),
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: isDark ? Colors.grey[400] : Colors.grey[600],
+                        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
-                ],
+
+                    const SizedBox(height: 40),
+
+                    _roleCard(
+                      context,
+                      icon: Icons.agriculture_rounded,
+                      color: const Color(0xFF2E7D32),
+                      title: _t('operator'),
+                      desc: _t('operator_desc'),
+                      isDark: isDark,
+                      isUrdu: isUrdu,
+                      onTap: () => _goToLogin('operator'),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    _roleCard(
+                      context,
+                      icon: Icons.person_rounded,
+                      color: const Color(0xFFF57C00),
+                      title: _t('farmer'),
+                      desc: _t('farmer_desc'),
+                      isDark: isDark,
+                      isUrdu: isUrdu,
+                      onTap: () => _goToLogin('farmer'),
+                    ),
+
+                    const Spacer(),
+
+                    Text(
+                      '🌾 HarvestMate v1.0',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey[400],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
               ),
             ),
           ),
@@ -310,9 +327,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     desc,
                     style: TextStyle(
                       fontSize: 13,
-                      color: isDark
-                          ? Colors.grey[400]
-                          : Colors.grey[600],
+                      color: isDark ? Colors.grey[400] : Colors.grey[600],
                       fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                     ),
                   ),
@@ -330,22 +345,17 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     );
   }
 
-  Widget _langBtn(
-      String label, String lang, Color primary, bool isDark) {
+  Widget _langBtn(String label, String lang, Color primary, bool isDark) {
     final isSelected = _selectedLang == lang;
     return GestureDetector(
       onTap: () => _changeLanguage(lang),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected
-              ? primary.withValues(alpha: 0.15)
-              : Colors.transparent,
+          color: isSelected ? primary.withValues(alpha: 0.15) : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected
-                ? primary
-                : Colors.grey.withValues(alpha: 0.4),
+            color: isSelected ? primary : Colors.grey.withValues(alpha: 0.4),
             width: 1.5,
           ),
         ),
@@ -354,9 +364,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected
-                ? primary
-                : (isDark ? Colors.grey[400] : Colors.grey[600]),
+            color: isSelected ? primary : (isDark ? Colors.grey[400] : Colors.grey[600]),
           ),
         ),
       ),

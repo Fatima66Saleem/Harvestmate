@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/language_manager.dart';
-import '../home/home_screen.dart';
-import '../farmers/farmer_home_screen.dart';
 import 'otp_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -60,11 +57,6 @@ class _LoginScreenState extends State<LoginScreen>
     setState(() => _selectedLang = lang);
   }
 
-  Future<void> _changeLanguage(String lang) async {
-    await LanguageManager.changeLanguage(context, lang);
-    setState(() => _selectedLang = lang);
-  }
-
   @override
   void dispose() {
     _animController.dispose();
@@ -105,6 +97,7 @@ class _LoginScreenState extends State<LoginScreen>
         : const Color(0xFFF57C00);
     final isUrdu = _selectedLang == 'ur';
 
+    // ✅ BILKUL SIMPLE - NO Directionality
     return Scaffold(
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -127,22 +120,8 @@ class _LoginScreenState extends State<LoginScreen>
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     const SizedBox(height: 8),
-
-                    // ── Language selector ─────────────────────────
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        _langButton('EN', 'en', primary, isDark),
-                        const SizedBox(width: 8),
-                        _langButton('اردو', 'ur', primary, isDark),
-                        const SizedBox(width: 8),
-                        _langButton('Roman', 'roman_ur', primary, isDark),
-                      ],
-                    ),
-
                     const SizedBox(height: 32),
 
-                    // ── Role badge ────────────────────────────────
                     Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 8),
@@ -186,7 +165,6 @@ class _LoginScreenState extends State<LoginScreen>
 
                     const SizedBox(height: 32),
 
-                    // ── Logo ──────────────────────────────────────
                     Container(
                       width: 100,
                       height: 100,
@@ -212,7 +190,7 @@ class _LoginScreenState extends State<LoginScreen>
                     const SizedBox(height: 20),
 
                     Text(
-                      'app_name'.tr(),
+                      'HarvestMate',
                       style: TextStyle(
                         fontSize: 28,
                         fontWeight: FontWeight.bold,
@@ -238,7 +216,6 @@ class _LoginScreenState extends State<LoginScreen>
 
                     const SizedBox(height: 40),
 
-                    // ── Card ──────────────────────────────────────
                     Container(
                       padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
@@ -283,7 +260,6 @@ class _LoginScreenState extends State<LoginScreen>
                           ),
                           const SizedBox(height: 20),
 
-                          // ── Phone input ───────────────────────
                           TextField(
                             controller: _phoneController,
                             keyboardType: TextInputType.phone,
@@ -396,41 +372,6 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _langButton(
-      String label, String lang, Color primary, bool isDark) {
-    final isSelected = _selectedLang == lang;
-    return GestureDetector(
-      onTap: () => _changeLanguage(lang),
-      child: Container(
-        padding:
-        const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? primary.withValues(alpha: 0.15)
-              : Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected
-                ? primary
-                : Colors.grey.withValues(alpha: 0.4),
-            width: 1.5,
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight:
-            isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected
-                ? primary
-                : (isDark ? Colors.grey[400] : Colors.grey[600]),
           ),
         ),
       ),
