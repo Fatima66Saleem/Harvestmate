@@ -388,11 +388,18 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          _t('Farmer Payments', 'کسان ادائیگیاں', 'Kisan Payments'),
-          style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
-        ),
-      ),
+            title: Text(
+              _t('Farmer Payments', 'کسان ادائیگیاں', 'Kisan Payments'),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+            ),
+            centerTitle: true,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.home_rounded),
+              onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false),
+              tooltip: _t('Home', 'ہوم', 'Home'),
+            ),
+          ),
       body: _userPhone.isEmpty
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(

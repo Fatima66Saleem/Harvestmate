@@ -80,3 +80,4 @@ void toggleTheme() async {
     await prefs.setString('theme', 'light');
   }
 }
+
