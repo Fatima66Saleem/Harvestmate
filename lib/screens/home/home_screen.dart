@@ -1,3 +1,4 @@
+// lib/screens/home/home_screen.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,14 +36,35 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   bool _isLoading = true;
   String? _error;
 
-  List<String> _getNavTitles() {
-    if (_selectedLang == 'ur') {
-      return ['ہوم', 'کسان', 'مزدور', 'کام', 'منافع', 'ادائیگیاں', 'فصل کا نقشہ', 'میرے سودے', 'ترتیبات'];
-    } else if (_selectedLang == 'roman_ur') {
-      return ['Home', 'Kisan', 'Mazdoor', 'Kaam', 'Munafa', 'Adaiyagiyan', 'Fasal Map', 'Mere Saude', 'Settings'];
-    }
-    return ['Home', 'Farmers', 'Workers', 'Jobs', 'Profit', 'Payments', 'Fasal Map', 'My Deals', 'Settings'];
+  final List<Map<String, dynamic>> _bottomNavItems = [
+    {'icon': Icons.home_rounded, 'label': 'Home', 'labelUr': 'ہوم', 'labelRoman': 'Home'},
+    {'icon': Icons.map_rounded, 'label': 'Fasal Map', 'labelUr': 'فصل کا نقشہ', 'labelRoman': 'Fasal Map'},
+    {'icon': Icons.handshake_rounded, 'label': 'My Deals', 'labelUr': 'میرے سودے', 'labelRoman': 'Mere Saude'},
+  ];
+
+  final List<Map<String, dynamic>> _drawerItems = [
+    {'icon': Icons.people_rounded, 'label': 'Farmers', 'labelUr': 'کسان', 'labelRoman': 'Kisan'},
+    {'icon': Icons.engineering_rounded, 'label': 'Workers', 'labelUr': 'مزدور', 'labelRoman': 'Mazdoor'},
+    {'icon': Icons.work_rounded, 'label': 'Jobs', 'labelUr': 'کام', 'labelRoman': 'Kaam'},
+    {'icon': Icons.bar_chart_rounded, 'label': 'Profit', 'labelUr': 'منافع', 'labelRoman': 'Munafa'},
+    {'icon': Icons.payments_rounded, 'label': 'Payments', 'labelUr': 'ادائیگیاں', 'labelRoman': 'Adaiygaan'},
+    {'icon': Icons.settings_rounded, 'label': 'Settings', 'labelUr': 'ترتیبات', 'labelRoman': 'Settings'},
+  ];
+
+  String _getBottomNavLabel(int index) {
+    final item = _bottomNavItems[index];
+    if (_selectedLang == 'ur') return item['labelUr'];
+    if (_selectedLang == 'roman_ur') return item['labelRoman'];
+    return item['label'];
   }
+
+  String _t(String en, String ur, String roman) {
+    if (_selectedLang == 'ur') return ur;
+    if (_selectedLang == 'roman_ur') return roman;
+    return en;
+  }
+
+  bool get isUrdu => _selectedLang == 'ur';
 
   @override
   void initState() {
@@ -82,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       final prefs = await SharedPreferences.getInstance();
       if (mounted) {
         setState(() {
-          _selectedLang = prefs.getString('language') ?? 'en';
+          _selectedLang = languageNotifier.value;
           _operatorPhone = prefs.getString('phone') ?? '';
           _operatorName = prefs.getString('name') ?? 'Operator';
           _isLoading = false;
@@ -92,14 +114,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (mounted) setState(() { _error = e.toString(); _isLoading = false; });
     }
   }
-
-  String _t(String en, String ur, String roman) {
-    if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman_ur') return roman;
-    return en;
-  }
-
-  bool get isUrdu => _selectedLang == 'ur';
 
   Future<bool> _onWillPop() async {
     if (_currentIndex != 0) {
@@ -152,6 +166,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     _fadeController.forward();
   }
 
+  // All screens wrapped with Scaffold that have their own AppBar and BottomNav
+  // But we will use the main Scaffold's AppBar and BottomNav by pushing screens differently
   List<Widget> get _screens => [
     HomeDashboard(
       selectedLang: _selectedLang,
@@ -160,23 +176,84 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       operatorPhone: _operatorPhone,
       operatorName: _operatorName,
       profilePic: _profilePic,
-      onNavigate: _navigate,
     ),
-    const FarmersScreen(),
-    const WorkersScreen(),
-    const JobsScreen(),
-    const ProfitScreen(),
-    const FarmerPaymentsScreen(),
     const FasalMapScreen(),
     const OperatorDealsScreen(),
-    SettingsScreen(),
   ];
+
+  // For drawer navigation - push new screens without losing main scaffold
+  void _navigateToScreen(Widget screen) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            title: Text(
+              screen is FarmersScreen ? _t('Farmers', 'کسان', 'Kisan') :
+              screen is WorkersScreen ? _t('Workers', 'مزدور', 'Mazdoor') :
+              screen is JobsScreen ? _t('Jobs', 'کام', 'Kaam') :
+              screen is ProfitScreen ? _t('Profit', 'منافع', 'Munafa') :
+              screen is FarmerPaymentsScreen ? _t('Payments', 'ادائیگیاں', 'Adaiygaan') :
+              _t('Settings', 'ترتیبات', 'Settings'),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
+            ),
+            centerTitle: true,
+            elevation: 0,
+            backgroundColor: const Color(0xFF2E7D32),
+            foregroundColor: Colors.white,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () => Navigator.pop(context),
+            ),
+            actions: [
+              _buildLanguageSelector(context),
+            ],
+          ),
+          body: screen,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLanguageSelector(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final green = const Color(0xFF2E7D32);
+    final lightGreen = const Color(0xFFC8E6C9);
+
+    return Container(
+      margin: const EdgeInsets.only(right: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.15) : lightGreen,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: _selectedLang,
+          dropdownColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+          icon: Icon(Icons.arrow_drop_down, color: isDark ? Colors.white : green, size: 18),
+          style: TextStyle(color: isDark ? Colors.white : green, fontSize: 11),
+          items: const [
+            DropdownMenuItem(value: 'en', child: Row(children: [Text('🇬🇧', style: TextStyle(fontSize: 14)), SizedBox(width: 6), Text('EN', style: TextStyle(fontSize: 11))])),
+            DropdownMenuItem(value: 'ur', child: Row(children: [Text('🇵🇰', style: TextStyle(fontSize: 14)), SizedBox(width: 6), Text('اردو', style: TextStyle(fontSize: 11))])),
+            DropdownMenuItem(value: 'roman_ur', child: Row(children: [Text('🇵🇰', style: TextStyle(fontSize: 14)), SizedBox(width: 6), Text('Roman', style: TextStyle(fontSize: 11))])),
+          ],
+          onChanged: (value) {
+            if (value != null) {
+              languageNotifier.value = value;
+              setState(() => _selectedLang = value);
+            }
+          },
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final green = const Color(0xFF2E7D32);
-    final navTitles = _getNavTitles();
+    final lightGreen = const Color(0xFFC8E6C9);
 
     if (_isLoading) {
       return Scaffold(
@@ -221,205 +298,167 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(
           appBar: AppBar(
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.agriculture_rounded,
-                    size: 20,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'HarvestMate',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '🌾',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
+            title: Text(
+              _getBottomNavLabel(_currentIndex),
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600),
             ),
             centerTitle: true,
             elevation: 0,
             backgroundColor: green,
             foregroundColor: Colors.white,
+            leading: Builder(
+              builder: (context) => IconButton(
+                icon: const Icon(Icons.menu_rounded, size: 22),
+                onPressed: () => Scaffold.of(context).openDrawer(),
+                tooltip: _t('Menu', 'مینو', 'Menu'),
+              ),
+            ),
+            actions: [
+              _buildLanguageSelector(context),
+            ],
           ),
           drawer: Drawer(
             backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-            width: 280,
+            width: 260,
             child: Column(
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
                   decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [green, green.withValues(alpha: 0.8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                    gradient: LinearGradient(colors: [green, green.withOpacity(0.8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
-                        radius: 30,
-                        backgroundColor: Colors.white.withValues(alpha: 0.2),
+                        radius: 28,
+                        backgroundColor: Colors.white.withOpacity(0.2),
                         backgroundImage: _profilePic != null ? FileImage(_profilePic!) : null,
                         child: _profilePic == null
-                            ? Icon(Icons.agriculture_rounded, size: 35, color: Colors.white)
+                            ? Icon(Icons.agriculture_rounded, size: 30, color: Colors.white)
                             : null,
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       Text(
                         _operatorName,
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      Text(
-                        '+92 $_operatorPhone',
-                        style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.8)),
+                      Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: Text(
+                          '+92 $_operatorPhone',
+                          style: TextStyle(fontSize: 11, color: Colors.white.withOpacity(0.8)),
+                        ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                        decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(16)),
                         child: Text(
                           _t('Operator', 'آپریٹر', 'Operator'),
-                          style: const TextStyle(fontSize: 11, color: Colors.white),
+                          style: const TextStyle(fontSize: 10, color: Colors.white),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 Expanded(
                   child: ListView(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    children: List.generate(9, (i) {
-                      final icons = [
-                        Icons.home_outlined,
-                        Icons.people_outline,
-                        Icons.engineering_outlined,
-                        Icons.agriculture_outlined,
-                        Icons.bar_chart_outlined,
-                        Icons.payments_outlined,
-                        Icons.map_outlined,
-                        Icons.history_outlined,
-                        Icons.settings_outlined,
-                      ];
-                      final selIcons = [
-                        Icons.home_rounded,
-                        Icons.people_rounded,
-                        Icons.engineering_rounded,
-                        Icons.agriculture_rounded,
-                        Icons.bar_chart_rounded,
-                        Icons.payments_rounded,
-                        Icons.map_rounded,
-                        Icons.history_rounded,
-                        Icons.settings_rounded,
-                      ];
-                      final isSelected = _currentIndex == i;
-                      return ListTile(
-                        leading: Icon(
-                          isSelected ? selIcons[i] : icons[i],
-                          color: isSelected ? green : (isDark ? Colors.grey[400] : Colors.grey[600]),
-                          size: 22,
-                        ),
+                    children: [
+                      ..._drawerItems.map((item) {
+                        final title = _selectedLang == 'ur' ? item['labelUr'] : (_selectedLang == 'roman_ur' ? item['labelRoman'] : item['label']);
+                        return ListTile(
+                          leading: Icon(item['icon'], color: green, size: 20),
+                          title: Text(
+                            title,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w500,
+                              color: isDark ? Colors.white : Colors.black87,
+                              fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                            ),
+                          ),
+                          dense: true,
+                          onTap: () {
+                            Navigator.pop(context);
+                            final label = item['label'];
+                            if (label == 'Farmers') {
+                              _navigateToScreen(const FarmersScreen());
+                            } else if (label == 'Workers') {
+                              _navigateToScreen(const WorkersScreen());
+                            } else if (label == 'Jobs') {
+                              _navigateToScreen(const JobsScreen());
+                            } else if (label == 'Profit') {
+                              _navigateToScreen(const ProfitScreen());
+                            } else if (label == 'Payments') {
+                              _navigateToScreen(const FarmerPaymentsScreen());
+                            } else if (label == 'Settings') {
+                              _navigateToScreen(const SettingsScreen());
+                            }
+                          },
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        );
+                      }),
+                      const Divider(),
+                      ListTile(
+                        leading: Icon(Icons.logout_rounded, color: Colors.red, size: 20),
                         title: Text(
-                          navTitles[i],
+                          _t('Logout', 'لاگ آؤٹ', 'Logout'),
                           style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                            color: isSelected ? green : (isDark ? Colors.white : Colors.black),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.red,
                             fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                           ),
                         ),
-                        selected: isSelected,
-                        selectedTileColor: green.withValues(alpha: 0.1),
-                        onTap: () { _navigate(i); Navigator.pop(context); },
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      );
-                    }),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.language, size: 18),
-                      const SizedBox(width: 8),
-                      Text(_t('Language', 'زبان', 'Language')),
-                      const Spacer(),
-                      DropdownButton<String>(
-                        value: _selectedLang,
-                        underline: const SizedBox(),
-                        items: const [
-                          DropdownMenuItem(value: 'en', child: Text('English 🇬🇧')),
-                          DropdownMenuItem(value: 'ur', child: Text('اردو 🇵🇰')),
-                          DropdownMenuItem(value: 'roman_ur', child: Text('Roman Urdu')),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) {
-                            languageNotifier.value = value;
-                            setState(() => _selectedLang = value);
-                            Navigator.pop(context);
-                          }
+                        dense: true,
+                        onTap: () {
+                          Navigator.pop(context);
+                          _logout();
                         },
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
                     ],
                   ),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.agriculture_rounded, size: 12, color: Color(0xFF2E7D32)),
-                          const SizedBox(width: 4),
-                          Text(
-                            'HarvestMate 🌾',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                              color: green,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'v1.0 | Riphah International University',
-                        style: TextStyle(fontSize: 9, color: Colors.grey[500]),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    'v1.0 | Riphah University',
+                    style: TextStyle(fontSize: 9, color: Colors.grey[500]),
+                    textAlign: TextAlign.center,
                   ),
                 ),
               ],
             ),
           ),
-          body: FadeTransition(
-            opacity: _fadeAnim,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
-              child: KeyedSubtree(key: ValueKey(_currentIndex), child: _screens[_currentIndex]),
-            ),
+          body: IndexedStack(
+            index: _currentIndex,
+            children: _screens,
+          ),
+          bottomNavigationBar: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: _navigate,
+            type: BottomNavigationBarType.fixed,
+            backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            selectedItemColor: green,
+            unselectedItemColor: isDark ? Colors.grey[500] : Colors.grey[600],
+            selectedLabelStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+            unselectedLabelStyle: const TextStyle(fontSize: 10),
+            items: List.generate(_bottomNavItems.length, (index) {
+              final label = _getBottomNavLabel(index);
+              final icon = _bottomNavItems[index]['icon'] as IconData;
+              return BottomNavigationBarItem(
+                icon: Icon(icon, size: 22),
+                activeIcon: Icon(icon, size: 24),
+                label: label,
+              );
+            }),
           ),
         ),
       ),
@@ -428,7 +467,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 }
 
 // ============================================================
-// HOME DASHBOARD (Operator Home) - COMPLETE FIXED
+// HOME DASHBOARD (Operator Home) - Full Language Support
 // ============================================================
 
 class HomeDashboard extends StatefulWidget {
@@ -438,7 +477,6 @@ class HomeDashboard extends StatefulWidget {
   final String operatorPhone;
   final String operatorName;
   final File? profilePic;
-  final Function(int) onNavigate;
 
   const HomeDashboard({
     super.key,
@@ -448,7 +486,6 @@ class HomeDashboard extends StatefulWidget {
     required this.operatorPhone,
     required this.operatorName,
     this.profilePic,
-    required this.onNavigate,
   });
 
   @override
@@ -465,6 +502,31 @@ class _HomeDashboardState extends State<HomeDashboard> {
   double _totalExpense = 0;
   bool _isLoading = true;
   List<Map<String, dynamic>> _recentJobs = [];
+
+  String _getCropName(String enName) {
+    if (widget.selectedLang == 'ur') {
+      switch (enName) {
+        case 'Wheat': return 'گندم';
+        case 'Rice': return 'چاول';
+        case 'Cotton': return 'کپاس';
+        case 'Sugarcane': return 'گنا';
+        case 'Corn': return 'مکئی';
+        case 'Sunflower': return 'سورج مکھی';
+        default: return enName;
+      }
+    } else if (widget.selectedLang == 'roman_ur') {
+      switch (enName) {
+        case 'Wheat': return 'Gandum';
+        case 'Rice': return 'Chawal';
+        case 'Cotton': return 'Kapas';
+        case 'Sugarcane': return 'Ganna';
+        case 'Corn': return 'Makai';
+        case 'Sunflower': return 'Suraj Mukhi';
+        default: return enName;
+      }
+    }
+    return enName;
+  }
 
   @override
   void initState() {
@@ -498,7 +560,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
         );
 
         recent.add({
-          'cropType': job.cropType,
+          'cropType': _getCropName(job.cropType),
           'farmerName': farmer.name,
           'profit': job.netProfit,
           'date': job.jobDate,
@@ -523,230 +585,307 @@ class _HomeDashboardState extends State<HomeDashboard> {
     }
   }
 
-  String _formatDate(DateTime date) {
-    final now = DateTime.now();
-    final diff = now.difference(date);
-
-    if (diff.inDays > 365) return '${(diff.inDays / 365).floor()}y';
-    if (diff.inDays > 30) return '${(diff.inDays / 30).floor()}M';
-    if (diff.inDays > 0) return '${diff.inDays}d';
-    if (diff.inHours > 0) return '${diff.inHours}h';
-    if (diff.inMinutes > 0) return '${diff.inMinutes}m';
-    return 'Now';
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final green = const Color(0xFF2E7D32);
 
-    return GestureDetector(
-      onTap: () => FocusScope.of(context).unfocus(),
-      child: RefreshIndicator(
-        onRefresh: _loadStats,
-        color: green,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            children: [
-              // Profile Card
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark ? [const Color(0xFF1B5E20), const Color(0xFF2E7D32)] : [const Color(0xFF2E7D32), const Color(0xFF43A047)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [BoxShadow(color: green.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 8))],
+    return RefreshIndicator(
+      onRefresh: _loadStats,
+      color: green,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Profile Card
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [green, const Color(0xFF43A047)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 70, height: 70,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      child: ClipOval(
-                        child: widget.profilePic != null
-                            ? Image.file(widget.profilePic!, fit: BoxFit.cover)
-                            : Icon(Icons.agriculture_rounded, size: 45, color: Colors.white),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.t('Welcome back!', 'خوش آمدید!', 'Khush Amdeed!'),
-                            style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.8), fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
-                          ),
-                          Text(
-                            widget.operatorName,
-                            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              Icon(Icons.phone_rounded, size: 14, color: Colors.white.withValues(alpha: 0.8)),
-                              const SizedBox(width: 6),
-                              Text(
-                                '+92 ${widget.operatorPhone}',
-                                style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.85)),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.2),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        widget.t('Operator', 'آپریٹر', 'Operator'),
-                        style: const TextStyle(fontSize: 11, color: Colors.white),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Statistics Section
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(Icons.analytics_rounded, color: green, size: 22),
-                        const SizedBox(width: 8),
-                        Text(
-                          widget.t('Statistics', 'اعدادوشمار', 'Statistics'),
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    if (_isLoading)
-                      const Center(child: CircularProgressIndicator())
-                    else
-                      SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: [
-                            _buildStatBox(Icons.people_rounded, _totalFarmers.toString(), widget.t('Farmers', 'کسان', 'Kisan'), const Color(0xFF1976D2), isDark),
-                            const SizedBox(width: 12),
-                            _buildStatBox(Icons.engineering_rounded, _totalWorkers.toString(), widget.t('Workers', 'مزدور', 'Mazdoor'), const Color(0xFF7B1FA2), isDark),
-                            const SizedBox(width: 12),
-                            _buildStatBox(Icons.agriculture_rounded, _totalJobs.toString(), widget.t('Jobs', 'کام', 'Kaam'), const Color(0xFF2E7D32), isDark),
-                            const SizedBox(width: 12),
-                            _buildStatBox(Icons.check_circle_rounded, _completedJobs.toString(), widget.t('Completed', 'مکمل', 'Mukammal'), Colors.green, isDark),
-                            const SizedBox(width: 12),
-                            _buildStatBox(Icons.trending_up_rounded, 'Rs ${_totalIncome.toStringAsFixed(0)}', widget.t('Income', 'آمدن', 'Aamdani'), Colors.green, isDark),
-                            const SizedBox(width: 12),
-                            _buildStatBox(Icons.trending_down_rounded, 'Rs ${_totalExpense.toStringAsFixed(0)}', widget.t('Expense', 'خرچہ', 'Kharcha'), Colors.red, isDark),
-                            const SizedBox(width: 12),
-                            _buildStatBox(Icons.account_balance_wallet_rounded, 'Rs ${_totalProfit.toStringAsFixed(0)}', widget.t('Profit', 'منافع', 'Munafa'), green, isDark),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 24),
-
-              // Quick Actions
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.t('Quick Actions', 'فوری اقدامات', 'Quick Actions'),
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
-                  ),
-                  const SizedBox(height: 16),
-                  GridView.count(
-                    crossAxisCount: 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    crossAxisSpacing: 14,
-                    mainAxisSpacing: 14,
-                    childAspectRatio: 1.2,
-                    children: [
-                      _buildActionCard(Icons.people_rounded, const Color(0xFF1976D2), widget.t('Farmers', 'کسان', 'Kisan'), widget.t('Manage', 'منظم', 'Manage'), isDark, () => widget.onNavigate(1)),
-                      _buildActionCard(Icons.engineering_rounded, const Color(0xFF7B1FA2), widget.t('Workers', 'مزدور', 'Mazdoor'), widget.t('Manage', 'منظم', 'Manage'), isDark, () => widget.onNavigate(2)),
-                      _buildActionCard(Icons.agriculture_rounded, const Color(0xFF2E7D32), widget.t('Jobs', 'کام', 'Kaam'), widget.t('Manage', 'منظم', 'Manage'), isDark, () => widget.onNavigate(3)),
-                      _buildActionCard(Icons.bar_chart_rounded, const Color(0xFFF57C00), widget.t('Profit', 'منافع', 'Munafa'), widget.t('View', 'دیکھیں', 'Dekhein'), isDark, () => widget.onNavigate(4)),
-                      _buildActionCard(Icons.payments_rounded, const Color(0xFF9C27B0), widget.t('Payments', 'ادائیگیاں', 'Payments'), widget.t('View', 'دیکھیں', 'Dekhein'), isDark, () => widget.onNavigate(5)),
-                      _buildActionCard(Icons.map_rounded, green, widget.t('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'), widget.t('View', 'دیکھیں', 'Dekhein'), isDark, () => widget.onNavigate(6)),
-                      _buildActionCard(Icons.history_rounded, const Color(0xFFF9A825), widget.t('My Deals', 'میرے سودے', 'Mere Saude'), widget.t('View', 'دیکھیں', 'Dekhein'), isDark, () => widget.onNavigate(7)),
-                      _buildActionCard(Icons.settings_rounded, Colors.grey, widget.t('Settings', 'ترتیبات', 'Settings'), widget.t('Manage', 'منظم', 'Manage'), isDark, () => widget.onNavigate(8)),
-                    ],
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(
+                    color: green.withOpacity(0.3),
+                    blurRadius: 15,
+                    offset: const Offset(0, 5),
                   ),
                 ],
               ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 60, height: 60,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.5),
+                    ),
+                    child: ClipOval(
+                      child: widget.profilePic != null
+                          ? Image.file(widget.profilePic!, fit: BoxFit.cover)
+                          : Icon(Icons.agriculture_rounded, size: 35, color: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          widget.t('Welcome back!', 'خوش آمدید!', 'Khush Amdeed!'),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white.withOpacity(0.8),
+                            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                          ),
+                        ),
+                        Text(
+                          widget.operatorName,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 2),
+                        Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: Text(
+                            '+92 ${widget.operatorPhone}',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.white.withOpacity(0.85),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      widget.t('Operator', 'آپریٹر', 'Operator'),
+                      style: const TextStyle(fontSize: 10, color: Colors.white),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
 
-              const SizedBox(height: 24),
-
-              // Recent Jobs Section
-              Column(
+            // Statistics Section
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 6,
+                  ),
+                ],
+              ),
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.history_rounded, color: green, size: 22),
-                      const SizedBox(width: 8),
+                      Icon(Icons.analytics_rounded, color: green, size: 20),
+                      const SizedBox(width: 6),
                       Text(
-                        widget.t('Recent Jobs', 'حالیہ کام', 'Haalia Kaam'),
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+                        widget.t('Statistics', 'اعدادوشمار', 'Statistics'),
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
                   if (_isLoading)
                     const Center(child: CircularProgressIndicator())
-                  else if (_recentJobs.isEmpty)
-                    Container(
-                      padding: const EdgeInsets.all(40),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Column(
+                  else
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
                         children: [
-                          Icon(Icons.inbox_rounded, size: 64, color: Colors.grey.withValues(alpha: 0.4)),
-                          const SizedBox(height: 12),
-                          Text(
-                            widget.t('No jobs yet', 'ابھی کوئی کام نہیں', 'Abhi koi kaam nahi'),
-                            style: TextStyle(color: Colors.grey[500]),
-                          ),
+                          _buildStatBox(Icons.people_rounded, _totalFarmers.toString(), widget.t('Farmers', 'کسان', 'Kisan'), const Color(0xFF1976D2), isDark),
+                          const SizedBox(width: 8),
+                          _buildStatBox(Icons.engineering_rounded, _totalWorkers.toString(), widget.t('Workers', 'مزدور', 'Mazdoor'), const Color(0xFF7B1FA2), isDark),
+                          const SizedBox(width: 8),
+                          _buildStatBox(Icons.agriculture_rounded, _totalJobs.toString(), widget.t('Jobs', 'کام', 'Kaam'), green, isDark),
+                          const SizedBox(width: 8),
+                          _buildStatBox(Icons.check_circle_rounded, _completedJobs.toString(), widget.t('Completed', 'مکمل', 'Mukammal'), const Color(0xFF4CAF50), isDark),
+                          const SizedBox(width: 8),
+                          _buildStatBox(Icons.trending_up_rounded, 'Rs ${_totalIncome.toStringAsFixed(0)}', widget.t('Income', 'آمدن', 'Aamdani'), const Color(0xFF4CAF50), isDark),
+                          const SizedBox(width: 8),
+                          _buildStatBox(Icons.trending_down_rounded, 'Rs ${_totalExpense.toStringAsFixed(0)}', widget.t('Expense', 'خرچہ', 'Kharcha'), Colors.red, isDark),
+                          const SizedBox(width: 8),
+                          _buildStatBox(Icons.account_balance_wallet_rounded, 'Rs ${_totalProfit.toStringAsFixed(0)}', widget.t('Profit', 'منافع', 'Munafa'), green, isDark),
                         ],
                       ),
-                    )
-                  else
-                    ..._recentJobs.map((job) => _buildRecentJobCard(job, isDark, green)),
+                    ),
                 ],
               ),
+            ),
+            const SizedBox(height: 20),
 
-              const SizedBox(height: 32),
+            // Quick Actions
+            Text(
+              widget.t('Quick Actions', 'فوری اقدامات', 'Quick Actions'),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDark ? Colors.white : Colors.black87,
+                fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+              ),
+            ),
+            const SizedBox(height: 12),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              crossAxisSpacing: 12,
+              mainAxisSpacing: 12,
+              childAspectRatio: 1.4,
+              children: [
+                _buildActionCard(Icons.people_rounded, const Color(0xFF1976D2), widget.t('Farmers', 'کسان', 'Kisan'), widget.t('Manage', 'منظم', 'Manage'), isDark, () {
+                  _navigateToScreen(const FarmersScreen());
+                }),
+                _buildActionCard(Icons.engineering_rounded, const Color(0xFF7B1FA2), widget.t('Workers', 'مزدور', 'Mazdoor'), widget.t('Manage', 'منظم', 'Manage'), isDark, () {
+                  _navigateToScreen(const WorkersScreen());
+                }),
+                _buildActionCard(Icons.agriculture_rounded, green, widget.t('Jobs', 'کام', 'Kaam'), widget.t('Manage', 'منظم', 'Manage'), isDark, () {
+                  _navigateToScreen(const JobsScreen());
+                }),
+                _buildActionCard(Icons.bar_chart_rounded, const Color(0xFFF57C00), widget.t('Profit', 'منافع', 'Munafa'), widget.t('View', 'دیکھیں', 'Dekhein'), isDark, () {
+                  _navigateToScreen(const ProfitScreen());
+                }),
+                _buildActionCard(Icons.payments_rounded, const Color(0xFF9C27B0), widget.t('Payments', 'ادائیگیاں', 'Payments'), widget.t('View', 'دیکھیں', 'Dekhein'), isDark, () {
+                  _navigateToScreen(const FarmerPaymentsScreen());
+                }),
+                _buildActionCard(Icons.settings_rounded, Colors.grey, widget.t('Settings', 'ترتیبات', 'Settings'), widget.t('Manage', 'منظم', 'Manage'), isDark, () {
+                  _navigateToScreen(const SettingsScreen());
+                }),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // Recent Jobs
+            Row(
+              children: [
+                Icon(Icons.history_rounded, color: green, size: 20),
+                const SizedBox(width: 6),
+                Text(
+                  widget.t('Recent Jobs', 'حالیہ کام', 'Haalia Kaam'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            if (_isLoading)
+              const Center(child: CircularProgressIndicator())
+            else if (_recentJobs.isEmpty)
+              Container(
+                padding: const EdgeInsets.all(30),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    Icon(Icons.inbox_rounded, size: 50, color: Colors.grey.withOpacity(0.4)),
+                    const SizedBox(height: 10),
+                    Text(
+                      widget.t('No jobs yet', 'ابھی کوئی کام نہیں', 'Abhi koi kaam nahi'),
+                      style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ..._recentJobs.map((job) => _buildRecentJobCard(job, isDark, green)),
+            const SizedBox(height: 20),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _navigateToScreen(Widget screen) {
+    String title = '';
+    if (screen is FarmersScreen) title = widget.t('Farmers', 'کسان', 'Kisan');
+    else if (screen is WorkersScreen) title = widget.t('Workers', 'مزدور', 'Mazdoor');
+    else if (screen is JobsScreen) title = widget.t('Jobs', 'کام', 'Kaam');
+    else if (screen is ProfitScreen) title = widget.t('Profit', 'منافع', 'Munafa');
+    else if (screen is FarmerPaymentsScreen) title = widget.t('Payments', 'ادائیگیاں', 'Adaiygaan');
+    else if (screen is SettingsScreen) title = widget.t('Settings', 'ترتیبات', 'Settings');
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            title: Text(title, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            centerTitle: true,
+            elevation: 0,
+            backgroundColor: const Color(0xFF2E7D32),
+            foregroundColor: Colors.white,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () => Navigator.pop(context),
+            ),
+            actions: [
+              Container(
+                margin: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark ? Colors.white.withOpacity(0.15) : const Color(0xFFC8E6C9),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: DropdownButtonHideUnderline(
+                  child: DropdownButton<String>(
+                    value: widget.selectedLang,
+                    dropdownColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF2A2A2A) : Colors.white,
+                    icon: Icon(Icons.arrow_drop_down, color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF2E7D32), size: 18),
+                    style: TextStyle(color: Theme.of(context).brightness == Brightness.dark ? Colors.white : const Color(0xFF2E7D32), fontSize: 11),
+                    items: const [
+                      DropdownMenuItem(value: 'en', child: Row(children: [Text('🇬🇧', style: TextStyle(fontSize: 14)), SizedBox(width: 6), Text('EN', style: TextStyle(fontSize: 11))])),
+                      DropdownMenuItem(value: 'ur', child: Row(children: [Text('🇵🇰', style: TextStyle(fontSize: 14)), SizedBox(width: 6), Text('اردو', style: TextStyle(fontSize: 11))])),
+                      DropdownMenuItem(value: 'roman_ur', child: Row(children: [Text('🇵🇰', style: TextStyle(fontSize: 14)), SizedBox(width: 6), Text('Roman', style: TextStyle(fontSize: 11))])),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        languageNotifier.value = value;
+                      }
+                    },
+                  ),
+                ),
+              ),
             ],
           ),
+          body: screen,
         ),
       ),
     );
@@ -754,29 +893,40 @@ class _HomeDashboardState extends State<HomeDashboard> {
 
   Widget _buildStatBox(IconData icon, String value, String label, Color color, bool isDark) {
     return Container(
-      width: 100,
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+      width: 95,
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.2)),
       ),
       child: Column(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-            child: Icon(icon, color: color, size: 20),
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color, size: 18),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.bold,
+              color: isDark ? Colors.white : Colors.black87,
+            ),
             textAlign: TextAlign.center,
           ),
           Text(
             label,
-            style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+            style: TextStyle(
+              fontSize: 8,
+              color: Colors.grey[500],
+              fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+            ),
             textAlign: TextAlign.center,
           ),
         ],
@@ -788,31 +938,49 @@ class _HomeDashboardState extends State<HomeDashboard> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-          borderRadius: BorderRadius.circular(18),
-          boxShadow: [BoxShadow(color: color.withValues(alpha: 0.12), blurRadius: 8, offset: const Offset(0, 4))],
-          border: Border.all(color: color.withValues(alpha: 0.2)),
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: color.withOpacity(0.1),
+              blurRadius: 6,
+              offset: const Offset(0, 3),
+            ),
+          ],
+          border: Border.all(color: color.withOpacity(0.15)),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-              child: Icon(icon, color: color, size: 24),
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.12),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, color: color, size: 22),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
             Text(
               title,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+              ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 2),
             Text(
               subtitle,
-              style: TextStyle(fontSize: 10, color: Colors.grey[500], fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
+              style: TextStyle(
+                fontSize: 9,
+                color: Colors.grey[500],
+                fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -826,50 +994,60 @@ class _HomeDashboardState extends State<HomeDashboard> {
     final isProfit = profit >= 0;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8)],
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 4,
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: green.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
+              color: green.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(Icons.agriculture_rounded, color: green, size: 22),
+            child: Icon(Icons.agriculture_rounded, color: green, size: 20),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   job['cropType'],
-                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: isDark ? Colors.white : Colors.black),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                    color: isDark ? Colors.white : Colors.black87,
+                    fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                  ),
                 ),
                 Text(
                   job['farmerName'],
-                  style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                  style: TextStyle(fontSize: 10, color: Colors.grey[500]),
                 ),
               ],
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
-              color: isProfit ? Colors.green.withValues(alpha: 0.1) : Colors.red.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              color: isProfit ? Colors.green.withOpacity(0.1) : Colors.red.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Text(
               'Rs ${profit.toStringAsFixed(0)}',
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
                 color: isProfit ? Colors.green : Colors.red,
               ),
             ),

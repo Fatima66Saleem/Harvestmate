@@ -48,6 +48,12 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
+  static const VerificationMeta _photoPathMeta =
+      const VerificationMeta('photoPath');
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+      'photo_path', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _totalCreditMeta =
       const VerificationMeta('totalCredit');
   @override
@@ -80,6 +86,7 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
         phone,
         address,
         cnic,
+        photoPath,
         totalCredit,
         totalDebit,
         createdAt
@@ -123,6 +130,10 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
       context.handle(
           _cnicMeta, cnic.isAcceptableOrUnknown(data['cnic']!, _cnicMeta));
     }
+    if (data.containsKey('photo_path')) {
+      context.handle(_photoPathMeta,
+          photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
+    }
     if (data.containsKey('total_credit')) {
       context.handle(
           _totalCreditMeta,
@@ -160,6 +171,8 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
           .read(DriftSqlType.string, data['${effectivePrefix}address'])!,
       cnic: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}cnic'])!,
+      photoPath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
       totalCredit: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}total_credit'])!,
       totalDebit: attachedDatabase.typeMapping
@@ -182,6 +195,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
   final String phone;
   final String address;
   final String cnic;
+  final String? photoPath;
   final double totalCredit;
   final double totalDebit;
   final DateTime createdAt;
@@ -192,6 +206,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       required this.phone,
       required this.address,
       required this.cnic,
+      this.photoPath,
       required this.totalCredit,
       required this.totalDebit,
       required this.createdAt});
@@ -204,6 +219,9 @@ class Farmer extends DataClass implements Insertable<Farmer> {
     map['phone'] = Variable<String>(phone);
     map['address'] = Variable<String>(address);
     map['cnic'] = Variable<String>(cnic);
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
     map['total_credit'] = Variable<double>(totalCredit);
     map['total_debit'] = Variable<double>(totalDebit);
     map['created_at'] = Variable<DateTime>(createdAt);
@@ -218,6 +236,9 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       phone: Value(phone),
       address: Value(address),
       cnic: Value(cnic),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
       totalCredit: Value(totalCredit),
       totalDebit: Value(totalDebit),
       createdAt: Value(createdAt),
@@ -234,6 +255,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       phone: serializer.fromJson<String>(json['phone']),
       address: serializer.fromJson<String>(json['address']),
       cnic: serializer.fromJson<String>(json['cnic']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
       totalCredit: serializer.fromJson<double>(json['totalCredit']),
       totalDebit: serializer.fromJson<double>(json['totalDebit']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -249,6 +271,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       'phone': serializer.toJson<String>(phone),
       'address': serializer.toJson<String>(address),
       'cnic': serializer.toJson<String>(cnic),
+      'photoPath': serializer.toJson<String?>(photoPath),
       'totalCredit': serializer.toJson<double>(totalCredit),
       'totalDebit': serializer.toJson<double>(totalDebit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -262,6 +285,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
           String? phone,
           String? address,
           String? cnic,
+          Value<String?> photoPath = const Value.absent(),
           double? totalCredit,
           double? totalDebit,
           DateTime? createdAt}) =>
@@ -272,6 +296,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
         phone: phone ?? this.phone,
         address: address ?? this.address,
         cnic: cnic ?? this.cnic,
+        photoPath: photoPath.present ? photoPath.value : this.photoPath,
         totalCredit: totalCredit ?? this.totalCredit,
         totalDebit: totalDebit ?? this.totalDebit,
         createdAt: createdAt ?? this.createdAt,
@@ -285,6 +310,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
           ..write('phone: $phone, ')
           ..write('address: $address, ')
           ..write('cnic: $cnic, ')
+          ..write('photoPath: $photoPath, ')
           ..write('totalCredit: $totalCredit, ')
           ..write('totalDebit: $totalDebit, ')
           ..write('createdAt: $createdAt')
@@ -294,7 +320,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
 
   @override
   int get hashCode => Object.hash(id, userPhone, name, phone, address, cnic,
-      totalCredit, totalDebit, createdAt);
+      photoPath, totalCredit, totalDebit, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -305,6 +331,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
           other.phone == this.phone &&
           other.address == this.address &&
           other.cnic == this.cnic &&
+          other.photoPath == this.photoPath &&
           other.totalCredit == this.totalCredit &&
           other.totalDebit == this.totalDebit &&
           other.createdAt == this.createdAt);
@@ -317,6 +344,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
   final Value<String> phone;
   final Value<String> address;
   final Value<String> cnic;
+  final Value<String?> photoPath;
   final Value<double> totalCredit;
   final Value<double> totalDebit;
   final Value<DateTime> createdAt;
@@ -327,6 +355,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     this.phone = const Value.absent(),
     this.address = const Value.absent(),
     this.cnic = const Value.absent(),
+    this.photoPath = const Value.absent(),
     this.totalCredit = const Value.absent(),
     this.totalDebit = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -338,6 +367,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     required String phone,
     this.address = const Value.absent(),
     this.cnic = const Value.absent(),
+    this.photoPath = const Value.absent(),
     this.totalCredit = const Value.absent(),
     this.totalDebit = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -351,6 +381,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     Expression<String>? phone,
     Expression<String>? address,
     Expression<String>? cnic,
+    Expression<String>? photoPath,
     Expression<double>? totalCredit,
     Expression<double>? totalDebit,
     Expression<DateTime>? createdAt,
@@ -362,6 +393,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
       if (phone != null) 'phone': phone,
       if (address != null) 'address': address,
       if (cnic != null) 'cnic': cnic,
+      if (photoPath != null) 'photo_path': photoPath,
       if (totalCredit != null) 'total_credit': totalCredit,
       if (totalDebit != null) 'total_debit': totalDebit,
       if (createdAt != null) 'created_at': createdAt,
@@ -375,6 +407,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
       Value<String>? phone,
       Value<String>? address,
       Value<String>? cnic,
+      Value<String?>? photoPath,
       Value<double>? totalCredit,
       Value<double>? totalDebit,
       Value<DateTime>? createdAt}) {
@@ -385,6 +418,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
       phone: phone ?? this.phone,
       address: address ?? this.address,
       cnic: cnic ?? this.cnic,
+      photoPath: photoPath ?? this.photoPath,
       totalCredit: totalCredit ?? this.totalCredit,
       totalDebit: totalDebit ?? this.totalDebit,
       createdAt: createdAt ?? this.createdAt,
@@ -412,6 +446,9 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     if (cnic.present) {
       map['cnic'] = Variable<String>(cnic.value);
     }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
     if (totalCredit.present) {
       map['total_credit'] = Variable<double>(totalCredit.value);
     }
@@ -433,6 +470,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
           ..write('phone: $phone, ')
           ..write('address: $address, ')
           ..write('cnic: $cnic, ')
+          ..write('photoPath: $photoPath, ')
           ..write('totalCredit: $totalCredit, ')
           ..write('totalDebit: $totalDebit, ')
           ..write('createdAt: $createdAt')
@@ -499,30 +537,34 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
   late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
       'photo_path', aliasedName, true,
       type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _wagePerDayMeta =
-      const VerificationMeta('wagePerDay');
+  static const VerificationMeta _seasonalWageTotalMeta =
+      const VerificationMeta('seasonalWageTotal');
   @override
-  late final GeneratedColumn<double> wagePerDay = GeneratedColumn<double>(
-      'wage_per_day', aliasedName, false,
+  late final GeneratedColumn<double> seasonalWageTotal =
+      GeneratedColumn<double>('seasonal_wage_total', aliasedName, false,
+          type: DriftSqlType.double,
+          requiredDuringInsert: false,
+          defaultValue: const Constant(0.0));
+  static const VerificationMeta _seasonalWagePaidMeta =
+      const VerificationMeta('seasonalWagePaid');
+  @override
+  late final GeneratedColumn<double> seasonalWagePaid = GeneratedColumn<double>(
+      'seasonal_wage_paid', aliasedName, false,
       type: DriftSqlType.double,
       requiredDuringInsert: false,
       defaultValue: const Constant(0.0));
-  static const VerificationMeta _totalPaidMeta =
-      const VerificationMeta('totalPaid');
+  static const VerificationMeta _seasonStartMeta =
+      const VerificationMeta('seasonStart');
   @override
-  late final GeneratedColumn<double> totalPaid = GeneratedColumn<double>(
-      'total_paid', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _totalPendingMeta =
-      const VerificationMeta('totalPending');
+  late final GeneratedColumn<DateTime> seasonStart = GeneratedColumn<DateTime>(
+      'season_start', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _seasonEndMeta =
+      const VerificationMeta('seasonEnd');
   @override
-  late final GeneratedColumn<double> totalPending = GeneratedColumn<double>(
-      'total_pending', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
+  late final GeneratedColumn<DateTime> seasonEnd = GeneratedColumn<DateTime>(
+      'season_end', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
@@ -541,9 +583,10 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
         cnic,
         role,
         photoPath,
-        wagePerDay,
-        totalPaid,
-        totalPending,
+        seasonalWageTotal,
+        seasonalWagePaid,
+        seasonStart,
+        seasonEnd,
         createdAt
       ];
   @override
@@ -593,21 +636,27 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
       context.handle(_photoPathMeta,
           photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
     }
-    if (data.containsKey('wage_per_day')) {
+    if (data.containsKey('seasonal_wage_total')) {
       context.handle(
-          _wagePerDayMeta,
-          wagePerDay.isAcceptableOrUnknown(
-              data['wage_per_day']!, _wagePerDayMeta));
+          _seasonalWageTotalMeta,
+          seasonalWageTotal.isAcceptableOrUnknown(
+              data['seasonal_wage_total']!, _seasonalWageTotalMeta));
     }
-    if (data.containsKey('total_paid')) {
-      context.handle(_totalPaidMeta,
-          totalPaid.isAcceptableOrUnknown(data['total_paid']!, _totalPaidMeta));
-    }
-    if (data.containsKey('total_pending')) {
+    if (data.containsKey('seasonal_wage_paid')) {
       context.handle(
-          _totalPendingMeta,
-          totalPending.isAcceptableOrUnknown(
-              data['total_pending']!, _totalPendingMeta));
+          _seasonalWagePaidMeta,
+          seasonalWagePaid.isAcceptableOrUnknown(
+              data['seasonal_wage_paid']!, _seasonalWagePaidMeta));
+    }
+    if (data.containsKey('season_start')) {
+      context.handle(
+          _seasonStartMeta,
+          seasonStart.isAcceptableOrUnknown(
+              data['season_start']!, _seasonStartMeta));
+    }
+    if (data.containsKey('season_end')) {
+      context.handle(_seasonEndMeta,
+          seasonEnd.isAcceptableOrUnknown(data['season_end']!, _seasonEndMeta));
     }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
@@ -638,12 +687,14 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
           .read(DriftSqlType.string, data['${effectivePrefix}role'])!,
       photoPath: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
-      wagePerDay: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}wage_per_day'])!,
-      totalPaid: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}total_paid'])!,
-      totalPending: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}total_pending'])!,
+      seasonalWageTotal: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}seasonal_wage_total'])!,
+      seasonalWagePaid: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}seasonal_wage_paid'])!,
+      seasonStart: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}season_start']),
+      seasonEnd: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}season_end']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
     );
@@ -664,9 +715,10 @@ class Worker extends DataClass implements Insertable<Worker> {
   final String cnic;
   final String role;
   final String? photoPath;
-  final double wagePerDay;
-  final double totalPaid;
-  final double totalPending;
+  final double seasonalWageTotal;
+  final double seasonalWagePaid;
+  final DateTime? seasonStart;
+  final DateTime? seasonEnd;
   final DateTime createdAt;
   const Worker(
       {required this.id,
@@ -677,9 +729,10 @@ class Worker extends DataClass implements Insertable<Worker> {
       required this.cnic,
       required this.role,
       this.photoPath,
-      required this.wagePerDay,
-      required this.totalPaid,
-      required this.totalPending,
+      required this.seasonalWageTotal,
+      required this.seasonalWagePaid,
+      this.seasonStart,
+      this.seasonEnd,
       required this.createdAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -694,9 +747,14 @@ class Worker extends DataClass implements Insertable<Worker> {
     if (!nullToAbsent || photoPath != null) {
       map['photo_path'] = Variable<String>(photoPath);
     }
-    map['wage_per_day'] = Variable<double>(wagePerDay);
-    map['total_paid'] = Variable<double>(totalPaid);
-    map['total_pending'] = Variable<double>(totalPending);
+    map['seasonal_wage_total'] = Variable<double>(seasonalWageTotal);
+    map['seasonal_wage_paid'] = Variable<double>(seasonalWagePaid);
+    if (!nullToAbsent || seasonStart != null) {
+      map['season_start'] = Variable<DateTime>(seasonStart);
+    }
+    if (!nullToAbsent || seasonEnd != null) {
+      map['season_end'] = Variable<DateTime>(seasonEnd);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -713,9 +771,14 @@ class Worker extends DataClass implements Insertable<Worker> {
       photoPath: photoPath == null && nullToAbsent
           ? const Value.absent()
           : Value(photoPath),
-      wagePerDay: Value(wagePerDay),
-      totalPaid: Value(totalPaid),
-      totalPending: Value(totalPending),
+      seasonalWageTotal: Value(seasonalWageTotal),
+      seasonalWagePaid: Value(seasonalWagePaid),
+      seasonStart: seasonStart == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seasonStart),
+      seasonEnd: seasonEnd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(seasonEnd),
       createdAt: Value(createdAt),
     );
   }
@@ -732,9 +795,10 @@ class Worker extends DataClass implements Insertable<Worker> {
       cnic: serializer.fromJson<String>(json['cnic']),
       role: serializer.fromJson<String>(json['role']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
-      wagePerDay: serializer.fromJson<double>(json['wagePerDay']),
-      totalPaid: serializer.fromJson<double>(json['totalPaid']),
-      totalPending: serializer.fromJson<double>(json['totalPending']),
+      seasonalWageTotal: serializer.fromJson<double>(json['seasonalWageTotal']),
+      seasonalWagePaid: serializer.fromJson<double>(json['seasonalWagePaid']),
+      seasonStart: serializer.fromJson<DateTime?>(json['seasonStart']),
+      seasonEnd: serializer.fromJson<DateTime?>(json['seasonEnd']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -750,9 +814,10 @@ class Worker extends DataClass implements Insertable<Worker> {
       'cnic': serializer.toJson<String>(cnic),
       'role': serializer.toJson<String>(role),
       'photoPath': serializer.toJson<String?>(photoPath),
-      'wagePerDay': serializer.toJson<double>(wagePerDay),
-      'totalPaid': serializer.toJson<double>(totalPaid),
-      'totalPending': serializer.toJson<double>(totalPending),
+      'seasonalWageTotal': serializer.toJson<double>(seasonalWageTotal),
+      'seasonalWagePaid': serializer.toJson<double>(seasonalWagePaid),
+      'seasonStart': serializer.toJson<DateTime?>(seasonStart),
+      'seasonEnd': serializer.toJson<DateTime?>(seasonEnd),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -766,9 +831,10 @@ class Worker extends DataClass implements Insertable<Worker> {
           String? cnic,
           String? role,
           Value<String?> photoPath = const Value.absent(),
-          double? wagePerDay,
-          double? totalPaid,
-          double? totalPending,
+          double? seasonalWageTotal,
+          double? seasonalWagePaid,
+          Value<DateTime?> seasonStart = const Value.absent(),
+          Value<DateTime?> seasonEnd = const Value.absent(),
           DateTime? createdAt}) =>
       Worker(
         id: id ?? this.id,
@@ -779,9 +845,10 @@ class Worker extends DataClass implements Insertable<Worker> {
         cnic: cnic ?? this.cnic,
         role: role ?? this.role,
         photoPath: photoPath.present ? photoPath.value : this.photoPath,
-        wagePerDay: wagePerDay ?? this.wagePerDay,
-        totalPaid: totalPaid ?? this.totalPaid,
-        totalPending: totalPending ?? this.totalPending,
+        seasonalWageTotal: seasonalWageTotal ?? this.seasonalWageTotal,
+        seasonalWagePaid: seasonalWagePaid ?? this.seasonalWagePaid,
+        seasonStart: seasonStart.present ? seasonStart.value : this.seasonStart,
+        seasonEnd: seasonEnd.present ? seasonEnd.value : this.seasonEnd,
         createdAt: createdAt ?? this.createdAt,
       );
   @override
@@ -795,17 +862,30 @@ class Worker extends DataClass implements Insertable<Worker> {
           ..write('cnic: $cnic, ')
           ..write('role: $role, ')
           ..write('photoPath: $photoPath, ')
-          ..write('wagePerDay: $wagePerDay, ')
-          ..write('totalPaid: $totalPaid, ')
-          ..write('totalPending: $totalPending, ')
+          ..write('seasonalWageTotal: $seasonalWageTotal, ')
+          ..write('seasonalWagePaid: $seasonalWagePaid, ')
+          ..write('seasonStart: $seasonStart, ')
+          ..write('seasonEnd: $seasonEnd, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, userPhone, name, phone, address, cnic,
-      role, photoPath, wagePerDay, totalPaid, totalPending, createdAt);
+  int get hashCode => Object.hash(
+      id,
+      userPhone,
+      name,
+      phone,
+      address,
+      cnic,
+      role,
+      photoPath,
+      seasonalWageTotal,
+      seasonalWagePaid,
+      seasonStart,
+      seasonEnd,
+      createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -818,9 +898,10 @@ class Worker extends DataClass implements Insertable<Worker> {
           other.cnic == this.cnic &&
           other.role == this.role &&
           other.photoPath == this.photoPath &&
-          other.wagePerDay == this.wagePerDay &&
-          other.totalPaid == this.totalPaid &&
-          other.totalPending == this.totalPending &&
+          other.seasonalWageTotal == this.seasonalWageTotal &&
+          other.seasonalWagePaid == this.seasonalWagePaid &&
+          other.seasonStart == this.seasonStart &&
+          other.seasonEnd == this.seasonEnd &&
           other.createdAt == this.createdAt);
 }
 
@@ -833,9 +914,10 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
   final Value<String> cnic;
   final Value<String> role;
   final Value<String?> photoPath;
-  final Value<double> wagePerDay;
-  final Value<double> totalPaid;
-  final Value<double> totalPending;
+  final Value<double> seasonalWageTotal;
+  final Value<double> seasonalWagePaid;
+  final Value<DateTime?> seasonStart;
+  final Value<DateTime?> seasonEnd;
   final Value<DateTime> createdAt;
   const WorkersCompanion({
     this.id = const Value.absent(),
@@ -846,9 +928,10 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     this.cnic = const Value.absent(),
     this.role = const Value.absent(),
     this.photoPath = const Value.absent(),
-    this.wagePerDay = const Value.absent(),
-    this.totalPaid = const Value.absent(),
-    this.totalPending = const Value.absent(),
+    this.seasonalWageTotal = const Value.absent(),
+    this.seasonalWagePaid = const Value.absent(),
+    this.seasonStart = const Value.absent(),
+    this.seasonEnd = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   WorkersCompanion.insert({
@@ -860,9 +943,10 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     this.cnic = const Value.absent(),
     this.role = const Value.absent(),
     this.photoPath = const Value.absent(),
-    this.wagePerDay = const Value.absent(),
-    this.totalPaid = const Value.absent(),
-    this.totalPending = const Value.absent(),
+    this.seasonalWageTotal = const Value.absent(),
+    this.seasonalWagePaid = const Value.absent(),
+    this.seasonStart = const Value.absent(),
+    this.seasonEnd = const Value.absent(),
     this.createdAt = const Value.absent(),
   })  : userPhone = Value(userPhone),
         name = Value(name),
@@ -876,9 +960,10 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     Expression<String>? cnic,
     Expression<String>? role,
     Expression<String>? photoPath,
-    Expression<double>? wagePerDay,
-    Expression<double>? totalPaid,
-    Expression<double>? totalPending,
+    Expression<double>? seasonalWageTotal,
+    Expression<double>? seasonalWagePaid,
+    Expression<DateTime>? seasonStart,
+    Expression<DateTime>? seasonEnd,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -890,9 +975,10 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
       if (cnic != null) 'cnic': cnic,
       if (role != null) 'role': role,
       if (photoPath != null) 'photo_path': photoPath,
-      if (wagePerDay != null) 'wage_per_day': wagePerDay,
-      if (totalPaid != null) 'total_paid': totalPaid,
-      if (totalPending != null) 'total_pending': totalPending,
+      if (seasonalWageTotal != null) 'seasonal_wage_total': seasonalWageTotal,
+      if (seasonalWagePaid != null) 'seasonal_wage_paid': seasonalWagePaid,
+      if (seasonStart != null) 'season_start': seasonStart,
+      if (seasonEnd != null) 'season_end': seasonEnd,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -906,9 +992,10 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
       Value<String>? cnic,
       Value<String>? role,
       Value<String?>? photoPath,
-      Value<double>? wagePerDay,
-      Value<double>? totalPaid,
-      Value<double>? totalPending,
+      Value<double>? seasonalWageTotal,
+      Value<double>? seasonalWagePaid,
+      Value<DateTime?>? seasonStart,
+      Value<DateTime?>? seasonEnd,
       Value<DateTime>? createdAt}) {
     return WorkersCompanion(
       id: id ?? this.id,
@@ -919,9 +1006,10 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
       cnic: cnic ?? this.cnic,
       role: role ?? this.role,
       photoPath: photoPath ?? this.photoPath,
-      wagePerDay: wagePerDay ?? this.wagePerDay,
-      totalPaid: totalPaid ?? this.totalPaid,
-      totalPending: totalPending ?? this.totalPending,
+      seasonalWageTotal: seasonalWageTotal ?? this.seasonalWageTotal,
+      seasonalWagePaid: seasonalWagePaid ?? this.seasonalWagePaid,
+      seasonStart: seasonStart ?? this.seasonStart,
+      seasonEnd: seasonEnd ?? this.seasonEnd,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -953,14 +1041,17 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     if (photoPath.present) {
       map['photo_path'] = Variable<String>(photoPath.value);
     }
-    if (wagePerDay.present) {
-      map['wage_per_day'] = Variable<double>(wagePerDay.value);
+    if (seasonalWageTotal.present) {
+      map['seasonal_wage_total'] = Variable<double>(seasonalWageTotal.value);
     }
-    if (totalPaid.present) {
-      map['total_paid'] = Variable<double>(totalPaid.value);
+    if (seasonalWagePaid.present) {
+      map['seasonal_wage_paid'] = Variable<double>(seasonalWagePaid.value);
     }
-    if (totalPending.present) {
-      map['total_pending'] = Variable<double>(totalPending.value);
+    if (seasonStart.present) {
+      map['season_start'] = Variable<DateTime>(seasonStart.value);
+    }
+    if (seasonEnd.present) {
+      map['season_end'] = Variable<DateTime>(seasonEnd.value);
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
@@ -979,9 +1070,10 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
           ..write('cnic: $cnic, ')
           ..write('role: $role, ')
           ..write('photoPath: $photoPath, ')
-          ..write('wagePerDay: $wagePerDay, ')
-          ..write('totalPaid: $totalPaid, ')
-          ..write('totalPending: $totalPending, ')
+          ..write('seasonalWageTotal: $seasonalWageTotal, ')
+          ..write('seasonalWagePaid: $seasonalWagePaid, ')
+          ..write('seasonStart: $seasonStart, ')
+          ..write('seasonEnd: $seasonEnd, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -1152,6 +1244,18 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _jobStartDateMeta =
+      const VerificationMeta('jobStartDate');
+  @override
+  late final GeneratedColumn<DateTime> jobStartDate = GeneratedColumn<DateTime>(
+      'job_start_date', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _jobEndDateMeta =
+      const VerificationMeta('jobEndDate');
+  @override
+  late final GeneratedColumn<DateTime> jobEndDate = GeneratedColumn<DateTime>(
+      'job_end_date', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -1174,7 +1278,9 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
         status,
         photoPath,
         notes,
-        jobDate
+        jobDate,
+        jobStartDate,
+        jobEndDate
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1295,6 +1401,18 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
       context.handle(_jobDateMeta,
           jobDate.isAcceptableOrUnknown(data['job_date']!, _jobDateMeta));
     }
+    if (data.containsKey('job_start_date')) {
+      context.handle(
+          _jobStartDateMeta,
+          jobStartDate.isAcceptableOrUnknown(
+              data['job_start_date']!, _jobStartDateMeta));
+    }
+    if (data.containsKey('job_end_date')) {
+      context.handle(
+          _jobEndDateMeta,
+          jobEndDate.isAcceptableOrUnknown(
+              data['job_end_date']!, _jobEndDateMeta));
+    }
     return context;
   }
 
@@ -1346,6 +1464,10 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
           .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
       jobDate: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}job_date'])!,
+      jobStartDate: attachedDatabase.typeMapping.read(
+          DriftSqlType.dateTime, data['${effectivePrefix}job_start_date']),
+      jobEndDate: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}job_end_date']),
     );
   }
 
@@ -1377,6 +1499,8 @@ class Job extends DataClass implements Insertable<Job> {
   final String? photoPath;
   final String notes;
   final DateTime jobDate;
+  final DateTime? jobStartDate;
+  final DateTime? jobEndDate;
   const Job(
       {required this.id,
       required this.userPhone,
@@ -1398,7 +1522,9 @@ class Job extends DataClass implements Insertable<Job> {
       required this.status,
       this.photoPath,
       required this.notes,
-      required this.jobDate});
+      required this.jobDate,
+      this.jobStartDate,
+      this.jobEndDate});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1425,6 +1551,12 @@ class Job extends DataClass implements Insertable<Job> {
     }
     map['notes'] = Variable<String>(notes);
     map['job_date'] = Variable<DateTime>(jobDate);
+    if (!nullToAbsent || jobStartDate != null) {
+      map['job_start_date'] = Variable<DateTime>(jobStartDate);
+    }
+    if (!nullToAbsent || jobEndDate != null) {
+      map['job_end_date'] = Variable<DateTime>(jobEndDate);
+    }
     return map;
   }
 
@@ -1453,6 +1585,12 @@ class Job extends DataClass implements Insertable<Job> {
           : Value(photoPath),
       notes: Value(notes),
       jobDate: Value(jobDate),
+      jobStartDate: jobStartDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(jobStartDate),
+      jobEndDate: jobEndDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(jobEndDate),
     );
   }
 
@@ -1481,6 +1619,8 @@ class Job extends DataClass implements Insertable<Job> {
       photoPath: serializer.fromJson<String?>(json['photoPath']),
       notes: serializer.fromJson<String>(json['notes']),
       jobDate: serializer.fromJson<DateTime>(json['jobDate']),
+      jobStartDate: serializer.fromJson<DateTime?>(json['jobStartDate']),
+      jobEndDate: serializer.fromJson<DateTime?>(json['jobEndDate']),
     );
   }
   @override
@@ -1508,6 +1648,8 @@ class Job extends DataClass implements Insertable<Job> {
       'photoPath': serializer.toJson<String?>(photoPath),
       'notes': serializer.toJson<String>(notes),
       'jobDate': serializer.toJson<DateTime>(jobDate),
+      'jobStartDate': serializer.toJson<DateTime?>(jobStartDate),
+      'jobEndDate': serializer.toJson<DateTime?>(jobEndDate),
     };
   }
 
@@ -1532,7 +1674,9 @@ class Job extends DataClass implements Insertable<Job> {
           String? status,
           Value<String?> photoPath = const Value.absent(),
           String? notes,
-          DateTime? jobDate}) =>
+          DateTime? jobDate,
+          Value<DateTime?> jobStartDate = const Value.absent(),
+          Value<DateTime?> jobEndDate = const Value.absent()}) =>
       Job(
         id: id ?? this.id,
         userPhone: userPhone ?? this.userPhone,
@@ -1555,6 +1699,9 @@ class Job extends DataClass implements Insertable<Job> {
         photoPath: photoPath.present ? photoPath.value : this.photoPath,
         notes: notes ?? this.notes,
         jobDate: jobDate ?? this.jobDate,
+        jobStartDate:
+            jobStartDate.present ? jobStartDate.value : this.jobStartDate,
+        jobEndDate: jobEndDate.present ? jobEndDate.value : this.jobEndDate,
       );
   @override
   String toString() {
@@ -1579,7 +1726,9 @@ class Job extends DataClass implements Insertable<Job> {
           ..write('status: $status, ')
           ..write('photoPath: $photoPath, ')
           ..write('notes: $notes, ')
-          ..write('jobDate: $jobDate')
+          ..write('jobDate: $jobDate, ')
+          ..write('jobStartDate: $jobStartDate, ')
+          ..write('jobEndDate: $jobEndDate')
           ..write(')'))
         .toString();
   }
@@ -1606,7 +1755,9 @@ class Job extends DataClass implements Insertable<Job> {
         status,
         photoPath,
         notes,
-        jobDate
+        jobDate,
+        jobStartDate,
+        jobEndDate
       ]);
   @override
   bool operator ==(Object other) =>
@@ -1632,7 +1783,9 @@ class Job extends DataClass implements Insertable<Job> {
           other.status == this.status &&
           other.photoPath == this.photoPath &&
           other.notes == this.notes &&
-          other.jobDate == this.jobDate);
+          other.jobDate == this.jobDate &&
+          other.jobStartDate == this.jobStartDate &&
+          other.jobEndDate == this.jobEndDate);
 }
 
 class JobsCompanion extends UpdateCompanion<Job> {
@@ -1657,6 +1810,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
   final Value<String?> photoPath;
   final Value<String> notes;
   final Value<DateTime> jobDate;
+  final Value<DateTime?> jobStartDate;
+  final Value<DateTime?> jobEndDate;
   const JobsCompanion({
     this.id = const Value.absent(),
     this.userPhone = const Value.absent(),
@@ -1679,6 +1834,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
     this.photoPath = const Value.absent(),
     this.notes = const Value.absent(),
     this.jobDate = const Value.absent(),
+    this.jobStartDate = const Value.absent(),
+    this.jobEndDate = const Value.absent(),
   });
   JobsCompanion.insert({
     this.id = const Value.absent(),
@@ -1702,6 +1859,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
     this.photoPath = const Value.absent(),
     this.notes = const Value.absent(),
     this.jobDate = const Value.absent(),
+    this.jobStartDate = const Value.absent(),
+    this.jobEndDate = const Value.absent(),
   })  : userPhone = Value(userPhone),
         farmerId = Value(farmerId),
         cropType = Value(cropType),
@@ -1728,6 +1887,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
     Expression<String>? photoPath,
     Expression<String>? notes,
     Expression<DateTime>? jobDate,
+    Expression<DateTime>? jobStartDate,
+    Expression<DateTime>? jobEndDate,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1751,6 +1912,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
       if (photoPath != null) 'photo_path': photoPath,
       if (notes != null) 'notes': notes,
       if (jobDate != null) 'job_date': jobDate,
+      if (jobStartDate != null) 'job_start_date': jobStartDate,
+      if (jobEndDate != null) 'job_end_date': jobEndDate,
     });
   }
 
@@ -1775,7 +1938,9 @@ class JobsCompanion extends UpdateCompanion<Job> {
       Value<String>? status,
       Value<String?>? photoPath,
       Value<String>? notes,
-      Value<DateTime>? jobDate}) {
+      Value<DateTime>? jobDate,
+      Value<DateTime?>? jobStartDate,
+      Value<DateTime?>? jobEndDate}) {
     return JobsCompanion(
       id: id ?? this.id,
       userPhone: userPhone ?? this.userPhone,
@@ -1798,6 +1963,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
       photoPath: photoPath ?? this.photoPath,
       notes: notes ?? this.notes,
       jobDate: jobDate ?? this.jobDate,
+      jobStartDate: jobStartDate ?? this.jobStartDate,
+      jobEndDate: jobEndDate ?? this.jobEndDate,
     );
   }
 
@@ -1867,6 +2034,12 @@ class JobsCompanion extends UpdateCompanion<Job> {
     if (jobDate.present) {
       map['job_date'] = Variable<DateTime>(jobDate.value);
     }
+    if (jobStartDate.present) {
+      map['job_start_date'] = Variable<DateTime>(jobStartDate.value);
+    }
+    if (jobEndDate.present) {
+      map['job_end_date'] = Variable<DateTime>(jobEndDate.value);
+    }
     return map;
   }
 
@@ -1893,7 +2066,9 @@ class JobsCompanion extends UpdateCompanion<Job> {
           ..write('status: $status, ')
           ..write('photoPath: $photoPath, ')
           ..write('notes: $notes, ')
-          ..write('jobDate: $jobDate')
+          ..write('jobDate: $jobDate, ')
+          ..write('jobStartDate: $jobStartDate, ')
+          ..write('jobEndDate: $jobEndDate')
           ..write(')'))
         .toString();
   }
@@ -2828,13 +3003,6 @@ class $WorkerPaymentsTable extends WorkerPayments
   late final GeneratedColumn<double> amount = GeneratedColumn<double>(
       'amount', aliasedName, false,
       type: DriftSqlType.double, requiredDuringInsert: true);
-  static const VerificationMeta _daysMeta = const VerificationMeta('days');
-  @override
-  late final GeneratedColumn<int> days = GeneratedColumn<int>(
-      'days', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0));
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
   late final GeneratedColumn<String> note = GeneratedColumn<String>(
@@ -2851,7 +3019,7 @@ class $WorkerPaymentsTable extends WorkerPayments
       defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, userPhone, workerId, jobId, amount, days, note, paidAt];
+      [id, userPhone, workerId, jobId, amount, note, paidAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -2887,10 +3055,6 @@ class $WorkerPaymentsTable extends WorkerPayments
     } else if (isInserting) {
       context.missing(_amountMeta);
     }
-    if (data.containsKey('days')) {
-      context.handle(
-          _daysMeta, days.isAcceptableOrUnknown(data['days']!, _daysMeta));
-    }
     if (data.containsKey('note')) {
       context.handle(
           _noteMeta, note.isAcceptableOrUnknown(data['note']!, _noteMeta));
@@ -2918,8 +3082,6 @@ class $WorkerPaymentsTable extends WorkerPayments
           .read(DriftSqlType.int, data['${effectivePrefix}job_id']),
       amount: attachedDatabase.typeMapping
           .read(DriftSqlType.double, data['${effectivePrefix}amount'])!,
-      days: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}days'])!,
       note: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
       paidAt: attachedDatabase.typeMapping
@@ -2939,7 +3101,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
   final int workerId;
   final int? jobId;
   final double amount;
-  final int days;
   final String note;
   final DateTime paidAt;
   const WorkerPayment(
@@ -2948,7 +3109,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
       required this.workerId,
       this.jobId,
       required this.amount,
-      required this.days,
       required this.note,
       required this.paidAt});
   @override
@@ -2961,7 +3121,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
       map['job_id'] = Variable<int>(jobId);
     }
     map['amount'] = Variable<double>(amount);
-    map['days'] = Variable<int>(days);
     map['note'] = Variable<String>(note);
     map['paid_at'] = Variable<DateTime>(paidAt);
     return map;
@@ -2975,7 +3134,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
       jobId:
           jobId == null && nullToAbsent ? const Value.absent() : Value(jobId),
       amount: Value(amount),
-      days: Value(days),
       note: Value(note),
       paidAt: Value(paidAt),
     );
@@ -2990,7 +3148,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
       workerId: serializer.fromJson<int>(json['workerId']),
       jobId: serializer.fromJson<int?>(json['jobId']),
       amount: serializer.fromJson<double>(json['amount']),
-      days: serializer.fromJson<int>(json['days']),
       note: serializer.fromJson<String>(json['note']),
       paidAt: serializer.fromJson<DateTime>(json['paidAt']),
     );
@@ -3004,7 +3161,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
       'workerId': serializer.toJson<int>(workerId),
       'jobId': serializer.toJson<int?>(jobId),
       'amount': serializer.toJson<double>(amount),
-      'days': serializer.toJson<int>(days),
       'note': serializer.toJson<String>(note),
       'paidAt': serializer.toJson<DateTime>(paidAt),
     };
@@ -3016,7 +3172,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
           int? workerId,
           Value<int?> jobId = const Value.absent(),
           double? amount,
-          int? days,
           String? note,
           DateTime? paidAt}) =>
       WorkerPayment(
@@ -3025,7 +3180,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
         workerId: workerId ?? this.workerId,
         jobId: jobId.present ? jobId.value : this.jobId,
         amount: amount ?? this.amount,
-        days: days ?? this.days,
         note: note ?? this.note,
         paidAt: paidAt ?? this.paidAt,
       );
@@ -3037,7 +3191,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
           ..write('workerId: $workerId, ')
           ..write('jobId: $jobId, ')
           ..write('amount: $amount, ')
-          ..write('days: $days, ')
           ..write('note: $note, ')
           ..write('paidAt: $paidAt')
           ..write(')'))
@@ -3046,7 +3199,7 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
 
   @override
   int get hashCode =>
-      Object.hash(id, userPhone, workerId, jobId, amount, days, note, paidAt);
+      Object.hash(id, userPhone, workerId, jobId, amount, note, paidAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3056,7 +3209,6 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
           other.workerId == this.workerId &&
           other.jobId == this.jobId &&
           other.amount == this.amount &&
-          other.days == this.days &&
           other.note == this.note &&
           other.paidAt == this.paidAt);
 }
@@ -3067,7 +3219,6 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
   final Value<int> workerId;
   final Value<int?> jobId;
   final Value<double> amount;
-  final Value<int> days;
   final Value<String> note;
   final Value<DateTime> paidAt;
   const WorkerPaymentsCompanion({
@@ -3076,7 +3227,6 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
     this.workerId = const Value.absent(),
     this.jobId = const Value.absent(),
     this.amount = const Value.absent(),
-    this.days = const Value.absent(),
     this.note = const Value.absent(),
     this.paidAt = const Value.absent(),
   });
@@ -3086,7 +3236,6 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
     required int workerId,
     this.jobId = const Value.absent(),
     required double amount,
-    this.days = const Value.absent(),
     this.note = const Value.absent(),
     this.paidAt = const Value.absent(),
   })  : userPhone = Value(userPhone),
@@ -3098,7 +3247,6 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
     Expression<int>? workerId,
     Expression<int>? jobId,
     Expression<double>? amount,
-    Expression<int>? days,
     Expression<String>? note,
     Expression<DateTime>? paidAt,
   }) {
@@ -3108,7 +3256,6 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
       if (workerId != null) 'worker_id': workerId,
       if (jobId != null) 'job_id': jobId,
       if (amount != null) 'amount': amount,
-      if (days != null) 'days': days,
       if (note != null) 'note': note,
       if (paidAt != null) 'paid_at': paidAt,
     });
@@ -3120,7 +3267,6 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
       Value<int>? workerId,
       Value<int?>? jobId,
       Value<double>? amount,
-      Value<int>? days,
       Value<String>? note,
       Value<DateTime>? paidAt}) {
     return WorkerPaymentsCompanion(
@@ -3129,7 +3275,6 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
       workerId: workerId ?? this.workerId,
       jobId: jobId ?? this.jobId,
       amount: amount ?? this.amount,
-      days: days ?? this.days,
       note: note ?? this.note,
       paidAt: paidAt ?? this.paidAt,
     );
@@ -3153,9 +3298,6 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
     if (amount.present) {
       map['amount'] = Variable<double>(amount.value);
     }
-    if (days.present) {
-      map['days'] = Variable<int>(days.value);
-    }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
@@ -3173,7 +3315,6 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
           ..write('workerId: $workerId, ')
           ..write('jobId: $jobId, ')
           ..write('amount: $amount, ')
-          ..write('days: $days, ')
           ..write('note: $note, ')
           ..write('paidAt: $paidAt')
           ..write(')'))

@@ -253,19 +253,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Directionality(
       textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            _t('Settings', 'ترتیبات', 'Settings'),
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
-          ),
-          centerTitle: true,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.home_rounded),
-            onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false),
-            tooltip: _t('Home', 'ہوم', 'Home'),
-          ),
-        ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(

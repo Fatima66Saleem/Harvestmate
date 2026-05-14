@@ -86,19 +86,6 @@ class _ProfitScreenState extends State<ProfitScreen>
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF5F5F5),
-          appBar: AppBar(
-            title: Text(
-              _t('Profit Analysis', 'منافع تجزیہ', 'Munafa Tajzia'),
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
-            ),
-            centerTitle: true,
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.home_rounded),
-              onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false),
-              tooltip: _t('Home', 'ہوم', 'Home'),
-            ),
-          ),
       body: RefreshIndicator(
         onRefresh: _refreshData,
         color: primary,

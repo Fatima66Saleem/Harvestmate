@@ -1,3 +1,4 @@
+// lib/db/database.dart
 import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -15,6 +16,7 @@ class Farmers extends Table {
   TextColumn get phone => text()();
   TextColumn get address => text().withDefault(const Constant(''))();
   TextColumn get cnic => text().withDefault(const Constant(''))();
+  TextColumn get photoPath => text().nullable()();
   RealColumn get totalCredit => real().withDefault(const Constant(0.0))();
   RealColumn get totalDebit => real().withDefault(const Constant(0.0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -29,9 +31,15 @@ class Workers extends Table {
   TextColumn get cnic => text().withDefault(const Constant(''))();
   TextColumn get role => text().withDefault(const Constant('helper'))();
   TextColumn get photoPath => text().nullable()();
-  RealColumn get wagePerDay => real().withDefault(const Constant(0.0))();
-  RealColumn get totalPaid => real().withDefault(const Constant(0.0))();
-  RealColumn get totalPending => real().withDefault(const Constant(0.0))();
+
+  // Seasonal wage system
+  RealColumn get seasonalWageTotal => real().withDefault(const Constant(0.0))();
+  RealColumn get seasonalWagePaid => real().withDefault(const Constant(0.0))();
+
+  // Season dates
+  DateTimeColumn get seasonStart => dateTime().nullable()();
+  DateTimeColumn get seasonEnd => dateTime().nullable()();
+
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -57,6 +65,10 @@ class Jobs extends Table {
   TextColumn get photoPath => text().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
   DateTimeColumn get jobDate => dateTime().withDefault(currentDateAndTime)();
+
+  // Job season dates
+  DateTimeColumn get jobStartDate => dateTime().nullable()();
+  DateTimeColumn get jobEndDate => dateTime().nullable()();
 }
 
 class JobWorkers extends Table {
@@ -89,7 +101,6 @@ class WorkerPayments extends Table {
   IntColumn get workerId => integer().references(Workers, #id, onDelete: KeyAction.cascade)();
   IntColumn get jobId => integer().nullable().references(Jobs, #id, onDelete: KeyAction.setNull)();
   RealColumn get amount => real()();
-  IntColumn get days => integer().withDefault(const Constant(0))();
   TextColumn get note => text().withDefault(const Constant(''))();
   DateTimeColumn get paidAt => dateTime().withDefault(currentDateAndTime)();
 }
@@ -106,7 +117,6 @@ class FarmerPayments extends Table {
   DateTimeColumn get paymentDate => dateTime().withDefault(currentDateAndTime)();
 }
 
-// ✅ FIXED: Added isDeleted and deletedAt columns
 class FasalInfo extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get farmerPhone => text()();
@@ -118,8 +128,8 @@ class FasalInfo extends Table {
   TextColumn get photoPath => text().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
   BoolColumn get isAvailable => boolean().withDefault(const Constant(true))();
-  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();  // ✅ NEW
-  DateTimeColumn get deletedAt => dateTime().nullable()();  // ✅ NEW
+  BoolColumn get isDeleted => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get deletedAt => dateTime().nullable()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -127,7 +137,7 @@ class Deals extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get operatorPhone => text()();
   TextColumn get farmerPhone => text()();
-  IntColumn get fasalInfoId => integer().references(FasalInfo, #id, onDelete: KeyAction.setNull)();  // ✅ Changed to setNull
+  IntColumn get fasalInfoId => integer().references(FasalInfo, #id, onDelete: KeyAction.setNull)();
   TextColumn get status => text().withDefault(const Constant('pending'))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
@@ -161,7 +171,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 6;  // ✅ Increased version for migration
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -169,16 +179,43 @@ class AppDatabase extends _$AppDatabase {
       await m.createAll();
     },
     onUpgrade: (m, from, to) async {
+      // Migration for version 6: Add soft delete columns to FasalInfo
       if (from < 6) {
-        // ✅ Add new columns for FasalInfo
         await m.addColumn(fasalInfo, fasalInfo.isDeleted);
         await m.addColumn(fasalInfo, fasalInfo.deletedAt);
       }
+
+      // Migration for version 7: Add photoPath to Farmers
+      if (from < 7) {
+        await m.addColumn(farmers, farmers.photoPath);
+      }
+
+      // Migration for version 8: Add seasonal wage columns to Workers
+      if (from < 8) {
+        await m.addColumn(workers, workers.seasonalWageTotal);
+        await m.addColumn(workers, workers.seasonalWagePaid);
+      }
+
+      // Migration for version 9: Add season dates to Workers
+      if (from < 9) {
+        await m.addColumn(workers, workers.seasonStart);
+        await m.addColumn(workers, workers.seasonEnd);
+      }
+
+      // Migration for version 10: Add job start/end dates to Jobs
+      if (from < 10) {
+        await m.addColumn(jobs, jobs.jobStartDate);
+        await m.addColumn(jobs, jobs.jobEndDate);
+      }
+
       await m.createAll();
     },
   );
 
-  // ── Farmers ─────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FARMERS
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Stream<List<Farmer>> watchAllFarmers(String userPhone) =>
       (select(farmers)
         ..where((t) => t.userPhone.equals(userPhone))
@@ -202,7 +239,10 @@ class AppDatabase extends _$AppDatabase {
     return (select(farmers)..where((t) => t.id.equals(id))).getSingleOrNull();
   }
 
-  // ── Workers ─────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════════════
+  // WORKERS
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Stream<List<Worker>> watchAllWorkers(String userPhone) =>
       (select(workers)
         ..where((t) => t.userPhone.equals(userPhone))
@@ -222,7 +262,14 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteWorker(int id) =>
       (delete(workers)..where((t) => t.id.equals(id))).go();
 
-  // ── Jobs ─────────────────────────────────────────────────────────
+  Future<Worker?> getWorkerById(int id) async {
+    return (select(workers)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // JOBS
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Stream<List<Job>> watchAllJobs(String userPhone) =>
       (select(jobs)
         ..where((t) => t.userPhone.equals(userPhone))
@@ -242,18 +289,42 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteJob(int id) =>
       (delete(jobs)..where((t) => t.id.equals(id))).go();
 
-  // ── Job Workers ──────────────────────────────────────────────────
+  Future<Job?> getJobById(int id) async {
+    return (select(jobs)..where((t) => t.id.equals(id))).getSingleOrNull();
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // JOB WORKERS
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Future<List<JobWorker>> getJobWorkers(int jobId) =>
       (select(jobWorkers)..where((t) => t.jobId.equals(jobId)))
           .get();
 
+  Future<List<JobWorker>> getWorkersByJob(int jobId) async {
+    return await (select(jobWorkers)..where((t) => t.jobId.equals(jobId))).get();
+  }
+
+  Future<List<JobWorker>> getJobsByWorker(int workerId) async {
+    return await (select(jobWorkers)..where((t) => t.workerId.equals(workerId))).get();
+  }
+
   Future<int> insertJobWorker(JobWorkersCompanion jw) =>
       into(jobWorkers).insert(jw);
+
+  Future<bool> updateJobWorker(JobWorkersCompanion jw) =>
+      update(jobWorkers).replace(jw);
 
   Future<int> deleteJobWorkers(int jobId) =>
       (delete(jobWorkers)..where((t) => t.jobId.equals(jobId))).go();
 
-  // ── Machine Parts ────────────────────────────────────────────────
+  Future<int> deleteJobWorkerById(int id) =>
+      (delete(jobWorkers)..where((t) => t.id.equals(id))).go();
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // MACHINE PARTS
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Stream<List<MachinePart>> watchMachineParts(String userPhone) =>
       (select(machineParts)
         ..where((t) => t.userPhone.equals(userPhone))
@@ -270,40 +341,104 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteMachinePart(int id) =>
       (delete(machineParts)..where((t) => t.id.equals(id))).go();
 
-  // ── Worker Payments ──────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════════════
+  // WORKER PAYMENTS (COMPLETE)
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Future<List<WorkerPayment>> getWorkerPayments(int workerId) =>
       (select(workerPayments)
         ..where((t) => t.workerId.equals(workerId))
         ..orderBy([(t) => OrderingTerm.desc(t.paidAt)]))
           .get();
 
+  Future<List<WorkerPayment>> getAllWorkerPayments(String userPhone) =>
+      (select(workerPayments)..where((t) => t.userPhone.equals(userPhone)))
+          .get();
+
+  Future<List<WorkerPayment>> getWorkerPaymentsByJob(int jobId) =>
+      (select(workerPayments)
+        ..where((t) => t.jobId.equals(jobId))
+        ..orderBy([(t) => OrderingTerm.desc(t.paidAt)]))
+          .get();
+
   Future<int> insertWorkerPayment(WorkerPaymentsCompanion payment) =>
       into(workerPayments).insert(payment);
 
-  // ── Farmer Payments ──────────────────────────────────────────────
+  Future<bool> updateWorkerPayment(WorkerPaymentsCompanion payment) =>
+      update(workerPayments).replace(payment);
+
+  Future<int> deleteWorkerPayment(int id) =>
+      (delete(workerPayments)..where((t) => t.id.equals(id))).go();
+
+  Future<int> deleteWorkerPaymentsByWorker(int workerId) =>
+      (delete(workerPayments)..where((t) => t.workerId.equals(workerId))).go();
+
+  Future<double> getTotalPaidToWorker(int workerId) async {
+    final payments = await getWorkerPayments(workerId);
+    double total = 0.0;
+    for (final payment in payments) {
+      total += payment.amount;
+    }
+    return total;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FARMER PAYMENTS (COMPLETE)
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Future<List<FarmerPayment>> getFarmerPayments(int farmerId) =>
       (select(farmerPayments)
         ..where((t) => t.farmerId.equals(farmerId))
         ..orderBy([(t) => OrderingTerm.desc(t.paymentDate)]))
           .get();
 
+  Future<List<FarmerPayment>> getAllFarmerPayments(String userPhone) =>
+      (select(farmerPayments)
+        ..where((t) => t.userPhone.equals(userPhone))
+        ..orderBy([(t) => OrderingTerm.desc(t.paymentDate)]))
+          .get();
+
+  Future<List<FarmerPayment>> getFarmerPaymentsByJob(int jobId) =>
+      (select(farmerPayments)
+        ..where((t) => t.jobId.equals(jobId))
+        ..orderBy([(t) => OrderingTerm.desc(t.paymentDate)]))
+          .get();
+
   Future<int> insertFarmerPayment(FarmerPaymentsCompanion payment) =>
       into(farmerPayments).insert(payment);
 
-  // ── Fasal Info ───────────────────────────────────────────────────
-  // ✅ Only show non-deleted crops
+  Future<bool> updateFarmerPayment(FarmerPaymentsCompanion payment) =>
+      update(farmerPayments).replace(payment);
+
+  Future<int> deleteFarmerPayment(int id) =>
+      (delete(farmerPayments)..where((t) => t.id.equals(id))).go();
+
+  Future<int> deleteFarmerPaymentsByFarmer(int farmerId) =>
+      (delete(farmerPayments)..where((t) => t.farmerId.equals(farmerId))).go();
+
+  Future<double> getTotalPaidToFarmer(int farmerId) async {
+    final payments = await getFarmerPayments(farmerId);
+    double total = 0.0;
+    for (final payment in payments) {
+      total += payment.paidAmount;
+    }
+    return total;
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // FASAL INFO
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Stream<List<FasalInfoData>> watchAllFasalInfo() =>
       (select(fasalInfo)
         ..where((t) => t.isAvailable.equals(true) & t.isDeleted.equals(false))
         ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
           .watch();
 
-  // ✅ Get all fasal info (including deleted - for admin/history)
   Future<List<FasalInfoData>> getAllFasalInfo() async {
     return await select(fasalInfo).get();
   }
 
-  // ✅ Get only available (non-deleted) crops
   Future<List<FasalInfoData>> getAvailableFasalInfo() async {
     return await (select(fasalInfo)
       ..where((t) => t.isAvailable.equals(true) & t.isDeleted.equals(false)))
@@ -316,7 +451,6 @@ class AppDatabase extends _$AppDatabase {
   Future<bool> updateFasalInfo(FasalInfoCompanion info) =>
       update(fasalInfo).replace(info);
 
-  // ✅ Soft delete crop (mark as deleted)
   Future<bool> softDeleteFasalInfo(int id) async {
     return await update(fasalInfo).replace(
       FasalInfoCompanion(
@@ -328,7 +462,6 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
-  // ✅ Hard delete crop (permanent)
   Future<int> hardDeleteFasalInfo(int id) =>
       (delete(fasalInfo)..where((t) => t.id.equals(id))).go();
 
@@ -339,7 +472,6 @@ class AppDatabase extends _$AppDatabase {
         .get();
   }
 
-  // ✅ Get non-deleted crops by farmer
   Future<List<FasalInfoData>> getAvailableFasalInfoByFarmer(String farmerPhone) async {
     return await (select(fasalInfo)
       ..where((t) => t.farmerPhone.equals(farmerPhone) & t.isDeleted.equals(false))
@@ -350,7 +482,10 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteFasalInfo(int id) =>
       (delete(fasalInfo)..where((t) => t.id.equals(id))).go();
 
-  // ── Deals ────────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════════════
+  // DEALS
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Stream<List<Deal>> watchDeals(String operatorPhone) =>
       (select(deals)
         ..where((t) => t.operatorPhone.equals(operatorPhone)))
@@ -368,17 +503,14 @@ class AppDatabase extends _$AppDatabase {
     return await (select(deals)..where((t) => t.farmerPhone.equals(farmerPhone) & t.status.equals('accepted'))).get();
   }
 
-  // ✅ Get deals by fasalInfoId
   Future<List<Deal>> getDealsByFasalId(int fasalInfoId) async {
     return await (select(deals)..where((t) => t.fasalInfoId.equals(fasalInfoId))).get();
   }
 
-  // ✅ Get pending deals by fasalInfoId
   Future<List<Deal>> getPendingDealsByFasalId(int fasalInfoId) async {
     return await (select(deals)..where((t) => t.fasalInfoId.equals(fasalInfoId) & t.status.equals('pending'))).get();
   }
 
-  // ✅ Update deal status
   Future<bool> updateDealStatus(int dealId, String newStatus) async {
     final deal = await (select(deals)..where((t) => t.id.equals(dealId))).getSingle();
     return await update(deals).replace(
@@ -403,7 +535,10 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteDeal(int id) =>
       (delete(deals)..where((t) => t.id.equals(id))).go();
 
-  // ── Reviews ──────────────────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════════════
+  // REVIEWS
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Future<List<Review>> getReviewsFor(String toPhone) =>
       (select(reviews)..where((t) => t.toPhone.equals(toPhone)))
           .get();
@@ -426,7 +561,10 @@ class AppDatabase extends _$AppDatabase {
     return await update(reviews).replace(review);
   }
 
-  // ── Profit Calculation ───────────────────────────────────────────
+  // ═══════════════════════════════════════════════════════════════════════════
+  // PROFIT STATS
+  // ═══════════════════════════════════════════════════════════════════════════
+
   Future<Map<String, double>> getProfitStats(String userPhone) async {
     final allJobs = await getAllJobs(userPhone);
     double totalIncome = 0;
@@ -455,7 +593,6 @@ class AppDatabase extends _$AppDatabase {
     };
   }
 
-  // Get all operators
   Future<List<String>> getAllOperatorPhones() async {
     final allFarmers = await (select(farmers)).get();
     final phones = allFarmers.map((f) => f.userPhone).toSet().toList();
@@ -463,10 +600,14 @@ class AppDatabase extends _$AppDatabase {
   }
 }
 
+// ═══════════════════════════════════════════════════════════════════════════
+// DATABASE CONNECTION
+// ═══════════════════════════════════════════════════════════════════════════
+
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'harvestmate_v6.db'));  // ✅ Version updated
+    final file = File(p.join(dbFolder.path, 'harvestmate_v10.db'));
     return NativeDatabase.createInBackground(file);
   });
 }
