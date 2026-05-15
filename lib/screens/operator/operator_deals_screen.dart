@@ -22,8 +22,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   List<FasalInfoData> _allFasals = [];
   List<Review> _allReviews = [];
   bool _isLoading = true;
-  late AnimationController _fabController;
-  late Animation<double> _fabAnim;
 
   Deal? _lastDeletedDeal;
   Timer? _undoTimer;
@@ -34,42 +32,37 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     _loadLanguage();
     _loadOperatorPhone();
     _loadData();
-    _fabController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _fabAnim = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _fabController, curve: Curves.easeOut),
-    );
-    _fabController.forward();
   }
 
   Future<void> _loadLanguage() async {
     final lang = await LanguageManager.getSavedLanguage();
-    setState(() => _selectedLang = lang);
+    if (mounted) setState(() => _selectedLang = lang);
   }
 
   Future<void> _loadOperatorPhone() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() => _operatorPhone = prefs.getString('phone') ?? '');
+    if (mounted) setState(() => _operatorPhone = prefs.getString('phone') ?? '');
   }
 
   Future<void> _loadData() async {
+    if (!mounted) return;
     setState(() => _isLoading = true);
     try {
       final allDeals = await appDatabase.getAllDeals();
       final allFasals = await appDatabase.getAllFasalInfo();
       final allReviews = await appDatabase.getAllReviews();
 
-      setState(() {
-        _allDeals = allDeals.where((d) => d.operatorPhone == _operatorPhone).toList();
-        _allFasals = allFasals;
-        _allReviews = allReviews;
-      });
+      if (mounted) {
+        setState(() {
+          _allDeals = allDeals.where((d) => d.operatorPhone == _operatorPhone).toList();
+          _allFasals = allFasals;
+          _allReviews = allReviews;
+          _isLoading = false;
+        });
+      }
     } catch (e) {
       debugPrint('Error loading deals: $e');
-    } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -89,11 +82,12 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
 
   String _t(String en, String ur, String roman) {
     if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman_ur') return roman;
+    if (_selectedLang == 'roman') return roman;
     return en;
   }
 
   bool get isUrdu => _selectedLang == 'ur';
+  bool get isRoman => _selectedLang == 'roman';
 
   String _formatDateTime(DateTime date) {
     final now = DateTime.now();
@@ -101,21 +95,21 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     if (_selectedLang == 'ur') {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} سال پہلے';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} مہینے پہلے';
-      if (diff.inDays > 0) return '$diff دن پہلے';
+      if (diff.inDays > 0) return '${diff.inDays} دن پہلے';
       if (diff.inHours > 0) return '${diff.inHours} گھنٹے پہلے';
       if (diff.inMinutes > 0) return '${diff.inMinutes} منٹ پہلے';
       return 'ابھی ابھی';
-    } else if (_selectedLang == 'roman_ur') {
+    } else if (_selectedLang == 'roman') {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} saal pehle';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} mahine pehle';
-      if (diff.inDays > 0) return '$diff din pehle';
+      if (diff.inDays > 0) return '${diff.inDays} din pehle';
       if (diff.inHours > 0) return '${diff.inHours} ghante pehle';
       if (diff.inMinutes > 0) return '${diff.inMinutes} minute pehle';
       return 'abhi abhi';
     } else {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} years ago';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} months ago';
-      if (diff.inDays > 0) return '$diff days ago';
+      if (diff.inDays > 0) return '${diff.inDays} days ago';
       if (diff.inHours > 0) return '${diff.inHours} hours ago';
       if (diff.inMinutes > 0) return '${diff.inMinutes} minutes ago';
       return 'Just now';
@@ -123,7 +117,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   }
 
   String _getFullDateTime(DateTime date) {
-    return '${date.day}/${date.month}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
   }
 
   String _getStatusText(String status) {
@@ -147,7 +141,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
       if (rating <= 3.5) return 'اچھا';
       if (rating <= 4.5) return 'بہت اچھا';
       return 'شاندار';
-    } else if (_selectedLang == 'roman_ur') {
+    } else if (_selectedLang == 'roman') {
       if (rating <= 1.5) return 'Buri';
       if (rating <= 2.5) return 'Theek';
       if (rating <= 3.5) return 'Acha';
@@ -162,90 +156,65 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     }
   }
 
-  // ✅ Check if crop is deleted
   bool _isCropDeleted(int fasalInfoId) {
-    final fasal = _allFasals.firstWhere(
-          (f) => f.id == fasalInfoId,
-      orElse: () => FasalInfoData(
-        id: 0, farmerPhone: '', farmerName: '', cropType: '',
-        acres: 0, readyPercent: 0, location: '',
-        photoPath: null, notes: '', isAvailable: false,
-        isDeleted: true, deletedAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      ),
-    );
-    return fasal.isDeleted;
-  }
-
-  // ✅ Get crop name with delete handling
-  String _getCropName(int fasalInfoId) {
-    final fasal = _allFasals.firstWhere(
-          (f) => f.id == fasalInfoId,
-      orElse: () => FasalInfoData(
-        id: 0, farmerPhone: '', farmerName: '', cropType: _t('Deleted Crop', 'حذف شدہ فصل', 'Deleted Fasal'),
-        acres: 0, readyPercent: 0, location: '', photoPath: null, notes: '',
-        isAvailable: false, isDeleted: true, deletedAt: DateTime.now(),
-        updatedAt: DateTime.now(),
-      ),
-    );
-    if (fasal.isDeleted) {
-      return _t('Deleted Crop', 'حذف شدہ فصل', 'Deleted Fasal');
+    try {
+      final fasal = _allFasals.firstWhere((f) => f.id == fasalInfoId);
+      return fasal.isDeleted;
+    } catch (e) {
+      return true;
     }
-    return fasal.cropType;
   }
 
-  // ✅ Get farmer name
+  String _getCropDisplayText(int fasalInfoId) {
+    try {
+      final fasal = _allFasals.firstWhere((f) => f.id == fasalInfoId);
+      if (fasal.isDeleted) {
+        return _t('Deleted', 'حذف شدہ', 'Deleted');
+      }
+      String cropName = fasal.cropType;
+      if (_selectedLang == 'ur') {
+        switch (cropName) {
+          case 'Wheat': return 'گندم';
+          case 'Rice': return 'چاول';
+          case 'Cotton': return 'کپاس';
+          case 'Sugarcane': return 'گنا';
+          case 'Corn': return 'مکئی';
+          case 'Sunflower': return 'سورج مکھی';
+          default: return cropName;
+        }
+      } else if (_selectedLang == 'roman') {
+        switch (cropName) {
+          case 'Wheat': return 'Gandum';
+          case 'Rice': return 'Chawal';
+          case 'Cotton': return 'Kapas';
+          case 'Sugarcane': return 'Ganna';
+          case 'Corn': return 'Makai';
+          case 'Sunflower': return 'Suraj Mukhi';
+          default: return cropName;
+        }
+      }
+      return cropName;
+    } catch (e) {
+      return _t('Deleted', 'حذف شدہ', 'Deleted');
+    }
+  }
+
   String _getFarmerName(int fasalInfoId) {
-    final fasal = _allFasals.firstWhere(
-          (f) => f.id == fasalInfoId,
-      orElse: () => FasalInfoData(
-        id: 0, farmerPhone: '', farmerName: _t('Unknown', 'نامعلوم', 'Unknown'),
-        cropType: '', acres: 0, readyPercent: 0, location: '',
-        photoPath: null, notes: '', isAvailable: false,
-        isDeleted: false, deletedAt: null,
-        updatedAt: DateTime.now(),
-      ),
-    );
-    return fasal.farmerName;
+    try {
+      final fasal = _allFasals.firstWhere((f) => f.id == fasalInfoId);
+      return fasal.farmerName;
+    } catch (e) {
+      return _t('Unknown', 'نامعلوم', 'Unknown');
+    }
   }
 
   String _parsePriceFromNotes(String notes) {
-    final regex = RegExp(r'Price: PKR (\d+)');
+    final regex = RegExp(r'Price: Rs (\d+)');
     final match = regex.firstMatch(notes);
     if (match != null) return match.group(1)!;
     return '0';
   }
 
-  // ✅ Get display crop with delete handling
-  String _getDisplayCrop(String englishCrop, {bool isDeleted = false}) {
-    if (isDeleted) {
-      return _t('Deleted Crop', 'حذف شدہ فصل', 'Deleted Fasal');
-    }
-    if (_selectedLang == 'ur') {
-      switch(englishCrop) {
-        case 'Wheat': return 'گندم';
-        case 'Rice': return 'چاول';
-        case 'Cotton': return 'کپاس';
-        case 'Sugarcane': return 'گنا';
-        case 'Corn': return 'مکئی';
-        case 'Sunflower': return 'سورج مکھی';
-        default: return englishCrop;
-      }
-    } else if (_selectedLang == 'roman_ur') {
-      switch(englishCrop) {
-        case 'Wheat': return 'Gandum';
-        case 'Rice': return 'Chawal';
-        case 'Cotton': return 'Kapas';
-        case 'Sugarcane': return 'Ganna';
-        case 'Corn': return 'Makai';
-        case 'Sunflower': return 'Suraj Mukhi';
-        default: return englishCrop;
-      }
-    }
-    return englishCrop;
-  }
-
-  // Get operator's own review for farmer
   Review? _getOperatorReviewForFarmer(String farmerPhone) {
     try {
       return _allReviews.firstWhere(
@@ -256,12 +225,10 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     }
   }
 
-  // Get all reviews about farmer
   List<Review> _getAllReviewsAboutFarmer(String farmerPhone) {
     return _allReviews.where((r) => r.toPhone == farmerPhone).toList();
   }
 
-  // Get operator's own reviews (jo farmers ne operator ko diye)
   List<Review> _getMyReviews() {
     return _allReviews.where((r) => r.toPhone == _operatorPhone).toList();
   }
@@ -273,48 +240,14 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   }
 
   String _getFarmerNameByPhone(String phone) {
-    final fasal = _allFasals.firstWhere(
-          (f) => f.farmerPhone == phone,
-      orElse: () => FasalInfoData(
-        id: 0, farmerPhone: '', farmerName: _t('Unknown', 'نامعلوم', 'Unknown'),
-        cropType: '', acres: 0, readyPercent: 0, location: '',
-        photoPath: null, notes: '', isAvailable: false,
-        isDeleted: false, deletedAt: null,
-        updatedAt: DateTime.now(),
-      ),
-    );
-    return fasal.farmerName;
-  }
-
-  // ✅ Get crop name for review with delete handling
-  String _getCropNameForReview(String farmerPhone, String operatorPhone) {
-    final deal = _allDeals.firstWhere(
-          (d) => d.farmerPhone == farmerPhone && d.operatorPhone == operatorPhone,
-      orElse: () => Deal(
-        id: 0, operatorPhone: '', farmerPhone: '', fasalInfoId: 0,
-        status: '', notes: '', createdAt: DateTime.now(),
-      ),
-    );
-    if (deal.id != 0) {
-      final fasal = _allFasals.firstWhere(
-            (f) => f.id == deal.fasalInfoId,
-        orElse: () => FasalInfoData(
-          id: 0, farmerPhone: '', farmerName: '', cropType: _t('Deleted Crop', 'حذف شدہ فصل', 'Deleted Fasal'),
-          acres: 0, readyPercent: 0, location: '',
-          photoPath: null, notes: '', isAvailable: false,
-          isDeleted: true, deletedAt: DateTime.now(),
-          updatedAt: DateTime.now(),
-        ),
-      );
-      if (fasal.isDeleted) {
-        return _t('Deleted Crop', 'حذف شدہ فصل', 'Deleted Fasal');
-      }
-      return _getDisplayCrop(fasal.cropType);
+    try {
+      final fasal = _allFasals.firstWhere((f) => f.farmerPhone == phone);
+      return fasal.farmerName;
+    } catch (e) {
+      return _t('Unknown', 'نامعلوم', 'Unknown');
     }
-    return _t('General', 'عام', 'General');
   }
 
-  // ✅ Show My Reviews modal
   void _showMyReviews() {
     final myReviews = _getMyReviews();
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -329,7 +262,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
         minChildSize: 0.5,
         maxChildSize: 0.95,
         builder: (_, sc) => Directionality(
-          textDirection: TextDirection.ltr,
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
           child: Container(
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
@@ -341,12 +274,11 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                     decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(3))),
                 const SizedBox(height: 20),
                 Text(_t('My Reviews from Farmers', 'کسانوں کے دیے ہوئے میرے جائزے', 'Kisano ke diye hue mere reviews'),
-                    textDirection: TextDirection.ltr,
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,
                         color: isDark ? Colors.white : Colors.black,
                         fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
                 const SizedBox(height: 8),
-                Text('+92 $_operatorPhone', textDirection: TextDirection.ltr,
+                Text('+92 $_operatorPhone',
                     style: TextStyle(fontSize: 14, color: Colors.grey[500])),
                 if (avgRating > 0)
                   Padding(padding: const EdgeInsets.symmetric(vertical: 8),
@@ -355,7 +287,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                       if (avgRating % 1 > 0) const Icon(Icons.star_half, size: 18, color: Color(0xFFF9A825)),
                       const SizedBox(width: 10),
                       Text('${avgRating.toStringAsFixed(1)} (${myReviews.length})',
-                          textDirection: TextDirection.ltr,
                           style: TextStyle(fontSize: 13, color: Colors.grey[600])),
                     ]),
                   ),
@@ -365,21 +296,19 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                   Icon(Icons.star_outline, size: 60, color: Colors.grey[400]),
                   const SizedBox(height: 16),
                   Text(_t('No reviews yet', 'ابھی کوئی جائزہ نہیں', 'Abhi koi review nahi'),
-                      textDirection: TextDirection.ltr,
                       style: TextStyle(fontSize: 16, color: Colors.grey[500])),
                 ]))
                     : ListView.builder(controller: sc, padding: const EdgeInsets.all(16), itemCount: myReviews.length,
                     itemBuilder: (context, index) {
                       final rev = myReviews[index];
                       final farmerName = _getFarmerNameByPhone(rev.fromPhone);
-                      final cropName = _getCropNameForReview(rev.fromPhone, _operatorPhone);
                       return Container(
                         margin: const EdgeInsets.only(bottom: 14),
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
+                          border: Border.all(color: Colors.grey.withAlpha(25)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,7 +316,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                             Row(
                               children: [
                                 Container(width: 48, height: 48,
-                                    decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.12), shape: BoxShape.circle),
+                                    decoration: BoxDecoration(color: Colors.green.withAlpha(30), shape: BoxShape.circle),
                                     child: Icon(Icons.person_rounded, size: 24, color: Colors.green[700])),
                                 const SizedBox(width: 12),
                                 Expanded(
@@ -395,11 +324,10 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(farmerName,
-                                          textDirection: TextDirection.ltr,
                                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16,
                                               color: isDark ? Colors.white : Colors.black,
                                               fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
-                                      Text('+92 ${rev.fromPhone}', textDirection: TextDirection.ltr,
+                                      Text('+92 ${rev.fromPhone}',
                                           style: TextStyle(fontSize: 12, color: Colors.grey[500])),
                                     ],
                                   ),
@@ -408,23 +336,10 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(_getFullDateTime(rev.createdAt),
-                                        textDirection: TextDirection.ltr,
                                         style: TextStyle(fontSize: 10, color: Colors.grey[500])),
                                   ],
                                 ),
                               ],
-                            ),
-                            const SizedBox(height: 10),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(16)),
-                              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                                Icon(Icons.grass_rounded, size: 14, color: Colors.green[600]),
-                                const SizedBox(width: 6),
-                                Text(cropName,
-                                    textDirection: TextDirection.ltr,
-                                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.green[700])),
-                              ]),
                             ),
                             const SizedBox(height: 10),
                             Row(
@@ -434,9 +349,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                 const SizedBox(width: 10),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(color: Color(0xFFF9A825).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+                                  decoration: BoxDecoration(color: Color(0xFFF9A825).withAlpha(25), borderRadius: BorderRadius.circular(20)),
                                   child: Text(_getRatingText(rev.rating),
-                                      textDirection: TextDirection.ltr,
                                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825))),
                                 ),
                               ],
@@ -452,7 +366,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(rev.comment,
-                                          textDirection: TextDirection.ltr,
                                           style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic,
                                               color: isDark ? Colors.grey[300] : Colors.grey[700],
                                               fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
@@ -475,7 +388,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     );
   }
 
-  // Delete operator's own review
   Future<void> _deleteReview(Review review) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -610,7 +522,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
         minChildSize: 0.5,
         maxChildSize: 0.95,
         builder: (_, sc) => Directionality(
-          textDirection: TextDirection.ltr,
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
           child: Container(
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
@@ -622,12 +534,11 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                     decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(3))),
                 const SizedBox(height: 20),
                 Text(_t('Farmer Reviews', 'کسان کے جائزے', 'Kisan Ke Reviews'),
-                    textDirection: TextDirection.ltr,
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,
                         color: isDark ? Colors.white : Colors.black,
                         fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
                 const SizedBox(height: 8),
-                Text(farmerName, textDirection: TextDirection.ltr,
+                Text(farmerName,
                     style: TextStyle(fontSize: 14, color: Colors.grey[500])),
                 if (avgRating > 0)
                   Padding(padding: const EdgeInsets.symmetric(vertical: 8),
@@ -636,7 +547,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                       if (avgRating % 1 > 0) const Icon(Icons.star_half, size: 18, color: Color(0xFFF9A825)),
                       const SizedBox(width: 10),
                       Text('${avgRating.toStringAsFixed(1)} (${allReviews.length})',
-                          textDirection: TextDirection.ltr,
                           style: TextStyle(fontSize: 13, color: Colors.grey[600])),
                     ]),
                   ),
@@ -646,7 +556,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                   Icon(Icons.star_outline, size: 60, color: Colors.grey[400]),
                   const SizedBox(height: 16),
                   Text(_t('No reviews yet', 'ابھی کوئی جائزہ نہیں', 'Abhi koi review nahi'),
-                      textDirection: TextDirection.ltr,
                       style: TextStyle(fontSize: 16, color: Colors.grey[500])),
                 ]))
                     : ListView.builder(controller: sc, padding: const EdgeInsets.all(16), itemCount: allReviews.length,
@@ -658,7 +567,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                         decoration: BoxDecoration(
                           color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
                           borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
+                          border: Border.all(color: Colors.grey.withAlpha(25)),
                         ),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -667,7 +576,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                               children: [
                                 Container(width: 48, height: 48,
                                   decoration: BoxDecoration(
-                                    color: rev.fromRole == 'farmer' ? Colors.green.withValues(alpha: 0.12) : Colors.orange.withValues(alpha: 0.12),
+                                    color: rev.fromRole == 'farmer' ? Colors.green.withAlpha(30) : Colors.orange.withAlpha(30),
                                     shape: BoxShape.circle,
                                   ),
                                   child: Icon(
@@ -683,12 +592,10 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                     children: [
                                       Text(
                                           rev.fromRole == 'farmer' ? _t('Farmer', 'کسان', 'Kisan') : _t('Operator', 'آپریٹر', 'Operator'),
-                                          textDirection: TextDirection.ltr,
                                           style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16,
                                               color: isDark ? Colors.white : Colors.black,
                                               fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
                                       Text('+92 ${rev.fromPhone}',
-                                          textDirection: TextDirection.ltr,
                                           style: TextStyle(fontSize: 12, color: Colors.grey[500])),
                                     ],
                                   ),
@@ -697,7 +604,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(_getFullDateTime(rev.createdAt),
-                                        textDirection: TextDirection.ltr,
                                         style: TextStyle(fontSize: 10, color: Colors.grey[500])),
                                   ],
                                 ),
@@ -711,9 +617,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                 const SizedBox(width: 10),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(color: Color(0xFFF9A825).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+                                  decoration: BoxDecoration(color: Color(0xFFF9A825).withAlpha(25), borderRadius: BorderRadius.circular(20)),
                                   child: Text(_getRatingText(rev.rating),
-                                      textDirection: TextDirection.ltr,
                                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825))),
                                 ),
                               ],
@@ -729,7 +634,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: Text(rev.comment,
-                                          textDirection: TextDirection.ltr,
                                           style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic,
                                               color: isDark ? Colors.grey[300] : Colors.grey[700],
                                               fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
@@ -774,15 +678,14 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
         builder: (context, setS) {
           String ratingText = _getRatingText(rating);
           return Directionality(
-            textDirection: TextDirection.ltr,
+            textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
             child: AlertDialog(
               backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
               titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               contentPadding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
               title: Text(
                 isEditing ? _t('Edit Review', 'جائزہ ترمیم کریں', 'Review Tarmeem Karein') : _t('Give Review', 'جائزہ دیں', 'Review Dein'),
-                textDirection: TextDirection.ltr,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold,
                     color: isDark ? Colors.white : Colors.black,
@@ -794,22 +697,22 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                   children: [
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(16)),
+                      decoration: BoxDecoration(color: Colors.green.withAlpha(25), borderRadius: BorderRadius.circular(16)),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.grass_rounded, size: 14, color: Colors.green[600]),
                           const SizedBox(width: 6),
-                          Text(cropName, textDirection: TextDirection.ltr,
+                          Text(cropName,
                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.green[700])),
                         ],
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text('$farmerName', textDirection: TextDirection.ltr,
+                    Text(farmerName,
                         style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
                     const SizedBox(height: 16),
-                    Text(_t('Rating', 'ریٹنگ', 'Rating'), textDirection: TextDirection.ltr,
+                    Text(_t('Rating', 'ریٹنگ', 'Rating'),
                         style: const TextStyle(fontSize: 13)),
                     const SizedBox(height: 6),
                     Wrap(
@@ -824,8 +727,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.amber.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
-                      child: Text(ratingText, textDirection: TextDirection.ltr,
+                      decoration: BoxDecoration(color: Colors.amber.withAlpha(25), borderRadius: BorderRadius.circular(20)),
+                      child: Text(ratingText,
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.amber[800])),
                     ),
                     const SizedBox(height: 16),
@@ -833,10 +736,9 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                       controller: TextEditingController(text: comment),
                       onChanged: (value) => comment = value,
                       maxLines: 2,
-                      textDirection: TextDirection.ltr,
+                      textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                       decoration: InputDecoration(
                         hintText: _t('Write your review...', 'اپنا جائزہ لکھیں...', 'Apna review likhein...'),
-                        hintTextDirection: TextDirection.ltr,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         filled: true,
@@ -850,7 +752,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                         Expanded(
                           child: TextButton(
                             onPressed: () => Navigator.pop(context),
-                            child: Text(_t('Cancel', 'منسوخ', 'Cancel'), textDirection: TextDirection.ltr),
+                            child: Text(_t('Cancel', 'منسوخ', 'Cancel')),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -884,8 +786,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                   SnackBar(
                                     content: Text(isEditing
                                         ? _t('Review updated!', 'جائزہ اپ ڈیٹ!', 'Review updated!')
-                                        : _t('Review submitted!', 'جائزہ جمع!', 'Review submitted!'),
-                                        textDirection: TextDirection.ltr),
+                                        : _t('Review submitted!', 'جائزہ جمع!', 'Review submitted!')),
                                     backgroundColor: isEditing ? Colors.blue : Colors.green,
                                     duration: const Duration(seconds: 2),
                                   ),
@@ -898,8 +799,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                               padding: const EdgeInsets.symmetric(vertical: 10),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                             ),
-                            child: Text(isEditing ? _t('Update', 'اپڈیٹ', 'Update') : _t('Submit', 'جمع', 'Submit'),
-                                textDirection: TextDirection.ltr),
+                            child: Text(isEditing ? _t('Update', 'اپڈیٹ', 'Update') : _t('Submit', 'جمع', 'Submit')),
                           ),
                         ),
                       ],
@@ -916,7 +816,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
 
   @override
   void dispose() {
-    _fabController.dispose();
     _undoTimer?.cancel();
     super.dispose();
   }
@@ -924,104 +823,111 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).colorScheme.primary;
+    final primary = const Color(0xFF2E7D32);
     final filteredDeals = _filteredDeals;
     final myReviewsCount = _getMyReviews().length;
 
     return Directionality(
-      textDirection: TextDirection.ltr,
+      textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(_t('My Deals', 'میرے سودے', 'Mere Saude'),
-              style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
-          centerTitle: true,
-          actions: [
-            GestureDetector(
-              onTap: _showMyReviews,
-              child: Container(
-                margin: const EdgeInsets.only(right: 16),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Colors.green.shade500, Colors.green.shade700],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.green.withValues(alpha: 0.3),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
+        backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
+        body: RefreshIndicator(
+          onRefresh: _loadData,
+          color: primary,
+          child: Column(
+            children: [
+              // Top Header with Centered "My Reviews" Button
+              const SizedBox(height: 12),
+
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Center(
+                  child: GestureDetector(
+                    onTap: _showMyReviews,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [primary, primary.withAlpha(204)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        borderRadius: BorderRadius.circular(30),
+                        boxShadow: [
+                          BoxShadow(
+                            color: primary.withAlpha(51),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.star_rate_rounded, size: 18, color: Colors.white),
+                          const SizedBox(width: 8),
+                          Text(
+                            myReviewsCount > 0
+                                ? '${_t('My Reviews', 'میرے جائزے', 'Mere Reviews')} ($myReviewsCount)'
+                                : _t('My Reviews', 'میرے جائزے', 'Mere Reviews'),
+                            style: const TextStyle(
+                              fontSize: 14,
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ],
+                  ),
                 ),
+              ),
+
+              // Tab Bar
+              Container(
+                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: Row(
                   children: [
-                    const Icon(Icons.star_rate_rounded, size: 16, color: Colors.white),
-                    const SizedBox(width: 6),
-                    Text(
-                      myReviewsCount > 0
-                          ? '${_t('My Reviews', 'میرے جائزے', 'Mere Reviews')} ($myReviewsCount)'
-                          : _t('My Reviews', 'میرے جائزے', 'Mere Reviews'),
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w600),
-                    ),
+                    _buildTabButton('all', _t('All', 'سب', 'All'), primary, isDark),
+                    const SizedBox(width: 8),
+                    _buildTabButton('pending', _t('Pending', 'زیر التواء', 'Pending'), primary, isDark),
+                    const SizedBox(width: 8),
+                    _buildTabButton('accepted', _t('Accepted', 'منظور', 'Accepted'), primary, isDark),
+                    const SizedBox(width: 8),
+                    _buildTabButton('cancelled', _t('Cancelled', 'منسوخ', 'Cancelled'), primary, isDark),
+                    const SizedBox(width: 8),
+                    _buildTabButton('rejected', _t('Rejected', 'مسترد', 'Rejected'), primary, isDark),
                   ],
                 ),
               ),
-            ),
-          ],
-        ),
-        body: _operatorPhone.isEmpty || _isLoading
-            ? Center(child: CircularProgressIndicator(color: primary))
-            : Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  _buildTabButton('all', _t('All', 'سب', 'All'), primary, isDark),
-                  const SizedBox(width: 8),
-                  _buildTabButton('pending', _t('Pending', 'زیر التواء', 'Pending'), primary, isDark),
-                  const SizedBox(width: 8),
-                  _buildTabButton('accepted', _t('Accepted', 'منظور', 'Accepted'), primary, isDark),
-                  const SizedBox(width: 8),
-                  _buildTabButton('cancelled', _t('Cancelled', 'منسوخ', 'Cancelled'), primary, isDark),
-                  const SizedBox(width: 8),
-                  _buildTabButton('rejected', _t('Rejected', 'مسترد', 'Rejected'), primary, isDark),
-                ],
-              ),
-            ),
-            Expanded(
-              child: filteredDeals.isEmpty
-                  ? Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.handshake_outlined, size: 70, color: Colors.grey.withValues(alpha: 0.4)),
-                    const SizedBox(height: 16),
-                    Text(_t('No deals found', 'کوئی سودا نہیں', 'Koi sauda nahi'),
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(fontSize: 15, color: Colors.grey[500])),
-                    const SizedBox(height: 8),
-                    Text(_t('Send deals from Fasal Map screen', 'فصل نقشے سے سودے بھیجیں', 'Fasal map se sauday bhejein'),
-                        textDirection: TextDirection.ltr,
-                        style: TextStyle(fontSize: 12, color: Colors.grey[400])),
-                  ],
-                ),
-              )
-                  : RefreshIndicator(
-                onRefresh: _loadData,
-                child: ListView.builder(
+              // Deals List
+              Expanded(
+                child: _operatorPhone.isEmpty || _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : filteredDeals.isEmpty
+                    ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.handshake_outlined, size: 80, color: Colors.grey.withAlpha(100)),
+                      const SizedBox(height: 16),
+                      Text(_t('No deals found', 'کوئی سودا نہیں', 'Koi sauda nahi'),
+                          style: TextStyle(fontSize: 16, color: Colors.grey[500])),
+                      const SizedBox(height: 8),
+                      Text(_t('Send deals from Fasal Map screen', 'فصل نقشے سے سودے بھیجیں', 'Fasal map se sauday bhejein'),
+                          style: TextStyle(fontSize: 12, color: Colors.grey[400])),
+                    ],
+                  ),
+                )
+                    : ListView.builder(
                   padding: const EdgeInsets.all(12),
                   itemCount: filteredDeals.length,
                   itemBuilder: (context, index) {
                     final deal = filteredDeals[index];
                     final price = _parsePriceFromNotes(deal.notes);
-                    final cropName = _getCropName(deal.fasalInfoId);
-                    final isCropDeleted = _isCropDeleted(deal.fasalInfoId);
-                    final displayCrop = _getDisplayCrop(cropName, isDeleted: isCropDeleted);
+                    final cropDisplay = _getCropDisplayText(deal.fasalInfoId);
+                    final isDeleted = cropDisplay == _t('Deleted', 'حذف شدہ', 'Deleted');
                     final farmerName = _getFarmerName(deal.fasalInfoId);
                     final operatorReview = _getOperatorReviewForFarmer(deal.farmerPhone);
                     final allReviewsAboutFarmer = _getAllReviewsAboutFarmer(deal.farmerPhone);
@@ -1031,251 +937,268 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                     final statusText = _getStatusText(deal.status);
                     final statusColor = _getStatusColor(deal.status);
 
-                    return Dismissible(
-                      key: Key(deal.id.toString()),
-                      direction: DismissDirection.endToStart,
-                      background: Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(18)),
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(right: 20),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.delete_rounded, color: Colors.white, size: 24),
-                            const SizedBox(height: 4),
-                            Text(_t('Delete', 'حذف', 'Delete'),
-                                textDirection: TextDirection.ltr,
-                                style: const TextStyle(color: Colors.white, fontSize: 11)),
-                          ],
+                    return TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: Duration(milliseconds: 300 + (index * 80)),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, child) => Opacity(
+                        opacity: value.clamp(0.0, 1.0),
+                        child: Transform.translate(
+                          offset: Offset(0, 20 * (1 - value.clamp(0.0, 1.0))),
+                          child: child,
                         ),
                       ),
-                      confirmDismiss: (_) async { _deleteDeal(deal); return false; },
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8, offset: const Offset(0, 3))],
-                          border: Border.all(color: statusColor.withValues(alpha: 0.25), width: 1.5),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
+                      child: Dismissible(
+                        key: Key(deal.id.toString()),
+                        direction: DismissDirection.endToStart,
+                        background: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(20)),
+                          alignment: Alignment.centerRight,
+                          padding: const EdgeInsets.only(right: 20),
                           child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              // Header Row
-                              Row(
-                                children: [
-                                  Container(
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                                    child: Icon(
-                                        deal.status == 'accepted' ? Icons.check_circle_rounded
-                                            : deal.status == 'cancelled' ? Icons.cancel_rounded
-                                            : deal.status == 'rejected' ? Icons.cancel_rounded : Icons.pending_rounded,
-                                        color: statusColor, size: 22),
-                                  ),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          displayCrop,
-                                          textDirection: TextDirection.ltr,
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.bold,
-                                            fontSize: 15,
-                                            color: isCropDeleted ? Colors.red.shade400 : (isDark ? Colors.white : Colors.black),
-                                          ),
-                                        ),
-                                        Text('$farmerName', textDirection: TextDirection.ltr,
-                                            style: TextStyle(fontSize: 11, color: Colors.grey[500])),
-                                        if (totalReviews > 0)
-                                          Row(
-                                            children: [
-                                              ...List.generate(avgRating.floor(), (i) => const Icon(Icons.star, size: 10, color: Color(0xFFF9A825))),
-                                              if (avgRating % 1 > 0) const Icon(Icons.star_half, size: 10, color: Color(0xFFF9A825)),
-                                              const SizedBox(width: 4),
-                                              Text('($totalReviews)', textDirection: TextDirection.ltr,
-                                                  style: TextStyle(fontSize: 9, color: Colors.grey[500])),
-                                            ],
-                                          ),
-                                      ],
-                                    ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(color: statusColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                                    child: Text(
-                                      statusText,
-                                      textDirection: TextDirection.ltr,
-                                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor),
-                                    ),
-                                  ),
-                                ],
+                              const Icon(Icons.delete_rounded, color: Colors.white, size: 28),
+                              const SizedBox(height: 4),
+                              Text(_t('Delete', 'حذف', 'Delete'),
+                                  style: const TextStyle(color: Colors.white, fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                        confirmDismiss: (_) async { _deleteDeal(deal); return false; },
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(15),
+                                blurRadius: 8,
+                                offset: const Offset(0, 3),
                               ),
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6)),
-                                child: Text('PKR $price', textDirection: TextDirection.ltr,
-                                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
-                              ),
-                              const SizedBox(height: 8),
-                              Row(
-                                children: [
-                                  Icon(Icons.access_time_rounded, size: 10, color: Colors.grey[500]),
-                                  const SizedBox(width: 4),
-                                  Text(_getFullDateTime(deal.createdAt), textDirection: TextDirection.ltr,
-                                      style: TextStyle(fontSize: 9, color: Colors.grey[500])),
-                                ],
-                              ),
-                              if (deal.status == 'accepted') ...[
-                                const SizedBox(height: 12),
+                            ],
+                            border: Border.all(color: statusColor.withAlpha(64), width: 1.5),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Row(
                                   children: [
+                                    Container(
+                                      padding: const EdgeInsets.all(8),
+                                      decoration: BoxDecoration(color: statusColor.withAlpha(25), borderRadius: BorderRadius.circular(12)),
+                                      child: Icon(
+                                          deal.status == 'accepted' ? Icons.check_circle_rounded
+                                              : deal.status == 'cancelled' ? Icons.cancel_rounded
+                                              : deal.status == 'rejected' ? Icons.cancel_rounded : Icons.pending_rounded,
+                                          color: statusColor, size: 22),
+                                    ),
+                                    const SizedBox(width: 10),
                                     Expanded(
-                                      child: OutlinedButton(
-                                        onPressed: () => _viewAllReviewsAboutFarmer(farmerName, deal.farmerPhone, allReviewsAboutFarmer),
-                                        style: OutlinedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(vertical: 8),
-                                          side: BorderSide(color: Colors.blue[400]!),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            Icon(Icons.list_alt_rounded, size: 14, color: Colors.blue[400]),
-                                            const SizedBox(width: 4),
-                                            Text(totalReviews > 0 ? '${_t('Reviews', 'جائزے', 'Reviews')} ($totalReviews)' : _t('Reviews', 'جائزے', 'Reviews'),
-                                                textDirection: TextDirection.ltr,
-                                                style: TextStyle(fontSize: 11, color: Colors.blue[400])),
-                                          ],
-                                        ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            cropDisplay,
+                                            style: TextStyle(
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 15,
+                                              color: isDeleted ? Colors.red : (isDark ? Colors.white : Colors.black),
+                                            ),
+                                          ),
+                                          Text(farmerName,
+                                              style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+                                          if (totalReviews > 0)
+                                            Row(
+                                              children: [
+                                                ...List.generate(avgRating.floor(), (i) => const Icon(Icons.star, size: 10, color: Color(0xFFF9A825))),
+                                                if (avgRating % 1 > 0) const Icon(Icons.star_half, size: 10, color: Color(0xFFF9A825)),
+                                                const SizedBox(width: 4),
+                                                Text('($totalReviews)',
+                                                    style: TextStyle(fontSize: 9, color: Colors.grey[500])),
+                                              ],
+                                            ),
+                                        ],
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: hasOperatorReviewed
-                                          ? OutlinedButton(
-                                        onPressed: () => _showGiveReviewDialog(deal, farmerName, displayCrop),
-                                        style: OutlinedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(vertical: 8),
-                                          side: BorderSide(color: Colors.amber[700]!),
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            Icon(Icons.edit_rounded, size: 14, color: Colors.amber[700]),
-                                            const SizedBox(width: 4),
-                                            Text(_t('Edit', 'ترمیم', 'Edit'),
-                                                textDirection: TextDirection.ltr,
-                                                style: TextStyle(fontSize: 11, color: Colors.amber[700])),
-                                          ],
-                                        ),
-                                      )
-                                          : ElevatedButton(
-                                        onPressed: () => _showGiveReviewDialog(deal, farmerName, displayCrop),
-                                        style: ElevatedButton.styleFrom(
-                                          padding: const EdgeInsets.symmetric(vertical: 8),
-                                          backgroundColor: Colors.amber,
-                                          foregroundColor: Colors.white,
-                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                                        ),
-                                        child: Row(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            const Icon(Icons.star_rate_rounded, size: 14),
-                                            const SizedBox(width: 4),
-                                            Text(_t('Give', 'دیں', 'Dein'),
-                                                textDirection: TextDirection.ltr,
-                                                style: TextStyle(fontSize: 11)),
-                                          ],
-                                        ),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      decoration: BoxDecoration(color: statusColor.withAlpha(25), borderRadius: BorderRadius.circular(10)),
+                                      child: Text(
+                                        statusText,
+                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: statusColor),
                                       ),
                                     ),
                                   ],
                                 ),
-                                if (hasOperatorReviewed && operatorReview != null && operatorReview.comment.isNotEmpty) ...[
-                                  const SizedBox(height: 8),
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                  decoration: BoxDecoration(color: Colors.green.withAlpha(25), borderRadius: BorderRadius.circular(6)),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Text('Rs ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
+                                      Text(price,
+                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Icon(Icons.access_time_rounded, size: 10, color: Colors.grey[500]),
+                                    const SizedBox(width: 4),
+                                    Text(_getFullDateTime(deal.createdAt),
+                                        style: TextStyle(fontSize: 9, color: Colors.grey[500])),
+                                  ],
+                                ),
+                                if (deal.status == 'accepted' && !isDeleted) ...[
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: () => _viewAllReviewsAboutFarmer(farmerName, deal.farmerPhone, allReviewsAboutFarmer),
+                                          style: OutlinedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(vertical: 8),
+                                            side: BorderSide(color: Colors.blue[400]!),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(Icons.list_alt_rounded, size: 14, color: Colors.blue[400]),
+                                              const SizedBox(width: 4),
+                                              Text(totalReviews > 0 ? '${_t('Reviews', 'جائزے', 'Reviews')} ($totalReviews)' : _t('Reviews', 'جائزے', 'Reviews'),
+                                                  style: TextStyle(fontSize: 11, color: Colors.blue[400])),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: hasOperatorReviewed
+                                            ? OutlinedButton(
+                                          onPressed: () => _showGiveReviewDialog(deal, farmerName, cropDisplay),
+                                          style: OutlinedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(vertical: 8),
+                                            side: BorderSide(color: Colors.amber[700]!),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(Icons.edit_rounded, size: 14, color: Colors.amber[700]),
+                                              const SizedBox(width: 4),
+                                              Text(_t('Edit', 'ترمیم', 'Edit'),
+                                                  style: TextStyle(fontSize: 11, color: Colors.amber[700])),
+                                            ],
+                                          ),
+                                        )
+                                            : ElevatedButton(
+                                          onPressed: () => _showGiveReviewDialog(deal, farmerName, cropDisplay),
+                                          style: ElevatedButton.styleFrom(
+                                            padding: const EdgeInsets.symmetric(vertical: 8),
+                                            backgroundColor: Colors.amber,
+                                            foregroundColor: Colors.white,
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                          ),
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              const Icon(Icons.star_rate_rounded, size: 14),
+                                              const SizedBox(width: 4),
+                                              Text(_t('Rate', 'دیں', 'Rate'),
+                                                  style: TextStyle(fontSize: 11)),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (hasOperatorReviewed && operatorReview != null && operatorReview.comment.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Container(
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(color: Colors.amber.withAlpha(20), borderRadius: BorderRadius.circular(10)),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(operatorReview.comment,
+                                              style: TextStyle(fontSize: 11, color: Colors.grey[600]),
+                                              maxLines: 2, overflow: TextOverflow.ellipsis),
+                                          const SizedBox(height: 6),
+                                          Row(
+                                            mainAxisAlignment: MainAxisAlignment.end,
+                                            children: [
+                                              Icon(Icons.access_time_rounded, size: 10, color: Colors.grey[500]),
+                                              const SizedBox(width: 4),
+                                              Text(_getFullDateTime(operatorReview.createdAt),
+                                                  style: TextStyle(fontSize: 9, color: Colors.grey[500])),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Align(
+                                        alignment: Alignment.centerRight,
+                                        child: TextButton.icon(
+                                          onPressed: () => _deleteReview(operatorReview),
+                                          icon: Icon(Icons.delete_outline, size: 12, color: Colors.red.shade400),
+                                          label: Text(_t('Delete Review', 'جائزہ حذف کریں', 'Review Hatao'),
+                                              style: TextStyle(fontSize: 10, color: Colors.red.shade400)),
+                                          style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                                if (deal.status == 'cancelled' || isDeleted) ...[
+                                  const SizedBox(height: 10),
                                   Container(
                                     padding: const EdgeInsets.all(10),
-                                    decoration: BoxDecoration(color: Colors.amber.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                    decoration: BoxDecoration(color: Colors.grey.withAlpha(25), borderRadius: BorderRadius.circular(10)),
+                                    child: Row(
                                       children: [
-                                        Text(operatorReview.comment, textDirection: TextDirection.ltr,
-                                            style: TextStyle(fontSize: 11, color: Colors.grey[600]),
-                                            maxLines: 2, overflow: TextOverflow.ellipsis),
-                                        const SizedBox(height: 6),
-                                        Row(
-                                          mainAxisAlignment: MainAxisAlignment.end,
-                                          children: [
-                                            Icon(Icons.access_time_rounded, size: 10, color: Colors.grey[500]),
-                                            const SizedBox(width: 4),
-                                            Text(_getFullDateTime(operatorReview.createdAt), textDirection: TextDirection.ltr,
-                                                style: TextStyle(fontSize: 9, color: Colors.grey[500])),
-                                          ],
+                                        Icon(Icons.info_outline_rounded, size: 14, color: Colors.grey.shade600),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(
+                                            isDeleted ? _t('Crop was deleted by farmer', 'فصل کسان نے حذف کر دی', 'Fasal farmer ne delete kar di')
+                                                : _t('This deal was cancelled', 'یہ سودا منسوخ کر دیا گیا', 'Yeh deal cancel kar di gayi'),
+                                            style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                          ),
                                         ),
                                       ],
                                     ),
                                   ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 6),
-                                    child: Align(
-                                      alignment: Alignment.centerRight,
-                                      child: TextButton.icon(
-                                        onPressed: () => _deleteReview(operatorReview),
-                                        icon: Icon(Icons.delete_outline, size: 12, color: Colors.red.shade400),
-                                        label: Text(_t('Delete Review', 'جائزہ حذف کریں', 'Review Hatao'),
-                                            textDirection: TextDirection.ltr,
-                                            style: TextStyle(fontSize: 10, color: Colors.red.shade400)),
-                                        style: TextButton.styleFrom(padding: EdgeInsets.zero, minimumSize: const Size(0, 0)),
-                                      ),
+                                ],
+                                if (deal.status == 'rejected') ...[
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(color: Colors.red.withAlpha(20), borderRadius: BorderRadius.circular(10)),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.info_outline_rounded, size: 14, color: Colors.red.shade400),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(_t('This deal was rejected', 'یہ سودا مسترد کر دیا گیا تھا', 'Yeh deal reject kar di gayi thi'),
+                                              style: TextStyle(fontSize: 11, color: Colors.red.shade700)),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ],
                               ],
-                              if (deal.status == 'cancelled') ...[
-                                const SizedBox(height: 10),
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.info_outline_rounded, size: 14, color: Colors.grey.shade600),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(_t('This deal was cancelled (crop deleted by farmer)', 'یہ سودا منسوخ کر دیا گیا (فصل کسان نے حذف کر دی)', 'Yeh deal cancel kar di gayi (fasal kisan ne delete kar di)'),
-                                            textDirection: TextDirection.ltr,
-                                            style: TextStyle(fontSize: 11, color: Colors.grey.shade700)),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                              if (deal.status == 'rejected') ...[
-                                const SizedBox(height: 10),
-                                Container(
-                                  padding: const EdgeInsets.all(10),
-                                  decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.info_outline_rounded, size: 14, color: Colors.red.shade400),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: Text(_t('This deal was rejected', 'یہ سودا مسترد کر دیا گیا تھا', 'Yeh deal reject kar di gayi thi'),
-                                            textDirection: TextDirection.ltr,
-                                            style: TextStyle(fontSize: 11, color: Colors.red.shade700)),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ],
+                            ),
                           ),
                         ),
                       ),
@@ -1283,19 +1206,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                   },
                 ),
               ),
-            ),
-          ],
-        ),
-        floatingActionButton: ScaleTransition(
-          scale: _fabAnim,
-          child: FloatingActionButton.extended(
-            onPressed: _loadData,
-            backgroundColor: primary,
-            foregroundColor: Colors.white,
-            icon: const Icon(Icons.refresh_rounded, size: 18),
-            label: Text(_t('Refresh', 'ریفریش', 'Refresh'),
-                textDirection: TextDirection.ltr,
-                style: const TextStyle(fontSize: 12)),
+            ],
           ),
         ),
       ),
@@ -1310,11 +1221,11 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: isSelected ? primary.withValues(alpha: 0.1) : Colors.transparent,
+            color: isSelected ? primary.withAlpha(25) : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: isSelected ? primary : Colors.grey.withValues(alpha: 0.3), width: 1.5),
+            border: Border.all(color: isSelected ? primary : Colors.grey.withAlpha(76), width: 1.5),
           ),
-          child: Text(label, textDirection: TextDirection.ltr, textAlign: TextAlign.center,
+          child: Text(label, textAlign: TextAlign.center,
             style: TextStyle(
               color: isSelected ? primary : Colors.grey[600],
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,

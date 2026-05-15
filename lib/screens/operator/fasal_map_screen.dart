@@ -37,7 +37,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   List<String> get _cropFilters {
     if (_selectedLang == 'ur') {
       return ['سب', 'گندم', 'چاول', 'کپاس', 'گنا', 'مکئی', 'سورج مکھی'];
-    } else if (_selectedLang == 'roman_ur') {
+    } else if (_selectedLang == 'roman') {
       return ['Sab', 'Gandum', 'Chawal', 'Kapas', 'Ganna', 'Makai', 'Suraj Mukhi'];
     }
     return ['All', 'Wheat', 'Rice', 'Cotton', 'Sugarcane', 'Corn', 'Sunflower'];
@@ -64,7 +64,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
         case 'Sunflower': return 'سورج مکھی';
         default: return englishCrop;
       }
-    } else if (_selectedLang == 'roman_ur') {
+    } else if (_selectedLang == 'roman') {
       switch (englishCrop) {
         case 'Wheat': return 'Gandum';
         case 'Rice': return 'Chawal';
@@ -80,16 +80,17 @@ class _FasalMapScreenState extends State<FasalMapScreen>
 
   String _t(String en, String ur, String roman) {
     if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman_ur') return roman;
+    if (_selectedLang == 'roman') return roman;
     return en;
   }
 
   bool get isUrdu => _selectedLang == 'ur';
+  bool get isRoman => _selectedLang == 'roman';
 
   Color _getReadyColor(double percent) {
-    if (percent < 40) return Colors.red;
-    if (percent < 70) return const Color(0xFFF57C00); // Orange
-    return Colors.green;
+    if (percent < 40) return Colors.red.shade600;
+    if (percent < 70) return const Color(0xFFF57C00);
+    return Colors.green.shade700;
   }
 
   String _formatDateTime(DateTime date) {
@@ -102,7 +103,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
       if (diff.inHours > 0) return '${diff.inHours} گھنٹے پہلے';
       if (diff.inMinutes > 0) return '${diff.inMinutes} منٹ پہلے';
       return 'ابھی ابھی';
-    } else if (_selectedLang == 'roman_ur') {
+    } else if (_selectedLang == 'roman') {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} saal pehle';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} mahine pehle';
       if (diff.inDays > 0) return '${diff.inDays} din pehle';
@@ -126,7 +127,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
       if (rating <= 3.5) return 'اچھا';
       if (rating <= 4.5) return 'بہت اچھا';
       return 'شاندار';
-    } else if (_selectedLang == 'roman_ur') {
+    } else if (_selectedLang == 'roman') {
       if (rating <= 1.5) return 'Buri';
       if (rating <= 2.5) return 'Theek';
       if (rating <= 3.5) return 'Acha';
@@ -199,7 +200,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message, textDirection: TextDirection.ltr),
+        content: Text(message, style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
         backgroundColor: color,
         duration: Duration(seconds: duration),
         behavior: SnackBarBehavior.floating,
@@ -208,21 +209,21 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     );
   }
 
-  // ==================== DEAL METHODS (SEND, EDIT, DELETE, UNDO) ====================
+  // ==================== DEAL METHODS ====================
 
   Future<void> _sendDeal(FasalInfoData fasal) async {
     final priceController = TextEditingController();
     final notesController = TextEditingController();
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final greenColor = Colors.green.shade700;
+    final greenColor = const Color(0xFF2E7D32);
 
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => Directionality(
-        textDirection: TextDirection.ltr,
+        textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
         child: AlertDialog(
           backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           titlePadding: const EdgeInsets.all(16),
           title: Row(
             children: [
@@ -241,7 +242,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: greenColor.withValues(alpha: 0.1),
+                    color: greenColor.withAlpha(25),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Column(
@@ -264,28 +265,28 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                 TextField(
                   controller: priceController,
                   keyboardType: TextInputType.number,
-                  textDirection: TextDirection.ltr,
+                  textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                   decoration: InputDecoration(
-                    labelText: _t('Offer Price (PKR)', 'قیمت (روپے)', 'Qeemat (Rupees)'),
+                    labelText: _t('Offer Price (Rs)', 'قیمت (روپے)', 'Qeemat (Rupees)'),
                     hintText: 'e.g. 250000',
-                    prefixText: 'PKR ',
-                    prefixStyle: const TextStyle(fontWeight: FontWeight.bold),
-                    prefixIcon: const Icon(Icons.currency_rupee_rounded, size: 18),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    prefixIcon: isUrdu ? null : const Text('Rs ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    suffixIcon: isUrdu ? const Text('Rs ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)) : null,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: notesController,
                   maxLines: 2,
-                  textDirection: TextDirection.ltr,
+                  textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                   decoration: InputDecoration(
                     labelText: _t('Notes (optional)', 'نوٹس (اختیاری)', 'Notes (optional)'),
                     hintText: _t('e.g., Ready for harvest next week', 'مثلاً اگلے ہفتے کٹائی کے لیے تیار', 'e.g., Harvest ready next week'),
-                    prefixIcon: const Icon(Icons.note_rounded, size: 18),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    prefixIcon: isUrdu ? null : const Icon(Icons.note_rounded, size: 18),
+                    suffixIcon: isUrdu ? const Icon(Icons.note_rounded, size: 18) : null,
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   ),
                 ),
               ],
@@ -307,7 +308,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
               style: ElevatedButton.styleFrom(
                 backgroundColor: greenColor,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               child: Text(_t('Send', 'بھیجیں', 'Bhejein')),
             ),
@@ -324,7 +325,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
           fasalInfoId: Value(fasal.id),
           status: const Value('pending'),
           notes: Value(
-              '💰 Price: PKR ${priceController.text.trim()}\n'
+              '💰 Price: Rs ${priceController.text.trim()}\n'
                   '🌾 Crop: ${_getDisplayCrop(fasal.cropType)}\n'
                   '📏 Acres: ${fasal.acres}\n'
                   '📍 Location: ${fasal.location}\n'
@@ -335,7 +336,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
           ),
         ));
         await _loadData();
-        _showSnackBar(_t('✅ Deal sent!', '✅ سودا بھیج دیا!', '✅ Deal bhej diya!'), Colors.green);
+        _showSnackBar(_t('Deal sent!', 'سودا بھیج دیا!', 'Deal bhej diya!'), Colors.green);
       } catch (e) {
         _showSnackBar(_t('Error sending deal', 'سودا بھیجنے میں خرابی', 'Deal bhejne mein error'), Colors.red);
       }
@@ -343,10 +344,9 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   }
 
   Future<void> _editDeal(Deal deal, FasalInfoData fasal) async {
-    // Parse existing price from notes
     String existingPrice = '';
     String existingNotes = '';
-    final priceMatch = RegExp(r'Price: PKR (\d+)').firstMatch(deal.notes);
+    final priceMatch = RegExp(r'Price: Rs (\d+)').firstMatch(deal.notes);
     if (priceMatch != null) {
       existingPrice = priceMatch.group(1)!;
     }
@@ -358,15 +358,15 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     final priceController = TextEditingController(text: existingPrice);
     final notesController = TextEditingController(text: existingNotes);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final greenColor = Colors.green.shade700;
+    final greenColor = const Color(0xFF2E7D32);
 
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => Directionality(
-        textDirection: TextDirection.ltr,
+        textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
         child: AlertDialog(
           backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           titlePadding: const EdgeInsets.all(16),
           title: Row(
             children: [
@@ -384,23 +384,24 @@ class _FasalMapScreenState extends State<FasalMapScreen>
               TextField(
                 controller: priceController,
                 keyboardType: TextInputType.number,
-                textDirection: TextDirection.ltr,
+                textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                 decoration: InputDecoration(
-                  labelText: _t('Offer Price (PKR)', 'قیمت (روپے)', 'Qeemat (Rupees)'),
-                  prefixText: 'PKR ',
-                  prefixIcon: const Icon(Icons.currency_rupee_rounded, size: 18),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  labelText: _t('Offer Price (Rs)', 'قیمت (روپے)', 'Qeemat (Rupees)'),
+                  prefixIcon: isUrdu ? null : const Text('Rs ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                  suffixIcon: isUrdu ? const Text('Rs ', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)) : null,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
               const SizedBox(height: 12),
               TextField(
                 controller: notesController,
                 maxLines: 2,
-                textDirection: TextDirection.ltr,
+                textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                 decoration: InputDecoration(
                   labelText: _t('Notes (optional)', 'نوٹس (اختیاری)', 'Notes (optional)'),
-                  prefixIcon: const Icon(Icons.note_rounded, size: 18),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  prefixIcon: isUrdu ? null : const Icon(Icons.note_rounded, size: 18),
+                  suffixIcon: isUrdu ? const Icon(Icons.note_rounded, size: 18) : null,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
             ],
@@ -413,9 +414,8 @@ class _FasalMapScreenState extends State<FasalMapScreen>
             ElevatedButton(
               onPressed: () async {
                 if (priceController.text.trim().isNotEmpty) {
-                  // Update deal
                   final updatedNotes = deal.notes
-                      .replaceAll(RegExp(r'💰 Price: PKR \d+'), '💰 Price: PKR ${priceController.text.trim()}')
+                      .replaceAll(RegExp(r'💰 Price: Rs \d+'), '💰 Price: Rs ${priceController.text.trim()}')
                       .replaceAll(RegExp(r'📝 Notes: .*$', multiLine: true), '📝 Notes: ${notesController.text.trim()}');
 
                   await appDatabase.updateDeal(DealsCompanion(
@@ -429,7 +429,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                   ));
                   await _loadData();
                   Navigator.pop(context, true);
-                  _showSnackBar(_t('✅ Deal updated!', '✅ سودا اپڈیٹ!', '✅ Deal update!'), Colors.green);
+                  _showSnackBar(_t('Deal updated!', 'سودا اپڈیٹ!', 'Deal update!'), Colors.green);
                 } else {
                   _showSnackBar(_t('Please enter price', 'قیمت درج کریں', 'Price darj karein'), Colors.red);
                 }
@@ -450,7 +450,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(_t('Delete Deal', 'سودا حذف کریں', 'Deal Hatao')),
         content: Text(_t('Are you sure?', 'کیا آپ یقین رکھتے ہیں؟', 'Kya aap sure hain?')),
         actions: [
@@ -524,7 +524,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
         Icon(icon, size: 14, color: Colors.grey[600]),
         const SizedBox(width: 8),
         SizedBox(
-          width: 60,
+          width: isUrdu ? 70 : 60,
           child: Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[500])),
         ),
         const SizedBox(width: 8),
@@ -565,7 +565,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     final reviews = _getFarmerReviews(farmerPhone);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     double avgRating = _getFarmerAverageRating(farmerPhone);
-    final greenColor = Colors.green.shade700;
+    final greenColor = const Color(0xFF2E7D32);
 
     showModalBottomSheet(
       context: context,
@@ -576,7 +576,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
         minChildSize: 0.5,
         maxChildSize: 0.95,
         builder: (_, sc) => Directionality(
-          textDirection: TextDirection.ltr,
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
           child: Container(
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
@@ -695,7 +695,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                           decoration: BoxDecoration(
                             color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
+                            border: Border.all(color: Colors.grey.withAlpha(25)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -706,7 +706,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                     width: 48,
                                     height: 48,
                                     decoration: BoxDecoration(
-                                      color: greenColor.withValues(alpha: 0.12),
+                                      color: greenColor.withAlpha(30),
                                       shape: BoxShape.circle,
                                     ),
                                     child: const Icon(Icons.agriculture_rounded, size: 24, color: Colors.green),
@@ -752,7 +752,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFF9A825).withValues(alpha: 0.1),
+                                      color: const Color(0xFFF9A825).withAlpha(25),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(
@@ -805,7 +805,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     );
   }
 
-  // ==================== CROP DETAILS (FULL INFO VIEW) ====================
+  // ==================== CROP DETAILS ====================
 
   Future<bool> _checkFileExists(String path) async {
     try {
@@ -856,7 +856,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                 child: Container(
                   padding: const EdgeInsets.all(8),
                   decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.5),
+                    color: Colors.black.withAlpha(128),
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
@@ -871,14 +871,12 @@ class _FasalMapScreenState extends State<FasalMapScreen>
 
   void _showCropDetails(FasalInfoData fasal) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final greenColor = Colors.green.shade700;
+    final greenColor = const Color(0xFF2E7D32);
     final displayCrop = _getDisplayCrop(fasal.cropType);
     final readyColor = _getReadyColor(fasal.readyPercent);
     final farmerReviews = _getFarmerReviews(fasal.farmerPhone);
     final avgRating = _getFarmerAverageRating(fasal.farmerPhone);
     final photoPaths = _getPhotoPaths(fasal);
-
-    // Get deals for this crop
     final cropDeals = _allDeals.where((d) => d.fasalInfoId == fasal.id).toList();
 
     showModalBottomSheet(
@@ -890,7 +888,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
         minChildSize: 0.5,
         maxChildSize: 0.95,
         builder: (_, scrollController) => Directionality(
-          textDirection: TextDirection.ltr,
+          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
           child: Container(
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
@@ -938,7 +936,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                       width: 200,
                                       decoration: BoxDecoration(
                                         borderRadius: BorderRadius.circular(20),
-                                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8)],
+                                        boxShadow: [BoxShadow(color: Colors.black.withAlpha(25), blurRadius: 8)],
                                       ),
                                       child: ClipRRect(
                                         borderRadius: BorderRadius.circular(20),
@@ -957,7 +955,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                   height: 220,
                                   margin: const EdgeInsets.only(right: 12),
                                   decoration: BoxDecoration(
-                                    color: Colors.grey.withValues(alpha: 0.2),
+                                    color: Colors.grey.withAlpha(50),
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Center(
@@ -1025,7 +1023,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                       _buildDetailSection(
                         title: _t('Crop Information', 'فصل کی معلومات', 'Fasal Ki Maloomat'),
                         icon: Icons.grass_rounded,
-                        color: const Color(0xFFF57C00), // Orange color for crop bar
+                        color: const Color(0xFFF57C00),
                         isDark: isDark,
                         children: [
                           _buildDetailRow(Icons.grass_rounded, _t('Crop Type', 'فصل کی قسم', 'Fasal Ki Qisam'), displayCrop, isDark),
@@ -1035,7 +1033,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                           Container(
                             height: 8,
                             decoration: BoxDecoration(
-                              color: Colors.grey.withValues(alpha: 0.2),
+                              color: Colors.grey.withAlpha(50),
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: FractionallySizedBox(
@@ -1128,14 +1126,12 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   }
 
   Widget _buildDealCard(Deal deal, FasalInfoData fasal, bool isDark) {
-    // Parse price from notes
     String price = '';
-    final priceMatch = RegExp(r'Price: PKR (\d+)').firstMatch(deal.notes);
+    final priceMatch = RegExp(r'Price: Rs (\d+)').firstMatch(deal.notes);
     if (priceMatch != null) {
       price = priceMatch.group(1)!;
     }
 
-    // Parse status
     String status = deal.status;
     Color statusColor = Colors.orange;
     if (status == 'accepted') {
@@ -1150,7 +1146,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
+        border: Border.all(color: Colors.grey.withAlpha(50)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1160,10 +1156,9 @@ class _FasalMapScreenState extends State<FasalMapScreen>
             children: [
               Row(
                 children: [
-                  Icon(Icons.currency_rupee_rounded, size: 16, color: Colors.green),
-                  const SizedBox(width: 4),
+                  const Text('Rs ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.green)),
                   Text(
-                    'PKR $price',
+                    price,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.bold,
@@ -1175,7 +1170,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.1),
+                  color: statusColor.withAlpha(25),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
@@ -1244,7 +1239,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
             Container(
               padding: const EdgeInsets.all(8),
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
+                color: color.withAlpha(25),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Icon(icon, color: color, size: 18),
@@ -1275,7 +1270,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
           Container(width: 28, child: Icon(icon, size: 16, color: Colors.grey[500])),
           const SizedBox(width: 10),
           SizedBox(
-            width: 100,
+            width: isUrdu ? 100 : 90,
             child: Text(
               label,
               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.grey[600]),
@@ -1325,316 +1320,326 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final greenColor = Colors.green.shade700;
     final cropFilters = _cropFilters;
+    final primary = const Color(0xFF2E7D32);
 
     return Directionality(
-      textDirection: TextDirection.ltr,
+      textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            _t('Fasal Map', 'فصل کا نقشہ', 'Fasal Ka Naqsha'),
-            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
-          ),
-          centerTitle: true,
-          elevation: 0,
-          backgroundColor: greenColor,
-          foregroundColor: Colors.white,
-          leading: IconButton(
-            icon: const Icon(Icons.home_rounded),
-            onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false),
-            tooltip: _t('Home', 'ہوم', 'Home'),
-          ),
-          bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(50),
-            child: Container(
-              height: 50,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: ListView.builder(
-                scrollDirection: Axis.horizontal,
-                itemCount: cropFilters.length,
-                itemBuilder: (context, index) {
-                  final filter = cropFilters[index];
-                  final isSelected = _selectedCropFilter == filter;
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: FilterChip(
-                      label: Text(filter, style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
-                      selected: isSelected,
-                      onSelected: (selected) {
-                        if (selected) {
-                          setState(() => _selectedCropFilter = filter);
-                          _filterFasals();
-                        }
-                      },
-                      backgroundColor: isDark ? const Color(0xFF2A2A2A) : Colors.grey[100],
-                      selectedColor: greenColor.withValues(alpha: 0.2),
-                      checkmarkColor: greenColor,
-                      labelStyle: TextStyle(color: isSelected ? greenColor : (isDark ? Colors.white70 : Colors.grey[700])),
-                    ),
-                  );
-                },
+        backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
+        body: Column(
+          children: [
+            // Top spacing
+            const SizedBox(height: 8),
+
+            // Crop Filters Bar - No green background, just border
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: SizedBox(
+                height: 42,
+                child: ListView.builder(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: cropFilters.length,
+                  itemBuilder: (context, index) {
+                    final filter = cropFilters[index];
+                    final isSelected = _selectedCropFilter == filter;
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: FilterChip(
+                        label: Text(
+                          filter,
+                          style: TextStyle(
+                            fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                            fontSize: 12,
+                          ),
+                        ),
+                        selected: isSelected,
+                        onSelected: (selected) {
+                          if (selected) {
+                            setState(() => _selectedCropFilter = filter);
+                            _filterFasals();
+                          }
+                        },
+                        backgroundColor: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
+                        selectedColor: primary.withAlpha(25),
+                        checkmarkColor: primary,
+                        labelStyle: TextStyle(
+                          color: isSelected ? primary : (isDark ? Colors.white70 : Colors.grey[700]),
+                        ),
+                        side: BorderSide(
+                          color: isSelected ? primary : (isDark ? Colors.grey.withAlpha(50) : Colors.grey.withAlpha(76)),
+                          width: 1,
+                        ),
+                      ),
+                    );
+                  },
+                ),
               ),
             ),
-          ),
-        ),
-        body: _operatorPhone.isEmpty || _isLoading
-            ? Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(
-                _t('Loading...', 'لوڈ ہو رہا ہے...', 'Loading...'),
-                style: TextStyle(color: Colors.grey[500]),
-              ),
-            ],
-          ),
-        )
-            : _filteredFasals.isEmpty
-            ? Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(Icons.grass_outlined, size: 70, color: Colors.grey.withValues(alpha: 0.4)),
-              const SizedBox(height: 16),
-              Text(
-                _t('No crops available', 'کوئی فصل دستیاب نہیں', 'Koi fasal dastiyab nahi'),
-                style: TextStyle(fontSize: 15, color: Colors.grey[500]),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                _t('Farmers will upload their crops here', 'کسان اپنی فصلیں یہاں اپ لوڈ کریں گے', 'Kisan apni fasalein yahan upload karein ge'),
-                style: TextStyle(fontSize: 12, color: Colors.grey[400]),
-              ),
-            ],
-          ),
-        )
-            : RefreshIndicator(
-          onRefresh: _refreshData,
-          color: greenColor,
-          child: ListView.builder(
-            padding: const EdgeInsets.all(12),
-            itemCount: _filteredFasals.length,
-            itemBuilder: (context, index) {
-              final fasal = _filteredFasals[index];
-              final avgRating = _getFarmerAverageRating(fasal.farmerPhone);
-              final reviewCount = _getFarmerReviews(fasal.farmerPhone).length;
-              final photoPaths = _getPhotoPaths(fasal);
-              final firstPhoto = photoPaths.isNotEmpty ? photoPaths.first : null;
 
-              return TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: 1),
-                duration: Duration(milliseconds: 300 + (index * 80)),
-                curve: Curves.easeOut,
-                builder: (context, value, child) => Opacity(
-                  opacity: value,
-                  child: Transform.translate(
-                    offset: Offset(0, 20 * (1 - value)),
-                    child: child,
-                  ),
-                ),
-                child: GestureDetector(
-                  onTap: () => _showCropDetails(fasal),
-                  child: Container(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.06),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
+            // Content
+            Expanded(
+              child: _operatorPhone.isEmpty || _isLoading
+                  ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 16),
+                    Text(
+                      _t('Loading...', 'لوڈ ہو رہا ہے...', 'Loading...'),
+                      style: TextStyle(color: Colors.grey[500]),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Crop Image
-                        if (firstPhoto != null)
-                          FutureBuilder<bool>(
-                            future: _checkFileExists(firstPhoto),
-                            builder: (context, snapshot) {
-                              if (snapshot.hasData && snapshot.data == true) {
-                                return GestureDetector(
-                                  onTap: () => _showFullScreenImage(firstPhoto),
-                                  child: ClipRRect(
-                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                                    child: Image.file(
-                                      File(firstPhoto),
-                                      height: 160,
-                                      width: double.infinity,
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                );
-                              }
-                              return Container(
-                                height: 140,
-                                color: Colors.grey.withValues(alpha: 0.1),
-                                child: Center(
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Icon(Icons.image_not_supported_rounded, size: 40, color: Colors.grey[400]),
-                                      const SizedBox(height: 8),
-                                      Text(
-                                        _t('No photo', 'کوئی تصویر نہیں', 'Koi photo nahi'),
-                                        style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            },
+                  ],
+                ),
+              )
+                  : _filteredFasals.isEmpty
+                  ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.grass_outlined, size: 80, color: Colors.grey.withAlpha(100)),
+                    const SizedBox(height: 16),
+                    Text(
+                      _t('No crops available', 'کوئی فصل دستیاب نہیں', 'Koi fasal dastiyab nahi'),
+                      style: TextStyle(fontSize: 16, color: Colors.grey[500]),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _t('Farmers will upload their crops here', 'کسان اپنی فصلیں یہاں اپ لوڈ کریں گے', 'Kisan apni fasalein yahan upload karein ge'),
+                      style: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                    ),
+                  ],
+                ),
+              )
+                  : RefreshIndicator(
+                onRefresh: _refreshData,
+                color: primary,
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: _filteredFasals.length,
+                  itemBuilder: (context, index) {
+                    final fasal = _filteredFasals[index];
+                    final avgRating = _getFarmerAverageRating(fasal.farmerPhone);
+                    final reviewCount = _getFarmerReviews(fasal.farmerPhone).length;
+                    final photoPaths = _getPhotoPaths(fasal);
+                    final firstPhoto = photoPaths.isNotEmpty ? photoPaths.first : null;
+
+                    return TweenAnimationBuilder<double>(
+                      tween: Tween(begin: 0, end: 1),
+                      duration: Duration(milliseconds: 300 + (index * 80)),
+                      curve: Curves.easeOutCubic,
+                      builder: (context, value, child) => Opacity(
+                        opacity: value.clamp(0.0, 1.0),
+                        child: Transform.translate(
+                          offset: Offset(0, 20 * (1 - value.clamp(0.0, 1.0))),
+                          child: child,
+                        ),
+                      ),
+                      child: GestureDetector(
+                        onTap: () => _showCropDetails(fasal),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withAlpha(15),
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
-                        Padding(
-                          padding: const EdgeInsets.all(14),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                children: [
-                                  Container(
-                                    width: 50,
-                                    height: 50,
-                                    decoration: BoxDecoration(
-                                      color: const Color(0xFFF57C00).withValues(alpha: 0.1),
-                                      shape: BoxShape.circle,
-                                    ),
-                                    child: Icon(Icons.grass_rounded, color: const Color(0xFFF57C00), size: 28),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          _getDisplayCrop(fasal.cropType),
-                                          style: TextStyle(
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.bold,
-                                            color: isDark ? Colors.white : Colors.black,
-                                            fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                              // Crop Image
+                              if (firstPhoto != null)
+                                FutureBuilder<bool>(
+                                  future: _checkFileExists(firstPhoto),
+                                  builder: (context, snapshot) {
+                                    if (snapshot.hasData && snapshot.data == true) {
+                                      return GestureDetector(
+                                        onTap: () => _showFullScreenImage(firstPhoto),
+                                        child: ClipRRect(
+                                          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+                                          child: Image.file(
+                                            File(firstPhoto),
+                                            height: 160,
+                                            width: double.infinity,
+                                            fit: BoxFit.cover,
                                           ),
                                         ),
-                                        Text(
-                                          '${_t('Farmer', 'کسان', 'Kisan')}: ${fasal.farmerName}',
-                                          style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                      );
+                                    }
+                                    return Container(
+                                      height: 140,
+                                      color: Colors.grey.withAlpha(25),
+                                      child: Center(
+                                        child: Column(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            Icon(Icons.image_not_supported_rounded, size: 40, color: Colors.grey[400]),
+                                            const SizedBox(height: 8),
+                                            Text(
+                                              _t('No photo', 'کوئی تصویر نہیں', 'Koi photo nahi'),
+                                              style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                            ),
+                                          ],
                                         ),
-                                        if (reviewCount > 0)
-                                          Row(
+                                      ),
+                                    );
+                                  },
+                                ),
+                              Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Container(
+                                          width: 50,
+                                          height: 50,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFF57C00).withAlpha(25),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(Icons.grass_rounded, color: const Color(0xFFF57C00), size: 28),
+                                        ),
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
-                                              ...List.generate(
-                                                avgRating.floor(),
-                                                    (i) => const Icon(Icons.star, size: 10, color: Color(0xFFF9A825)),
-                                              ),
-                                              if (avgRating % 1 > 0)
-                                                const Icon(Icons.star_half, size: 10, color: Color(0xFFF9A825)),
-                                              const SizedBox(width: 4),
                                               Text(
-                                                '($reviewCount)',
-                                                style: TextStyle(fontSize: 9, color: Colors.grey[500]),
+                                                _getDisplayCrop(fasal.cropType),
+                                                style: TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: isDark ? Colors.white : Colors.black,
+                                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                                                ),
                                               ),
+                                              Text(
+                                                '${_t('Farmer', 'کسان', 'Kisan')}: ${fasal.farmerName}',
+                                                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              if (reviewCount > 0)
+                                                Row(
+                                                  children: [
+                                                    ...List.generate(
+                                                      avgRating.floor(),
+                                                          (i) => const Icon(Icons.star, size: 10, color: Color(0xFFF9A825)),
+                                                    ),
+                                                    if (avgRating % 1 > 0)
+                                                      const Icon(Icons.star_half, size: 10, color: Color(0xFFF9A825)),
+                                                    const SizedBox(width: 4),
+                                                    Text(
+                                                      '($reviewCount)',
+                                                      style: TextStyle(fontSize: 9, color: Colors.grey[500]),
+                                                    ),
+                                                  ],
+                                                ),
                                             ],
                                           ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                          decoration: BoxDecoration(
+                                            color: _getReadyColor(fasal.readyPercent).withAlpha(25),
+                                            borderRadius: BorderRadius.circular(20),
+                                          ),
+                                          child: Text(
+                                            '${fasal.readyPercent.toInt()}%',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                              color: _getReadyColor(fasal.readyPercent),
+                                            ),
+                                          ),
+                                        ),
                                       ],
                                     ),
-                                  ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                    decoration: BoxDecoration(
-                                      color: _getReadyColor(fasal.readyPercent).withValues(alpha: 0.1),
-                                      borderRadius: BorderRadius.circular(20),
+                                    const SizedBox(height: 12),
+                                    Row(
+                                      children: [
+                                        _buildInfoChip(
+                                          Icons.crop_square_rounded,
+                                          '${fasal.acres.toStringAsFixed(1)} ${_t('acres', 'ایکڑ', 'acres')}',
+                                          isDark,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: _buildInfoChip(
+                                            Icons.location_on_rounded,
+                                            fasal.location,
+                                            isDark,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        SizedBox(
+                                          width: 80,
+                                          height: 36,
+                                          child: ElevatedButton(
+                                            onPressed: () => _sendDeal(fasal),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: primary,
+                                              foregroundColor: Colors.white,
+                                              padding: EdgeInsets.zero,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(10),
+                                              ),
+                                            ),
+                                            child: Text(
+                                              _t('Deal', 'سودا', 'Deal'),
+                                              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                    child: Text(
-                                      '${fasal.readyPercent.toInt()}%',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold,
-                                        color: _getReadyColor(fasal.readyPercent),
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      height: 4,
+                                      width: double.infinity,
+                                      decoration: BoxDecoration(
+                                        color: Colors.grey.withAlpha(50),
+                                        borderRadius: BorderRadius.circular(2),
                                       ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 12),
-                              Row(
-                                children: [
-                                  _buildInfoChip(
-                                    Icons.crop_square_rounded,
-                                    '${fasal.acres.toStringAsFixed(1)} ${_t('acres', 'ایکڑ', 'acres')}',
-                                    isDark,
-                                  ),
-                                  const SizedBox(width: 8),
-                                  _buildInfoChip(
-                                    Icons.location_on_rounded,
-                                    fasal.location,
-                                    isDark,
-                                    maxWidth: 100,
-                                  ),
-                                  const Spacer(),
-                                  SizedBox(
-                                    width: 90,
-                                    height: 36,
-                                    child: ElevatedButton.icon(
-                                      onPressed: () => _sendDeal(fasal),
-                                      icon: const Icon(Icons.handshake_rounded, size: 14),
-                                      label: Text(
-                                        _t('Deal', 'سودا', 'Deal'),
-                                        style: const TextStyle(fontSize: 12),
-                                      ),
-                                      style: ElevatedButton.styleFrom(
-                                        backgroundColor: greenColor,
-                                        foregroundColor: Colors.white,
-                                        padding: EdgeInsets.zero,
-                                        shape: RoundedRectangleBorder(
-                                          borderRadius: BorderRadius.circular(10),
+                                      child: FractionallySizedBox(
+                                        widthFactor: (fasal.readyPercent / 100).clamp(0.0, 1.0),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: _getReadyColor(fasal.readyPercent),
+                                            borderRadius: BorderRadius.circular(2),
+                                          ),
                                         ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Container(
-                                height: 4,
-                                width: double.infinity,
-                                decoration: BoxDecoration(
-                                  color: Colors.grey.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(2),
-                                ),
-                                child: FractionallySizedBox(
-                                  widthFactor: (fasal.readyPercent / 100).clamp(0.0, 1.0),
-                                  child: Container(
-                                    decoration: BoxDecoration(
-                                      color: _getReadyColor(fasal.readyPercent),
-                                      borderRadius: BorderRadius.circular(2),
-                                    ),
-                                  ),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
                         ),
-                      ],
-                    ),
-                  ),
+                      ),
+                    );
+                  },
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildInfoChip(IconData icon, String text, bool isDark, {double maxWidth = 120}) {
+  Widget _buildInfoChip(IconData icon, String text, bool isDark) {
     return Container(
-      constraints: BoxConstraints(maxWidth: maxWidth),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),

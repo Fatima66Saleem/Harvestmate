@@ -5,7 +5,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/language_manager.dart';
 import '../../main.dart';
 import '../login/role_selection_screen.dart';
-import '../home/home_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -51,15 +50,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadData() async {
     final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _selectedLang = prefs.getString('language') ?? 'en';
-      _phone = prefs.getString('phone') ?? '';
-      _role = prefs.getString('role') ?? 'operator';
-      _name = prefs.getString('name') ?? '';
-      _address = prefs.getString('address') ?? '';
-      _nameController.text = _name;
-      _addressController.text = _address;
-    });
+    if (mounted) {
+      setState(() {
+        _selectedLang = prefs.getString('language') ?? 'en';
+        _phone = prefs.getString('phone') ?? '';
+        _role = prefs.getString('role') ?? 'operator';
+        _name = prefs.getString('name') ?? '';
+        _address = prefs.getString('address') ?? '';
+        _nameController.text = _name;
+        _addressController.text = _address;
+      });
+    }
   }
 
   Future<void> _loadProfilePic() async {
@@ -72,52 +73,62 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   String _t(String en, String ur, String roman) {
     if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman_ur') return roman;
+    if (_selectedLang == 'roman') return roman;
     return en;
   }
 
   bool get isUrdu => _selectedLang == 'ur';
+  bool get isRoman => _selectedLang == 'roman';
 
   Future<void> _changeLanguage(String lang) async {
     if (_selectedLang == lang) return;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('language', lang);
-    setState(() => _selectedLang = lang);
+    if (mounted) setState(() => _selectedLang = lang);
     languageNotifier.value = lang;
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          lang == 'ur' ? '✅ زبان تبدیل ہو گئی! اردو' :
-          lang == 'roman_ur' ? '✅ Language changed to Roman Urdu!' :
-          '✅ Language changed to English!',
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            lang == 'ur' ? '✅ زبان تبدیل ہو گئی! اردو' :
+            lang == 'roman' ? '✅ Language changed to Roman Urdu!' :
+            '✅ Language changed to English!',
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+          ),
+          backgroundColor: const Color(0xFF2E7D32),
+          duration: const Duration(seconds: 1),
+          behavior: SnackBarBehavior.floating,
         ),
-        backgroundColor: Colors.green,
-        duration: const Duration(seconds: 1),
-      ),
-    );
+      );
+    }
   }
 
   Future<void> _pickProfilePic() async {
     final source = await showDialog<ImageSource>(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(_t('Select Source', 'ماخذ منتخب کریں', 'Source Choose Karein')),
-        actions: [
-          TextButton.icon(
-            onPressed: () => Navigator.pop(context, ImageSource.gallery),
-            icon: const Icon(Icons.photo_library),
-            label: Text(_t('Gallery', 'گیلری', 'Gallery')),
-          ),
-          TextButton.icon(
-            onPressed: () => Navigator.pop(context, ImageSource.camera),
-            icon: const Icon(Icons.camera_alt),
-            label: Text(_t('Camera', 'کیمرہ', 'Camera')),
-          ),
-        ],
-      ),
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(_t('Select Source', 'ماخذ منتخب کریں', 'Source Choose Karein'),
+              style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+          actions: [
+            TextButton.icon(
+              onPressed: () => Navigator.pop(context, ImageSource.gallery),
+              icon: const Icon(Icons.photo_library),
+              label: Text(_t('Gallery', 'گیلری', 'Gallery')),
+            ),
+            TextButton.icon(
+              onPressed: () => Navigator.pop(context, ImageSource.camera),
+              icon: const Icon(Icons.camera_alt),
+              label: Text(_t('Camera', 'کیمرہ', 'Camera')),
+            ),
+          ],
+        );
+      },
     );
     if (source != null) {
       final picked = await ImagePicker().pickImage(source: source, imageQuality: 70);
@@ -125,12 +136,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('profile_pic', picked.path);
         if (mounted) setState(() => _profilePic = File(picked.path));
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(_t('✅ Profile photo updated!', '✅ تصویر اپ ڈیٹ!', '✅ Photo updated!')),
-            backgroundColor: Colors.green,
-          ),
-        );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(_t('Profile photo updated!', 'تصویر اپ ڈیٹ!', 'Photo updated!'),
+                  style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+              backgroundColor: const Color(0xFF2E7D32),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
       }
     }
   }
@@ -138,33 +153,57 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _deleteProfilePic() async {
     final confirm = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(_t('Remove Photo', 'تصویر ہٹائیں', 'Photo Hataein')),
-        content: Text(_t('Remove profile picture?', 'پروفائل تصویر ہٹائیں؟', 'Profile photo hataein?')),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('No', 'نہیں', 'No'))),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: Text(_t('Yes', 'ہاں', 'Yes'), style: const TextStyle(color: Colors.red))),
-        ],
-      ),
+      builder: (context) {
+        final isDark = Theme.of(context).brightness == Brightness.dark;
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          title: Text(_t('Remove Photo', 'تصویر ہٹائیں', 'Photo Hataein'),
+              style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+          content: Text(_t('Remove profile picture?', 'پروفائل تصویر ہٹائیں؟', 'Profile photo hataein?'),
+              style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(_t('No', 'نہیں', 'No')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(_t('Yes', 'ہاں', 'Yes'), style: const TextStyle(color: Colors.red)),
+            ),
+          ],
+        );
+      },
     );
     if (confirm == true) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('profile_pic');
       if (mounted) setState(() => _profilePic = null);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_t('Photo removed', 'تصویر ہٹا دی', 'Photo hata di')),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_t('Photo removed', 'تصویر ہٹا دی', 'Photo hata di'),
+                style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+            backgroundColor: Colors.orange,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     }
   }
 
   Future<void> _saveName() async {
     if (_nameController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('Name cannot be empty', 'نام خالی نہیں ہو سکتا', 'Naam khali nahi ho sakta')), backgroundColor: Colors.red),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_t('Name cannot be empty', 'نام خالی نہیں ہو سکتا', 'Naam khali nahi ho sakta'),
+                style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
       return;
     }
 
@@ -173,12 +212,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('name', _nameController.text.trim());
       _name = _nameController.text.trim();
-      setState(() => _isEditingName = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('✅ Name updated!', '✅ نام اپ ڈیٹ!', '✅ Name updated!')), backgroundColor: Colors.green),
-      );
+      if (mounted) setState(() => _isEditingName = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_t('Name updated!', 'نام اپ ڈیٹ!', 'Name updated!'),
+                style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+            backgroundColor: const Color(0xFF2E7D32),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } finally {
-      setState(() => _isSavingName = false);
+      if (mounted) setState(() => _isSavingName = false);
     }
   }
 
@@ -188,12 +234,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('address', _addressController.text.trim());
       _address = _addressController.text.trim();
-      setState(() => _isEditingAddress = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_t('✅ Address updated!', '✅ پتہ اپ ڈیٹ!', '✅ Address updated!')), backgroundColor: Colors.green),
-      );
+      if (mounted) setState(() => _isEditingAddress = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_t('Address updated!', 'پتہ اپ ڈیٹ!', 'Address updated!'),
+                style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+            backgroundColor: const Color(0xFF2E7D32),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
     } finally {
-      setState(() => _isSavingAddress = false);
+      if (mounted) setState(() => _isSavingAddress = false);
     }
   }
 
@@ -209,7 +262,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               Icon(Icons.logout_rounded, color: Colors.red, size: 28),
               const SizedBox(width: 10),
-              Text(_t('Logout', 'لاگ آؤٹ', 'Logout'), style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+              Text(_t('Logout', 'لاگ آؤٹ', 'Logout'),
+                  style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
             ],
           ),
           content: Text(
@@ -217,10 +271,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('Cancel', 'منسوخ', 'Cancel'))),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(_t('Cancel', 'منسوخ', 'Cancel')),
+            ),
             ElevatedButton(
               onPressed: () => Navigator.pop(context, true),
-              style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
               child: Text(_t('Logout', 'لاگ آؤٹ', 'Logout')),
             ),
           ],
@@ -248,71 +309,105 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final green = const Color(0xFF2E7D32);
+    final primary = const Color(0xFF2E7D32);
 
     return Directionality(
       textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
+        backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
+        appBar: AppBar(
+          title: Text(
+            _t('Settings', 'ترتیبات', 'Settings'),
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          centerTitle: true,
+          elevation: 0,
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+        ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              const SizedBox(height: 8),
-
-              // Profile Card
+              // Profile Card - Clean white/dark card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: isDark ? [const Color(0xFF1B5E20), const Color(0xFF2E7D32)] : [const Color(0xFF2E7D32), const Color(0xFF43A047)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
+                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                   borderRadius: BorderRadius.circular(24),
-                  boxShadow: [BoxShadow(color: green.withValues(alpha: 0.3), blurRadius: 15, offset: const Offset(0, 5))],
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(13),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                  border: Border.all(
+                    color: isDark ? Colors.grey.withAlpha(51) : Colors.grey.withAlpha(102),
+                    width: 1,
+                  ),
                 ),
                 child: Column(
                   children: [
+                    // Profile Picture
                     GestureDetector(
                       onTap: _pickProfilePic,
                       onLongPress: _profilePic != null ? _deleteProfilePic : null,
                       child: Stack(
                         children: [
                           Container(
-                            width: 80, height: 80,
+                            width: 85,
+                            height: 85,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.2),
+                              color: primary.withAlpha(25),
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 2),
+                              border: Border.all(color: primary, width: 2),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: primary.withAlpha(51),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
                             child: ClipOval(
                               child: _profilePic != null
                                   ? Image.file(_profilePic!, fit: BoxFit.cover)
-                                  : Icon(Icons.person_rounded, size: 45, color: Colors.white),
+                                  : Icon(Icons.person_rounded, size: 45, color: primary),
                             ),
                           ),
                           Positioned(
-                            bottom: 0, right: 0,
+                            bottom: 0,
+                            right: 0,
                             child: Container(
                               padding: const EdgeInsets.all(4),
-                              decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle, border: Border.all(color: green, width: 1.5)),
-                              child: Icon(Icons.camera_alt_rounded, size: 14, color: green),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: primary, width: 1.5),
+                              ),
+                              child: Icon(Icons.camera_alt_rounded, size: 14, color: primary),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 14),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: primary.withAlpha(25),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
                       child: Text(
                         _role == 'operator' ? _t('Operator', 'آپریٹر', 'Operator') : _t('Farmer', 'کسان', 'Kisan'),
-                        style: const TextStyle(fontSize: 11, color: Colors.white),
+                        style: TextStyle(fontSize: 12, color: primary, fontWeight: FontWeight.w500),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 20),
+
+                    // Name Row
                     _buildInfoRow(
                       icon: Icons.person_rounded,
                       label: _t('Name', 'نام', 'Naam'),
@@ -324,17 +419,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onSave: _saveName,
                       onCancel: () => setState(() { _isEditingName = false; _nameController.text = _name; }),
                       isDark: isDark,
-                      primary: green,
+                      primary: primary,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
+
+                    // Phone Row (Read Only)
                     _buildReadOnlyRow(
                       icon: Icons.phone_rounded,
                       label: _t('Phone', 'فون', 'Phone'),
                       value: '+92 $_phone',
                       isDark: isDark,
-                      primary: green,
+                      primary: primary,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
+
+                    // Address Row
                     _buildInfoRow(
                       icon: Icons.location_on_rounded,
                       label: _t('Address', 'پتہ', 'Pata'),
@@ -346,7 +445,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       onSave: _saveAddress,
                       onCancel: () => setState(() { _isEditingAddress = false; _addressController.text = _address; }),
                       isDark: isDark,
-                      primary: green,
+                      primary: primary,
                     ),
                   ],
                 ),
@@ -355,12 +454,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 24),
 
               // Language Section
-              _sectionHeader(Icons.language_rounded, _t('Language', 'زبان', 'Zabaan'), isDark, green),
+              _sectionHeader(Icons.language_rounded, _t('Language', 'زبان', 'Zabaan'), isDark, primary),
               const SizedBox(height: 12),
 
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: _cardDecoration(isDark),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(13),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                  border: Border.all(
+                    color: isDark ? Colors.grey.withAlpha(51) : Colors.grey.withAlpha(102),
+                    width: 1,
+                  ),
+                ),
                 child: Row(
                   children: [
                     Expanded(
@@ -369,7 +482,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         code: 'en',
                         flag: '🇬🇧',
                         isSelected: _selectedLang == 'en',
-                        primary: green,
+                        primary: primary,
                         isDark: isDark,
                       ),
                     ),
@@ -380,7 +493,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         code: 'ur',
                         flag: '🇵🇰',
                         isSelected: _selectedLang == 'ur',
-                        primary: green,
+                        primary: primary,
                         isDark: isDark,
                       ),
                     ),
@@ -388,10 +501,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     Expanded(
                       child: _langCard(
                         title: 'Roman',
-                        code: 'roman_ur',
+                        code: 'roman',
                         flag: '📝',
-                        isSelected: _selectedLang == 'roman_ur',
-                        primary: green,
+                        isSelected: _selectedLang == 'roman',
+                        primary: primary,
                         isDark: isDark,
                       ),
                     ),
@@ -402,7 +515,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 20),
 
               // Theme Section
-              _sectionHeader(Icons.brightness_6_rounded, _t('Theme', 'تھیم', 'Theme'), isDark, green),
+              _sectionHeader(Icons.brightness_6_rounded, _t('Theme', 'تھیم', 'Theme'), isDark, primary),
               const SizedBox(height: 12),
 
               ValueListenableBuilder<ThemeMode>(
@@ -411,22 +524,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   final isDarkMode = themeMode == ThemeMode.dark;
                   return Container(
                     padding: const EdgeInsets.all(16),
-                    decoration: _cardDecoration(isDark),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                      borderRadius: BorderRadius.circular(20),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(13),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                      border: Border.all(
+                        color: isDark ? Colors.grey.withAlpha(51) : Colors.grey.withAlpha(102),
+                        width: 1,
+                      ),
+                    ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(color: green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(14)),
-                          child: Icon(isDarkMode ? Icons.wb_sunny_rounded : Icons.nightlight_rounded, color: green, size: 24),
+                          decoration: BoxDecoration(
+                            color: primary.withAlpha(25),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            isDarkMode ? Icons.wb_sunny_rounded : Icons.nightlight_rounded,
+                            color: primary,
+                            size: 24,
+                          ),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 isDarkMode ? _t('Switch to Light', 'روشن تھیم', 'Light Theme') : _t('Switch to Dark', 'تاریک تھیم', 'Dark Theme'),
-                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                                ),
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -439,7 +578,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Switch(
                           value: isDarkMode,
                           onChanged: (_) => toggleTheme(),
-                          activeColor: green,
+                          activeColor: primary,
                         ),
                       ],
                     ),
@@ -450,12 +589,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
               const SizedBox(height: 20),
 
               // About Section
-              _sectionHeader(Icons.info_outline_rounded, _t('About', 'معلومات', 'About'), isDark, green),
+              _sectionHeader(Icons.info_outline_rounded, _t('About', 'معلومات', 'About'), isDark, primary),
               const SizedBox(height: 12),
 
               Container(
                 padding: const EdgeInsets.all(16),
-                decoration: _cardDecoration(isDark),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withAlpha(13),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                  border: Border.all(
+                    color: isDark ? Colors.grey.withAlpha(51) : Colors.grey.withAlpha(102),
+                    width: 1,
+                  ),
+                ),
                 child: Column(
                   children: [
                     _aboutTile(
@@ -463,15 +616,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       title: 'HarvestMate',
                       subtitle: _t('Farm Management System', 'فارم مینجمنٹ سسٹم', 'Farm Management System'),
                       isDark: isDark,
-                      primary: green,
+                      primary: primary,
                     ),
                     const Divider(height: 20),
                     _aboutTile(
                       icon: Icons.code_rounded,
                       title: _t('Version', 'ورژن', 'Version'),
-                      subtitle: '1.0.0',
+                      subtitle: '2.0.0',
                       isDark: isDark,
-                      primary: green,
+                      primary: primary,
                     ),
                     const Divider(height: 20),
                     _aboutTile(
@@ -479,7 +632,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       title: _t('University', 'یونیورسٹی', 'University'),
                       subtitle: 'Riphah International University Sahiwal',
                       isDark: isDark,
-                      primary: green,
+                      primary: primary,
                     ),
                     const Divider(height: 20),
                     _aboutTile(
@@ -487,7 +640,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       title: _t('Developed by', 'ڈویلپرز', 'Developed by'),
                       subtitle: 'Fatima Saleem & Maham Arshad',
                       isDark: isDark,
-                      primary: green,
+                      primary: primary,
                     ),
                   ],
                 ),
@@ -498,15 +651,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               // Logout Button
               SizedBox(
                 width: double.infinity,
-                height: 54,
+                height: 52,
                 child: ElevatedButton.icon(
                   onPressed: _logout,
                   icon: const Icon(Icons.logout_rounded),
-                  label: Text(_t('Logout', 'لاگ آؤٹ', 'Logout'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                  label: Text(_t('Logout', 'لاگ آؤٹ', 'Logout'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.red,
                     foregroundColor: Colors.white,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    elevation: 0,
                   ),
                 ),
               ),
@@ -531,22 +685,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
       onTap: () => _changeLanguage(code),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
-          gradient: isSelected
-              ? LinearGradient(colors: [primary, primary.withValues(alpha: 0.8)])
-              : null,
-          color: isSelected ? null : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5)),
+          color: isSelected ? primary : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5)),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isSelected ? primary : Colors.grey.withValues(alpha: 0.3),
+            color: isSelected ? primary : Colors.grey.withAlpha(76),
             width: 1.5,
           ),
         ),
         child: Column(
           children: [
             Text(flag, style: const TextStyle(fontSize: 24)),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Text(
               title,
               style: TextStyle(
@@ -579,34 +730,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, size: 16, color: primary),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: primary.withAlpha(25),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: primary),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: TextField(
               controller: controller,
               style: TextStyle(fontSize: 14, color: isDark ? Colors.white : Colors.black),
+              textAlign: isUrdu ? TextAlign.right : TextAlign.left,
               decoration: InputDecoration(
                 hintText: label,
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                filled: true,
+                fillColor: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
               ),
             ),
           ),
           const SizedBox(width: 8),
           if (isSaving)
-            const SizedBox(width: 30, height: 30, child: CircularProgressIndicator(strokeWidth: 2))
+            SizedBox(
+              width: 30,
+              height: 30,
+              child: CircularProgressIndicator(strokeWidth: 2, color: primary),
+            )
           else ...[
             IconButton(
-              icon: Icon(Icons.check_circle, color: Colors.green, size: 22),
+              icon: Icon(Icons.check_circle, color: Colors.green, size: 24),
               onPressed: onSave,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
             ),
+            const SizedBox(width: 4),
             IconButton(
-              icon: Icon(Icons.cancel, color: Colors.red, size: 22),
+              icon: Icon(Icons.cancel, color: Colors.red, size: 24),
               onPressed: onCancel,
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -621,18 +783,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, size: 16, color: primary),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: primary.withAlpha(25),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: primary),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[500])),
-                Text(value.isEmpty ? _t('Tap to add', 'شامل کریں', 'Shamil karein') : value,
-                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: isDark ? Colors.white : Colors.black)),
+                Text(
+                  label,
+                  style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                ),
+                Text(
+                  value.isEmpty ? _t('Tap to add', 'شامل کریں', 'Shamil karein') : value,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? Colors.white : Colors.black,
+                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ],
             ),
           ),
@@ -652,17 +829,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)),
-          child: Icon(icon, size: 16, color: primary),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: primary.withAlpha(25),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, size: 20, color: primary),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(label, style: TextStyle(fontSize: 11, color: Colors.grey[500])),
-              Text(value, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: isDark ? Colors.white : Colors.black)),
+              Text(
+                label,
+                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+              ),
+              Text(
+                value,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
+                  color: isDark ? Colors.white : Colors.black,
+                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),
@@ -675,40 +868,69 @@ class _SettingsScreenState extends State<SettingsScreen> {
       children: [
         Container(
           padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(gradient: LinearGradient(colors: [primary, primary.withValues(alpha: 0.7)]), borderRadius: BorderRadius.circular(12)),
-          child: Icon(icon, color: Colors.white, size: 18),
+          decoration: BoxDecoration(
+            color: primary.withAlpha(25),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: primary, size: 20),
         ),
         const SizedBox(width: 12),
-        Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
-      ],
-    );
-  }
-
-  Widget _aboutTile({required IconData icon, required String title, required String subtitle, required bool isDark, required Color primary}) {
-    return Row(
-      children: [
-        Container(width: 36, height: 36, decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(10)), child: Icon(icon, color: primary, size: 18)),
-        const SizedBox(width: 14),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
-              const SizedBox(height: 2),
-              Text(subtitle, style: TextStyle(fontSize: 12, color: Colors.grey[500]), overflow: TextOverflow.ellipsis),
-            ],
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+            fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
           ),
         ),
       ],
     );
   }
 
-  BoxDecoration _cardDecoration(bool isDark) {
-    return BoxDecoration(
-      color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-      borderRadius: BorderRadius.circular(20),
-      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 12, offset: const Offset(0, 4))],
-      border: Border.all(color: isDark ? Colors.grey.withValues(alpha: 0.1) : Colors.grey.withValues(alpha: 0.2)),
+  Widget _aboutTile({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required bool isDark,
+    required Color primary,
+  }) {
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: primary.withAlpha(25),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, color: primary, size: 22),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

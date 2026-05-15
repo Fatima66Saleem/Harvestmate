@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../db/database.dart';
@@ -69,12 +70,12 @@ class _FarmersScreenState extends State<FarmersScreen>
 
   String _t(String en, String ur, String roman) {
     if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman_ur') return roman;
+    if (_selectedLang == 'roman') return roman;
     return en;
   }
 
   bool get isUrdu => _selectedLang == 'ur';
-  bool get isRoman => _selectedLang == 'roman_ur';
+  bool get isRoman => _selectedLang == 'roman';
 
   @override
   void dispose() {
@@ -99,6 +100,17 @@ class _FarmersScreenState extends State<FarmersScreen>
       cleaned = cleaned.substring(1);
     }
     return cleaned;
+  }
+
+  void _copyToClipboard(String text, String message) {
+    Clipboard.setData(ClipboardData(text: text));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        duration: const Duration(seconds: 1),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
   }
 
   Future<double> _getTotalDue(int farmerId) async {
@@ -141,6 +153,7 @@ class _FarmersScreenState extends State<FarmersScreen>
       backgroundColor: Colors.transparent,
       builder: (context) {
         final isDark = Theme.of(context).brightness == Brightness.dark;
+        final primary = const Color(0xFF2E7D32);
 
         return StatefulBuilder(
           builder: (context, setStateBottomSheet) {
@@ -155,7 +168,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                 ),
                 decoration: BoxDecoration(
                   color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                 ),
                 child: SingleChildScrollView(
                   child: Column(
@@ -164,7 +177,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                     children: [
                       Center(
                         child: Container(
-                          width: 40,
+                          width: 50,
                           height: 4,
                           decoration: BoxDecoration(
                             color: Colors.grey[300],
@@ -178,13 +191,13 @@ class _FarmersScreenState extends State<FarmersScreen>
                             ? _t('Add Farmer', 'کسان شامل کریں', 'Kisan Shamil Karein')
                             : _t('Edit Farmer', 'کسان تبدیل کریں', 'Kisan Tabdeel Karein'),
                         style: TextStyle(
-                          fontSize: 20,
+                          fontSize: 22,
                           fontWeight: FontWeight.bold,
                           color: isDark ? Colors.white : const Color(0xFF1A1A1A),
                           fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                         ),
                       ),
-                      const SizedBox(height: 20),
+                      const SizedBox(height: 24),
 
                       // Name Field
                       TextField(
@@ -197,12 +210,16 @@ class _FarmersScreenState extends State<FarmersScreen>
                           ),
                           prefixIcon: isUrdu ? null : const Icon(Icons.person_rounded),
                           suffixIcon: isUrdu ? const Icon(Icons.person_rounded) : null,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: primary, width: 2),
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
 
-                      // Phone Field - Fixed for RTL
+                      // Phone Field
                       Directionality(
                         textDirection: TextDirection.ltr,
                         child: TextField(
@@ -221,11 +238,15 @@ class _FarmersScreenState extends State<FarmersScreen>
                               fontSize: 15,
                             ),
                             hintText: '3XX XXXXXXX',
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              borderSide: BorderSide(color: primary, width: 2),
+                            ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 14),
+                      const SizedBox(height: 16),
 
                       // Address Field
                       TextField(
@@ -238,7 +259,11 @@ class _FarmersScreenState extends State<FarmersScreen>
                           ),
                           prefixIcon: isUrdu ? null : const Icon(Icons.location_on_rounded),
                           suffixIcon: isUrdu ? const Icon(Icons.location_on_rounded) : null,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(color: primary, width: 2),
+                          ),
                         ),
                       ),
                       const SizedBox(height: 24),
@@ -304,7 +329,9 @@ class _FarmersScreenState extends State<FarmersScreen>
                             }
                           },
                           style: ElevatedButton.styleFrom(
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                            backgroundColor: primary,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                            elevation: 0,
                           ),
                           child: Text(
                             _t('Save', 'محفوظ کریں', 'Save Karein'),
@@ -312,7 +339,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 16),
                     ],
                   ),
                 ),
@@ -324,10 +351,14 @@ class _FarmersScreenState extends State<FarmersScreen>
     );
   }
 
-  void _showFarmerDetails(Farmer farmer, double totalDue, double totalPaid, double remaining) {
+  void _showFarmerDetails(Farmer farmer, double totalDue, double totalPaid, double remaining) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).colorScheme.primary;
+    final primary = const Color(0xFF2E7D32);
     String displayPhone = _formatPhoneForDisplay(farmer.phone);
+
+    final jobs = await appDatabase.getAllJobs(_userPhone);
+    final farmerJobs = jobs.where((j) => j.farmerId == farmer.id).toList();
+    final payments = await appDatabase.getFarmerPayments(farmer.id);
 
     showModalBottomSheet(
       context: context,
@@ -337,16 +368,17 @@ class _FarmersScreenState extends State<FarmersScreen>
         return Directionality(
           textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
           child: Container(
+            height: MediaQuery.of(context).size.height * 0.85,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  width: 40,
+                  width: 50,
                   height: 4,
                   decoration: BoxDecoration(
                     color: Colors.grey[300],
@@ -355,126 +387,332 @@ class _FarmersScreenState extends State<FarmersScreen>
                 ),
                 const SizedBox(height: 20),
 
+                // Profile Section
                 Container(
-                  width: 80,
-                  height: 80,
+                  width: 85,
+                  height: 85,
                   decoration: BoxDecoration(
-                    color: primary.withOpacity(0.1),
+                    gradient: LinearGradient(
+                      colors: [primary, primary.withOpacity(0.7)],
+                    ),
                     shape: BoxShape.circle,
-                    border: Border.all(color: primary, width: 2),
+                    border: Border.all(color: Colors.white, width: 3),
+                    boxShadow: [
+                      BoxShadow(
+                        color: primary.withOpacity(0.3),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Center(
                     child: Text(
                       farmer.name.isNotEmpty ? farmer.name[0].toUpperCase() : '?',
-                      style: TextStyle(
-                        fontSize: 32,
+                      style: const TextStyle(
+                        fontSize: 34,
                         fontWeight: FontWeight.bold,
-                        color: primary,
+                        color: Colors.white,
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 12),
 
-                Text(
-                  farmer.name,
-                  style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black,
-                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                // Name with Copy
+                GestureDetector(
+                  onTap: () => _copyToClipboard(farmer.name, _t('Name copied', 'نام کاپی ہو گیا', 'Naam copy ho gaya')),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: primary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          farmer.name,
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                            color: primary,
+                            fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Icon(Icons.copy_rounded, size: 16, color: primary),
+                      ],
+                    ),
                   ),
                 ),
+                const SizedBox(height: 8),
 
-                const SizedBox(height: 4),
-
-                Directionality(
-                  textDirection: TextDirection.ltr,
-                  child: Text(
-                    '+92 $displayPhone',
-                    style: const TextStyle(fontSize: 13),
+                // Phone with Copy
+                GestureDetector(
+                  onTap: () => _copyToClipboard('+92$displayPhone', _t('Phone copied', 'فون کاپی ہو گیا', 'Phone copy ho gaya')),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Directionality(
+                      textDirection: TextDirection.ltr,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.copy_rounded, size: 14, color: Colors.grey[500]),
+                          const SizedBox(width: 6),
+                          Text(
+                            '+92 $displayPhone',
+                            style: const TextStyle(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
 
                 if (farmer.address.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  // Fixed: Address with proper center alignment and icon position
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (!isUrdu) ...[
-                        Icon(Icons.location_on_rounded, size: 16, color: Colors.grey[500]),
-                        const SizedBox(width: 6),
-                      ],
-                      Expanded(
-                        child: Text(
-                          farmer.address,
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[600],
-                            fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                          ),
-                          textAlign: TextAlign.center,
-                          softWrap: true,
-                        ),
+                  const SizedBox(height: 6),
+                  GestureDetector(
+                    onTap: () => _copyToClipboard(farmer.address, _t('Address copied', 'پتہ کاپی ہو گیا', 'Pata copy ho gaya')),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                      if (isUrdu) ...[
-                        const SizedBox(width: 6),
-                        Icon(Icons.location_on_rounded, size: 16, color: Colors.grey[500]),
-                      ],
-                    ],
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.copy_rounded, size: 14, color: Colors.grey[500]),
+                          const SizedBox(width: 6),
+                          Text(
+                            farmer.address,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[600],
+                              fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ],
+
                 const SizedBox(height: 20),
                 Divider(color: Colors.grey.withOpacity(0.2)),
                 const SizedBox(height: 16),
-                _summaryRow(_t('Total Due', 'کل واجب الادا', 'Total Due'), 'Rs ${totalDue.toStringAsFixed(0)}', const Color(0xFF2196F3), isDark),
-                const SizedBox(height: 12),
-                _summaryRow(_t('Total Paid', 'کل ادائیگی', 'Total Paid'), 'Rs ${totalPaid.toStringAsFixed(0)}', const Color(0xFF4CAF50), isDark),
-                const SizedBox(height: 12),
-                _summaryRow(_t('Remaining', 'باقی رقم', 'Remaining'), 'Rs ${remaining.toStringAsFixed(0)}', remaining > 0 ? const Color(0xFFFF9800) : const Color(0xFF4CAF50), isDark),
-                const SizedBox(height: 24),
+
+                // Summary Cards
                 Row(
                   children: [
+                    Expanded(child: _buildSummaryCard(_t('Total Due', 'کل واجب', 'Total Due'), 'Rs ${totalDue.toStringAsFixed(0)}', const Color(0xFF2196F3), isDark)),
+                    const SizedBox(width: 10),
+                    Expanded(child: _buildSummaryCard(_t('Total Paid', 'کل ادائیگی', 'Total Paid'), 'Rs ${totalPaid.toStringAsFixed(0)}', const Color(0xFF4CAF50), isDark)),
+                    const SizedBox(width: 10),
+                    Expanded(child: _buildSummaryCard(_t('Remaining', 'باقی', 'Baqi'), 'Rs ${remaining.toStringAsFixed(0)}', remaining > 0 ? const Color(0xFFFF9800) : const Color(0xFF4CAF50), isDark)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                // Jobs Section
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (farmerJobs.isNotEmpty) ...[
+                          Row(
+                            children: [
+                              Icon(Icons.agriculture_rounded, size: 16, color: primary),
+                              const SizedBox(width: 8),
+                              Text(
+                                _t('Jobs', 'کام', 'Kaam'),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: farmerJobs.length > 3 ? 3 : farmerJobs.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 6),
+                            itemBuilder: (context, index) {
+                              final job = farmerJobs[index];
+                              return Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(
+                                        color: primary.withOpacity(0.1),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Icon(Icons.agriculture_rounded, color: primary, size: 16),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            _getCropName(job.cropType),
+                                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                                          ),
+                                          Text(
+                                            'Rs ${job.totalIncome.toStringAsFixed(0)}',
+                                            style: const TextStyle(fontSize: 11, color: Colors.green),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (farmerJobs.length > 3 && index == 2)
+                                      Text(
+                                        '+${farmerJobs.length - 3} more',
+                                        style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+
+                        // Payments Section
+                        if (payments.isNotEmpty) ...[
+                          Row(
+                            children: [
+                              Icon(Icons.payment_rounded, size: 16, color: primary),
+                              const SizedBox(width: 8),
+                              Text(
+                                _t('Recent Payments', 'حالیہ ادائیگیاں', 'Haliya Adaiygiyan'),
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ListView.separated(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            itemCount: payments.length > 3 ? 3 : payments.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 6),
+                            itemBuilder: (context, index) {
+                              final payment = payments[index];
+                              return Container(
+                                padding: const EdgeInsets.all(10),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 32,
+                                      height: 32,
+                                      decoration: BoxDecoration(
+                                        color: Colors.green.withOpacity(0.1),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: const Icon(Icons.payment_rounded, color: Colors.green, size: 16),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Rs ${payment.paidAmount.toStringAsFixed(0)}',
+                                            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.green),
+                                          ),
+                                          Text(
+                                            _formatDate(payment.paymentDate),
+                                            style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (payments.length > 3 && index == 2)
+                                      Text(
+                                        '+${payments.length - 3} more',
+                                        style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                                      ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                // Action Buttons - Centered
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
                     Expanded(
-                      child: OutlinedButton.icon(
+                      child: OutlinedButton(
                         onPressed: () {
                           Navigator.pop(context);
                           _showAddFarmerDialog(farmer: farmer);
                         },
-                        icon: isUrdu ? null : const Icon(Icons.edit_rounded, size: 18),
-                        label: Row(
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          side: BorderSide(color: primary),
+                        ),
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            if (isUrdu) const Icon(Icons.edit_rounded, size: 18),
-                            if (isUrdu) const SizedBox(width: 4),
-                            Text(_t('Edit', 'ترمیم', 'Edit')),
+                            Icon(Icons.edit_rounded, size: 18, color: primary),
+                            const SizedBox(width: 8),
+                            Text(
+                              _t('Edit', 'ترمیم', 'Edit'),
+                              style: TextStyle(color: primary),
+                            ),
                           ],
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: ElevatedButton.icon(
+                      child: ElevatedButton(
                         onPressed: () => Navigator.pop(context),
-                        icon: isUrdu ? null : const Icon(Icons.close_rounded, size: 18),
-                        label: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            if (isUrdu) const Icon(Icons.close_rounded, size: 18),
-                            if (isUrdu) const SizedBox(width: 4),
-                            Text(_t('Close', 'بند کریں', 'Close')),
-                          ],
-                        ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: primary,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.close_rounded, size: 18, color: Colors.white),
+                            const SizedBox(width: 8),
+                            Text(_t('Close', 'بند کریں', 'Close')),
+                          ],
                         ),
                       ),
                     ),
@@ -489,6 +727,35 @@ class _FarmersScreenState extends State<FarmersScreen>
     );
   }
 
+  String _getCropName(String enName) {
+    if (_selectedLang == 'ur') {
+      switch (enName) {
+        case 'Wheat': return 'گندم';
+        case 'Rice': return 'چاول';
+        case 'Cotton': return 'کپاس';
+        case 'Sugarcane': return 'گنا';
+        case 'Corn': return 'مکئی';
+        case 'Sunflower': return 'سورج مکھی';
+        default: return enName;
+      }
+    } else if (_selectedLang == 'roman') {
+      switch (enName) {
+        case 'Wheat': return 'Gandum';
+        case 'Rice': return 'Chawal';
+        case 'Cotton': return 'Kapaas';
+        case 'Sugarcane': return 'Ganna';
+        case 'Corn': return 'Makai';
+        case 'Sunflower': return 'Sooraj Mukhi';
+        default: return enName;
+      }
+    }
+    return enName;
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
+  }
+
   void _deleteFarmer(Farmer farmer) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -498,7 +765,7 @@ class _FarmersScreenState extends State<FarmersScreen>
           textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
           child: AlertDialog(
             backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
             title: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -523,7 +790,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
                     color: Colors.red.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
@@ -550,6 +817,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.red,
                   foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
                 child: Text(_t('Delete', 'حذف کریں', 'Delete')),
               ),
@@ -696,52 +964,70 @@ class _FarmersScreenState extends State<FarmersScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).colorScheme.primary;
+    final primary = const Color(0xFF2E7D32);
 
     return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
       body: RefreshIndicator(
         onRefresh: _refreshData,
         color: primary,
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
         child: Directionality(
           textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
           child: Column(
             children: [
               // Search Bar
               Padding(
-                padding: const EdgeInsets.all(16),
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
-                  textAlign: isUrdu ? TextAlign.right : TextAlign.left,
-                  decoration: InputDecoration(
-                    hintText: _t('Search farmers...', 'کسان تلاش کریں...', 'Kisan talash karein...'),
-                    hintStyle: TextStyle(
-                      fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                    ),
-                    prefixIcon: isUrdu && _searchQuery.isNotEmpty
-                        ? IconButton(
-                      icon: const Icon(Icons.clear_rounded),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                    )
-                        : (isUrdu ? null : const Icon(Icons.search_rounded)),
-                    suffixIcon: !isUrdu && _searchQuery.isNotEmpty
-                        ? IconButton(
-                      icon: const Icon(Icons.clear_rounded),
-                      onPressed: () {
-                        _searchController.clear();
-                        setState(() => _searchQuery = '');
-                      },
-                    )
-                        : (isUrdu ? const Icon(Icons.search_rounded) : null),
-                    filled: true,
-                    fillColor: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                child: Container(
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
+                    textAlign: isUrdu ? TextAlign.right : TextAlign.left,
+                    decoration: InputDecoration(
+                      hintText: _t('Search farmers...', 'کسان تلاش کریں...', 'Kisan talash karein...'),
+                      hintStyle: TextStyle(color: Colors.grey[500]),
+                      prefixIcon: isUrdu && _searchQuery.isNotEmpty
+                          ? IconButton(
+                        icon: const Icon(Icons.clear_rounded),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                      )
+                          : (isUrdu ? null : Icon(Icons.search_rounded, color: primary)),
+                      suffixIcon: !isUrdu && _searchQuery.isNotEmpty
+                          ? IconButton(
+                        icon: const Icon(Icons.clear_rounded),
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                      )
+                          : (isUrdu ? Icon(Icons.search_rounded, color: primary) : null),
+                      filled: true,
+                      fillColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide(color: primary, width: 2),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                     ),
                   ),
                 ),
@@ -787,7 +1073,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                       );
                     }
                     return ListView.builder(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.all(12),
                       itemCount: farmers.length,
                       itemBuilder: (context, index) {
                         final farmer = farmers[index];
@@ -814,13 +1100,13 @@ class _FarmersScreenState extends State<FarmersScreen>
 
                                 return TweenAnimationBuilder<double>(
                                   tween: Tween(begin: 0, end: 1),
-                                  duration: Duration(milliseconds: 300 + (index * 100)),
-                                  curve: Curves.easeOut,
+                                  duration: Duration(milliseconds: 300 + (index * 80)),
+                                  curve: Curves.easeOutCubic,
                                   builder: (context, value, child) {
                                     return Opacity(
-                                      opacity: value,
+                                      opacity: value.clamp(0.0, 1.0),
                                       child: Transform.translate(
-                                        offset: Offset(0, 20 * (1 - value)),
+                                        offset: Offset(0, 20 * (1 - value.clamp(0.0, 1.0))),
                                         child: child,
                                       ),
                                     );
@@ -836,11 +1122,11 @@ class _FarmersScreenState extends State<FarmersScreen>
                                       ),
                                       alignment: Alignment.centerRight,
                                       padding: const EdgeInsets.only(right: 20),
-                                      child: const Column(
+                                      child: Column(
                                         mainAxisAlignment: MainAxisAlignment.center,
                                         children: [
-                                          Icon(Icons.delete_rounded, color: Colors.white, size: 28),
-                                          Text('Delete', style: TextStyle(color: Colors.white, fontSize: 12)),
+                                          const Icon(Icons.delete_rounded, color: Colors.white, size: 28),
+                                          Text(_t('Delete', 'حذف', 'Delete'), style: const TextStyle(color: Colors.white, fontSize: 12)),
                                         ],
                                       ),
                                     ),
@@ -850,203 +1136,175 @@ class _FarmersScreenState extends State<FarmersScreen>
                                     },
                                     child: GestureDetector(
                                       onTap: () => _showFarmerDetails(farmer, totalDue, totalPaid, remaining),
-                                      child: Container(
+                                      child: Card(
                                         margin: const EdgeInsets.only(bottom: 12),
-                                        padding: const EdgeInsets.all(14),
-                                        decoration: BoxDecoration(
-                                          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                                          borderRadius: BorderRadius.circular(20),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: Colors.black.withOpacity(0.06),
-                                              blurRadius: 12,
-                                              offset: const Offset(0, 4),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                                        elevation: 2,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(16),
+                                          decoration: BoxDecoration(
+                                            borderRadius: BorderRadius.circular(20),
+                                            gradient: LinearGradient(
+                                              colors: isDark
+                                                  ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)]
+                                                  : [Colors.white, const Color(0xFFF8F9FA)],
+                                              begin: Alignment.topLeft,
+                                              end: Alignment.bottomRight,
                                             ),
-                                          ],
-                                        ),
-                                        child: Column(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Container(
-                                                  width: 50,
-                                                  height: 50,
-                                                  decoration: BoxDecoration(
-                                                    shape: BoxShape.circle,
-                                                    color: cardColor.withOpacity(0.12),
-                                                    border: Border.all(color: cardColor, width: 1.5),
-                                                  ),
-                                                  child: Center(
-                                                    child: Text(
-                                                      farmer.name.isNotEmpty ? farmer.name[0].toUpperCase() : '?',
-                                                      style: TextStyle(
-                                                        fontSize: 20,
-                                                        fontWeight: FontWeight.bold,
-                                                        color: cardColor,
+                                          ),
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  Container(
+                                                    width: 55,
+                                                    height: 55,
+                                                    decoration: BoxDecoration(
+                                                      gradient: LinearGradient(
+                                                        colors: [cardColor, cardColor.withOpacity(0.7)],
+                                                      ),
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: Center(
+                                                      child: Text(
+                                                        farmer.name.isNotEmpty ? farmer.name[0].toUpperCase() : '?',
+                                                        style: const TextStyle(
+                                                          fontSize: 22,
+                                                          fontWeight: FontWeight.bold,
+                                                          color: Colors.white,
+                                                        ),
                                                       ),
                                                     ),
                                                   ),
-                                                ),
-                                                const SizedBox(width: 12),
-                                                Expanded(
-                                                  child: Column(
-                                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                                    children: [
-                                                      Text(
-                                                        farmer.name,
-                                                        style: TextStyle(
-                                                          fontSize: 16,
-                                                          fontWeight: FontWeight.w600,
-                                                          color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                                                          fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                                                        ),
-                                                        overflow: TextOverflow.ellipsis,
-                                                      ),
-                                                      Directionality(
-                                                        textDirection: TextDirection.ltr,
-                                                        child: Text(
-                                                          '+92 $displayPhone',
-                                                          style: const TextStyle(fontSize: 12),
-                                                        ),
-                                                      ),
-                                                      if (farmer.address.isNotEmpty)
+                                                  const SizedBox(width: 14),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                                      children: [
                                                         Text(
-                                                          farmer.address,
+                                                          farmer.name,
                                                           style: TextStyle(
-                                                            fontSize: 11,
-                                                            color: Colors.grey[500],
+                                                            fontSize: 16,
+                                                            fontWeight: FontWeight.w700,
+                                                            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
                                                             fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                                                           ),
                                                           overflow: TextOverflow.ellipsis,
                                                         ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                IconButton(
-                                                  onPressed: () => _showAddFarmerDialog(farmer: farmer),
-                                                  icon: Icon(Icons.edit_rounded, color: cardColor, size: 20),
-                                                  padding: EdgeInsets.zero,
-                                                  constraints: const BoxConstraints(),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 12),
-                                            Container(
-                                              height: 6,
-                                              decoration: BoxDecoration(
-                                                color: Colors.grey.withOpacity(0.2),
-                                                borderRadius: BorderRadius.circular(3),
-                                              ),
-                                              child: FractionallySizedBox(
-                                                widthFactor: paidPercentage.clamp(0.0, 1.0),
-                                                child: Container(
-                                                  decoration: BoxDecoration(
-                                                    color: primary,
-                                                    borderRadius: BorderRadius.circular(3),
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            const SizedBox(height: 10),
-                                            Wrap(
-                                              spacing: 8,
-                                              runSpacing: 8,
-                                              children: [
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                  decoration: BoxDecoration(
-                                                    color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-                                                    borderRadius: BorderRadius.circular(8),
-                                                  ),
-                                                  child: Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      Text(
-                                                        'PKR',
-                                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w500, color: Colors.grey[500]),
-                                                      ),
-                                                      const SizedBox(width: 4),
-                                                      Text(
-                                                        _t('Due', 'کل', 'Due'),
-                                                        style: TextStyle(
-                                                          fontSize: 10,
-                                                          color: Colors.grey[500],
-                                                          fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 4),
-                                                      Text(
-                                                        '${totalDue.toStringAsFixed(0)}',
-                                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                Container(
-                                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                  decoration: BoxDecoration(
-                                                    color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-                                                    borderRadius: BorderRadius.circular(8),
-                                                  ),
-                                                  child: Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      const Icon(Icons.check_circle_rounded, size: 12, color: Colors.green),
-                                                      const SizedBox(width: 4),
-                                                      Text(
-                                                        _t('Paid', 'ادا', 'Paid'),
-                                                        style: TextStyle(
-                                                          fontSize: 10,
-                                                          color: Colors.grey[500],
-                                                          fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                                                        ),
-                                                      ),
-                                                      const SizedBox(width: 4),
-                                                      Text(
-                                                        'Rs ${totalPaid.toStringAsFixed(0)}',
-                                                        style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.green),
-                                                      ),
-                                                    ],
-                                                  ),
-                                                ),
-                                                GestureDetector(
-                                                  onTap: () => _showFarmerDetails(farmer, totalDue, totalPaid, remaining),
-                                                  child: Container(
-                                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                    decoration: BoxDecoration(
-                                                      color: remaining > 0 ? Colors.orange.withOpacity(0.1) : Colors.green.withOpacity(0.1),
-                                                      borderRadius: BorderRadius.circular(20),
-                                                    ),
-                                                    child: Row(
-                                                      mainAxisSize: MainAxisSize.min,
-                                                      children: [
-                                                        const Icon(Icons.history_rounded, size: 12),
-                                                        const SizedBox(width: 4),
-                                                        Text(
-                                                          _t('Remaining', 'باقی', 'Baqi'),
-                                                          style: TextStyle(
-                                                            fontSize: 10,
-                                                            color: Colors.grey[500],
-                                                            fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                                                        const SizedBox(height: 4),
+                                                        Directionality(
+                                                          textDirection: TextDirection.ltr,
+                                                          child: GestureDetector(
+                                                            onTap: () => _copyToClipboard('+92$displayPhone', _t('Phone copied', 'فون کاپی ہو گیا', 'Phone copy ho gaya')),
+                                                            child: Container(
+                                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                              decoration: BoxDecoration(
+                                                                color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF0F0F0),
+                                                                borderRadius: BorderRadius.circular(8),
+                                                              ),
+                                                              child: Row(
+                                                                mainAxisSize: MainAxisSize.min,
+                                                                children: [
+                                                                  Icon(Icons.copy_rounded, size: 10, color: Colors.grey[500]),
+                                                                  const SizedBox(width: 4),
+                                                                  Text(
+                                                                    '+92 $displayPhone',
+                                                                    style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                            ),
                                                           ),
                                                         ),
-                                                        const SizedBox(width: 4),
-                                                        Text(
-                                                          'Rs ${remaining.toStringAsFixed(0)}',
-                                                          style: TextStyle(
-                                                            fontSize: 11,
-                                                            fontWeight: FontWeight.w600,
-                                                            color: remaining > 0 ? Colors.orange : Colors.green,
+                                                        if (farmer.address.isNotEmpty) ...[
+                                                          const SizedBox(height: 2),
+                                                          GestureDetector(
+                                                            onTap: () => _copyToClipboard(farmer.address, _t('Address copied', 'پتہ کاپی ہو گیا', 'Pata copy ho gaya')),
+                                                            child: Row(
+                                                              children: [
+                                                                Icon(Icons.location_on, size: 10, color: Colors.grey[500]),
+                                                                const SizedBox(width: 2),
+                                                                Expanded(
+                                                                  child: Text(
+                                                                    farmer.address,
+                                                                    style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                                                                    overflow: TextOverflow.ellipsis,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                            ),
                                                           ),
-                                                        ),
+                                                        ],
                                                       ],
                                                     ),
                                                   ),
+                                                  IconButton(
+                                                    onPressed: () => _showAddFarmerDialog(farmer: farmer),
+                                                    icon: Icon(Icons.edit_rounded, color: cardColor, size: 20),
+                                                    padding: EdgeInsets.zero,
+                                                    constraints: const BoxConstraints(),
+                                                  ),
+                                                ],
+                                              ),
+                                              const SizedBox(height: 14),
+                                              ClipRRect(
+                                                borderRadius: BorderRadius.circular(8),
+                                                child: LinearProgressIndicator(
+                                                  value: paidPercentage.clamp(0.0, 1.0),
+                                                  backgroundColor: Colors.grey.withOpacity(0.2),
+                                                  valueColor: AlwaysStoppedAnimation(primary),
+                                                  minHeight: 6,
                                                 ),
-                                              ],
-                                            ),
-                                          ],
+                                              ),
+                                              const SizedBox(height: 12),
+                                              Wrap(
+                                                spacing: 8,
+                                                runSpacing: 8,
+                                                children: [
+                                                  _buildInfoChip(Icons.currency_rupee_rounded, _t('Due', 'کل', 'Due'), 'Rs ${totalDue.toStringAsFixed(0)}', isDark, color: Colors.blue),
+                                                  _buildInfoChip(Icons.check_circle_rounded, _t('Paid', 'ادا', 'Paid'), 'Rs ${totalPaid.toStringAsFixed(0)}', isDark, color: Colors.green),
+                                                  GestureDetector(
+                                                    onTap: () => _showFarmerDetails(farmer, totalDue, totalPaid, remaining),
+                                                    child: Container(
+                                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                                      decoration: BoxDecoration(
+                                                        gradient: LinearGradient(
+                                                          colors: isDark
+                                                              ? [const Color(0xFF2A2A2A), const Color(0xFF1E1E1E)]
+                                                              : [const Color(0xFFF0F0F0), const Color(0xFFF8F9FA)],
+                                                          begin: Alignment.topLeft,
+                                                          end: Alignment.bottomRight,
+                                                        ),
+                                                        borderRadius: BorderRadius.circular(12),
+                                                        border: Border.all(color: (remaining > 0 ? Colors.orange : Colors.green).withOpacity(0.2)),
+                                                      ),
+                                                      child: Row(
+                                                        mainAxisSize: MainAxisSize.min,
+                                                        children: [
+                                                          Icon(Icons.history_rounded, size: 12, color: remaining > 0 ? Colors.orange : Colors.green),
+                                                          const SizedBox(width: 4),
+                                                          Text(
+                                                            _t('Remaining', 'باقی', 'Baqi'),
+                                                            style: TextStyle(fontSize: 9, color: Colors.grey[500]),
+                                                          ),
+                                                          const SizedBox(width: 4),
+                                                          Text(
+                                                            'Rs ${remaining.toStringAsFixed(0)}',
+                                                            style: TextStyle(
+                                                              fontSize: 11,
+                                                              fontWeight: FontWeight.w700,
+                                                              color: remaining > 0 ? Colors.orange : Colors.green,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ],
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -1088,27 +1346,81 @@ class _FarmersScreenState extends State<FarmersScreen>
     );
   }
 
-  Widget _summaryRow(String title, String value, Color color, bool isDark) {
+  Widget _buildSummaryCard(String title, String value, Color color, bool isDark) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-        borderRadius: BorderRadius.circular(12),
+        gradient: LinearGradient(
+          colors: isDark
+              ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)]
+              : [Colors.white, const Color(0xFFF8F9FA)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.2)),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.1),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: Column(
         children: [
           Text(
             title,
-            style: TextStyle(
-              fontSize: 14,
-              color: isDark ? Colors.white70 : Colors.grey[700],
-              fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-            ),
+            style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
+          const SizedBox(height: 4),
           Text(
             value,
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInfoChip(IconData icon, String label, String value, bool isDark, {Color? color}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? [const Color(0xFF2A2A2A), const Color(0xFF1E1E1E)]
+              : [const Color(0xFFF0F0F0), const Color(0xFFF8F9FA)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: (color ?? Colors.grey).withOpacity(0.2)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color ?? Colors.grey[600]),
+          const SizedBox(width: 4),
+          Text(label, style: TextStyle(fontSize: 9, color: Colors.grey[500])),
+          const SizedBox(width: 4),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color ?? (isDark ? Colors.white : Colors.grey[800]),
+            ),
           ),
         ],
       ),

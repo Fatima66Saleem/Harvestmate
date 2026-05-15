@@ -39,7 +39,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       'farmer': 'کسان',
       'farmer_desc': 'فصل کی تازہ ترین معلومات شیئر کریں',
     },
-    'roman_ur': {
+    'roman': {
       'welcome': 'HarvestMate mein Khush Amdeed',
       'choose': 'Aap kaun hain?',
       'operator': 'Operator',
@@ -73,6 +73,17 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
         .animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOut));
     _fadeController.forward();
     _slideController.forward();
+
+    // Listen to language changes from other screens
+    languageNotifier.addListener(_onLanguageChange);
+  }
+
+  void _onLanguageChange() {
+    if (mounted) {
+      setState(() {
+        _selectedLang = languageNotifier.value;
+      });
+    }
   }
 
   Future<void> _checkExistingLogin() async {
@@ -97,12 +108,14 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
 
   Future<void> _loadLanguage() async {
     final lang = await LanguageManager.getSavedLanguage();
-    setState(() => _selectedLang = lang);
+    if (mounted) {
+      setState(() => _selectedLang = lang);
+    }
   }
 
   Future<void> _changeLanguage(String lang) async {
     await LanguageManager.changeLanguage(context, lang);
-    setState(() => _selectedLang = lang);
+    // setState will be triggered by listener
   }
 
   void _goToLogin(String role) {
@@ -128,18 +141,19 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   void dispose() {
     _fadeController.dispose();
     _slideController.dispose();
+    languageNotifier.removeListener(_onLanguageChange);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = Theme.of(context).colorScheme.primary;
+    final primary = const Color(0xFF2E7D32);
     final isUrdu = _selectedLang == 'ur';
+    final isRoman = _selectedLang == 'roman';
 
-    // ✅ FORCE LTR - side navigation kabhi nahi badlega
     return Directionality(
-      textDirection: TextDirection.ltr,
+      textDirection: isRoman || !isUrdu ? TextDirection.ltr : TextDirection.rtl,
       child: Scaffold(
         body: SafeArea(
           child: FadeTransition(
@@ -152,7 +166,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                   children: [
                     const SizedBox(height: 16),
 
-                    // ── Language + Theme selector ───────────────────
+                    // Language + Theme selector
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
@@ -160,7 +174,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                         const SizedBox(width: 8),
                         _langBtn('اردو', 'ur', primary, isDark),
                         const SizedBox(width: 8),
-                        _langBtn('Roman', 'roman_ur', primary, isDark),
+                        _langBtn('Roman', 'roman', primary, isDark),
                         const SizedBox(width: 12),
                         GestureDetector(
                           onTap: () {
@@ -249,7 +263,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     const Spacer(),
 
                     Text(
-                      '🌾 HarvestMate v1.0',
+                      '🌾 HarvestMate v2.0',
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey[400],
@@ -286,12 +300,12 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: color.withValues(alpha: 0.3),
+            color: color.withAlpha(76),
             width: 2,
           ),
           boxShadow: [
             BoxShadow(
-              color: color.withValues(alpha: 0.15),
+              color: color.withAlpha(38),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
@@ -303,7 +317,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
               width: 64,
               height: 64,
               decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.12),
+                color: color.withAlpha(30),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Icon(icon, color: color, size: 36),
@@ -352,10 +366,10 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? primary.withValues(alpha: 0.15) : Colors.transparent,
+          color: isSelected ? primary.withAlpha(38) : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? primary : Colors.grey.withValues(alpha: 0.4),
+            color: isSelected ? primary : Colors.grey.withAlpha(102),
             width: 1.5,
           ),
         ),
