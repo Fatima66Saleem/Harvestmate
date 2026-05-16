@@ -14,12 +14,7 @@ class RoleSelectionScreen extends StatefulWidget {
   State<RoleSelectionScreen> createState() => _RoleSelectionScreenState();
 }
 
-class _RoleSelectionScreenState extends State<RoleSelectionScreen>
-    with TickerProviderStateMixin {
-  late AnimationController _fadeController;
-  late AnimationController _slideController;
-  late Animation<double> _fadeAnim;
-  late Animation<Offset> _slideAnim;
+class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
   String _selectedLang = 'en';
 
   final Map<String, Map<String, String>> _strings = {
@@ -58,23 +53,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
     super.initState();
     _loadLanguage();
     _checkExistingLogin();
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    );
-    _slideController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-    _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _fadeController, curve: Curves.easeIn),
-    );
-    _slideAnim = Tween<Offset>(begin: const Offset(0, 0.3), end: Offset.zero)
-        .animate(CurvedAnimation(parent: _slideController, curve: Curves.easeOut));
-    _fadeController.forward();
-    _slideController.forward();
-
-    // Listen to language changes from other screens
+    // Listen to language changes
     languageNotifier.addListener(_onLanguageChange);
   }
 
@@ -114,33 +93,21 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
   }
 
   Future<void> _changeLanguage(String lang) async {
-    await LanguageManager.changeLanguage(context, lang);
-    // setState will be triggered by listener
+    await LanguageManager.changeLanguage(lang);
+    // No need to setState here, listener will handle it
   }
 
   void _goToLogin(String role) {
     Navigator.push(
       context,
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) =>
-            LoginScreen(role: role),
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(1, 0),
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          );
-        },
+      MaterialPageRoute(
+        builder: (context) => LoginScreen(role: role),
       ),
     );
   }
 
   @override
   void dispose() {
-    _fadeController.dispose();
-    _slideController.dispose();
     languageNotifier.removeListener(_onLanguageChange);
     super.dispose();
   }
@@ -156,123 +123,117 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       textDirection: isRoman || !isUrdu ? TextDirection.ltr : TextDirection.rtl,
       child: Scaffold(
         body: SafeArea(
-          child: FadeTransition(
-            opacity: _fadeAnim,
-            child: SlideTransition(
-              position: _slideAnim,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Column(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
+            child: Column(
+              children: [
+                const SizedBox(height: 16),
+
+                // Language + Theme selector
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    const SizedBox(height: 16),
-
-                    // Language + Theme selector
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        _langBtn('EN', 'en', primary, isDark),
-                        const SizedBox(width: 8),
-                        _langBtn('اردو', 'ur', primary, isDark),
-                        const SizedBox(width: 8),
-                        _langBtn('Roman', 'roman', primary, isDark),
-                        const SizedBox(width: 12),
-                        GestureDetector(
-                          onTap: () {
-                            toggleTheme();
-                            setState(() {});
-                          },
-                          child: Container(
-                            padding: const EdgeInsets.all(6),
-                            decoration: BoxDecoration(
-                              color: isDark ? Colors.grey[800] : Colors.grey[200],
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Icon(
-                              isDark ? Icons.wb_sunny_rounded : Icons.nightlight_rounded,
-                              size: 20,
-                              color: isDark ? Colors.amber : Colors.grey[700],
-                            ),
-                          ),
+                    _langBtn('EN', 'en', primary, isDark),
+                    const SizedBox(width: 8),
+                    _langBtn('اردو', 'ur', primary, isDark),
+                    const SizedBox(width: 8),
+                    _langBtn('Roman', 'roman', primary, isDark),
+                    const SizedBox(width: 12),
+                    GestureDetector(
+                      onTap: () {
+                        toggleTheme();
+                        setState(() {});
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.grey[800] : Colors.grey[200],
+                          borderRadius: BorderRadius.circular(20),
                         ),
-                      ],
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    Lottie.asset(
-                      'assets/animations/harvest.json',
-                      height: 200,
-                      fit: BoxFit.contain,
-                      errorBuilder: (c, e, s) => Icon(
-                        Icons.agriculture_rounded,
-                        size: 100,
-                        color: primary,
+                        child: Icon(
+                          isDark ? Icons.wb_sunny_rounded : Icons.nightlight_rounded,
+                          size: 20,
+                          color: isDark ? Colors.amber : Colors.grey[700],
+                        ),
                       ),
                     ),
-
-                    const SizedBox(height: 16),
-
-                    Text(
-                      _t('welcome'),
-                      style: TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                        color: primary,
-                        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Text(
-                      _t('choose'),
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: isDark ? Colors.grey[400] : Colors.grey[600],
-                        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                      ),
-                    ),
-
-                    const SizedBox(height: 40),
-
-                    _roleCard(
-                      context,
-                      icon: Icons.agriculture_rounded,
-                      color: const Color(0xFF2E7D32),
-                      title: _t('operator'),
-                      desc: _t('operator_desc'),
-                      isDark: isDark,
-                      isUrdu: isUrdu,
-                      onTap: () => _goToLogin('operator'),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    _roleCard(
-                      context,
-                      icon: Icons.person_rounded,
-                      color: const Color(0xFFF57C00),
-                      title: _t('farmer'),
-                      desc: _t('farmer_desc'),
-                      isDark: isDark,
-                      isUrdu: isUrdu,
-                      onTap: () => _goToLogin('farmer'),
-                    ),
-
-                    const Spacer(),
-
-                    Text(
-                      '🌾 HarvestMate v2.0',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.grey[400],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
                   ],
                 ),
-              ),
+
+                const SizedBox(height: 20),
+
+                Lottie.asset(
+                  'assets/animations/harvest.json',
+                  height: 200,
+                  fit: BoxFit.contain,
+                  errorBuilder: (c, e, s) => Icon(
+                    Icons.agriculture_rounded,
+                    size: 100,
+                    color: primary,
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+
+                Text(
+                  _t('welcome'),
+                  style: TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                    color: primary,
+                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+
+                const SizedBox(height: 8),
+
+                Text(
+                  _t('choose'),
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                  ),
+                ),
+
+                const SizedBox(height: 40),
+
+                _roleCard(
+                  context,
+                  icon: Icons.agriculture_rounded,
+                  color: const Color(0xFF2E7D32),
+                  title: _t('operator'),
+                  desc: _t('operator_desc'),
+                  isDark: isDark,
+                  isUrdu: isUrdu,
+                  onTap: () => _goToLogin('operator'),
+                ),
+
+                const SizedBox(height: 16),
+
+                _roleCard(
+                  context,
+                  icon: Icons.person_rounded,
+                  color: const Color(0xFFF57C00),
+                  title: _t('farmer'),
+                  desc: _t('farmer_desc'),
+                  isDark: isDark,
+                  isUrdu: isUrdu,
+                  onTap: () => _goToLogin('farmer'),
+                ),
+
+                const Spacer(),
+
+                Text(
+                  '🌾 HarvestMate v2.0',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey[400],
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
             ),
           ),
         ),

@@ -17,8 +17,7 @@ class FasalMapScreen extends StatefulWidget {
 
 class _FasalMapScreenState extends State<FasalMapScreen>
     with TickerProviderStateMixin {
-  // Language & Data
-  String _selectedLang = 'en';
+  // Data
   String _operatorPhone = '';
   String _selectedCropFilter = 'All';
   List<FasalInfoData> _allFasals = [];
@@ -32,12 +31,22 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   Deal? _lastDeletedDeal;
   Timer? _undoTimer;
 
-  // ==================== HELPER METHODS ====================
+  // ==================== HELPER METHODS (Language-aware) ====================
+
+  String get _currentLang => languageNotifier.value;
+  bool get isUrdu => _currentLang == 'ur';
+  bool get isRoman => _currentLang == 'roman';
+
+  String _t(String en, String ur, String roman) {
+    if (_currentLang == 'ur') return ur;
+    if (_currentLang == 'roman') return roman;
+    return en;
+  }
 
   List<String> get _cropFilters {
-    if (_selectedLang == 'ur') {
+    if (_currentLang == 'ur') {
       return ['سب', 'گندم', 'چاول', 'کپاس', 'گنا', 'مکئی', 'سورج مکھی'];
-    } else if (_selectedLang == 'roman') {
+    } else if (_currentLang == 'roman') {
       return ['Sab', 'Gandum', 'Chawal', 'Kapas', 'Ganna', 'Makai', 'Suraj Mukhi'];
     }
     return ['All', 'Wheat', 'Rice', 'Cotton', 'Sugarcane', 'Corn', 'Sunflower'];
@@ -54,7 +63,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   }
 
   String _getDisplayCrop(String englishCrop) {
-    if (_selectedLang == 'ur') {
+    if (_currentLang == 'ur') {
       switch (englishCrop) {
         case 'Wheat': return 'گندم';
         case 'Rice': return 'چاول';
@@ -64,7 +73,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
         case 'Sunflower': return 'سورج مکھی';
         default: return englishCrop;
       }
-    } else if (_selectedLang == 'roman') {
+    } else if (_currentLang == 'roman') {
       switch (englishCrop) {
         case 'Wheat': return 'Gandum';
         case 'Rice': return 'Chawal';
@@ -78,15 +87,6 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     return englishCrop;
   }
 
-  String _t(String en, String ur, String roman) {
-    if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman') return roman;
-    return en;
-  }
-
-  bool get isUrdu => _selectedLang == 'ur';
-  bool get isRoman => _selectedLang == 'roman';
-
   Color _getReadyColor(double percent) {
     if (percent < 40) return Colors.red.shade600;
     if (percent < 70) return const Color(0xFFF57C00);
@@ -96,14 +96,14 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   String _formatDateTime(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
-    if (_selectedLang == 'ur') {
+    if (_currentLang == 'ur') {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} سال پہلے';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} مہینے پہلے';
       if (diff.inDays > 0) return '${diff.inDays} دن پہلے';
       if (diff.inHours > 0) return '${diff.inHours} گھنٹے پہلے';
       if (diff.inMinutes > 0) return '${diff.inMinutes} منٹ پہلے';
       return 'ابھی ابھی';
-    } else if (_selectedLang == 'roman') {
+    } else if (_currentLang == 'roman') {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} saal pehle';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} mahine pehle';
       if (diff.inDays > 0) return '${diff.inDays} din pehle';
@@ -121,13 +121,13 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   }
 
   String _getRatingText(double rating) {
-    if (_selectedLang == 'ur') {
+    if (_currentLang == 'ur') {
       if (rating <= 1.5) return 'بری';
       if (rating <= 2.5) return 'ٹھیک';
       if (rating <= 3.5) return 'اچھا';
       if (rating <= 4.5) return 'بہت اچھا';
       return 'شاندار';
-    } else if (_selectedLang == 'roman') {
+    } else if (_currentLang == 'roman') {
       if (rating <= 1.5) return 'Buri';
       if (rating <= 2.5) return 'Theek';
       if (rating <= 3.5) return 'Acha';
@@ -143,11 +143,6 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   }
 
   // ==================== DATA METHODS ====================
-
-  Future<void> _loadLanguage() async {
-    final lang = await LanguageManager.getSavedLanguage();
-    if (mounted) setState(() => _selectedLang = lang);
-  }
 
   Future<void> _loadOperatorPhone() async {
     final prefs = await SharedPreferences.getInstance();
@@ -1293,25 +1288,28 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     );
   }
 
+  // ==================== LANGUAGE CHANGE HANDLER ====================
+
+  void _onLanguageChange() {
+    if (mounted) {
+      setState(() {});
+    }
+  }
+
   // ==================== INIT & DISPOSE ====================
 
   @override
   void initState() {
     super.initState();
-    _loadLanguage();
     _loadOperatorPhone();
     _loadData();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _loadLanguage();
+    languageNotifier.addListener(_onLanguageChange);
   }
 
   @override
   void dispose() {
     _undoTimer?.cancel();
+    languageNotifier.removeListener(_onLanguageChange);
     super.dispose();
   }
 
@@ -1320,7 +1318,6 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cropFilters = _cropFilters;
     final primary = const Color(0xFF2E7D32);
 
     return Directionality(
@@ -1329,19 +1326,18 @@ class _FasalMapScreenState extends State<FasalMapScreen>
         backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
         body: Column(
           children: [
-            // Top spacing
             const SizedBox(height: 8),
 
-            // Crop Filters Bar - No green background, just border
+            // Crop Filters Bar
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               child: SizedBox(
                 height: 42,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
-                  itemCount: cropFilters.length,
+                  itemCount: _cropFilters.length,
                   itemBuilder: (context, index) {
-                    final filter = cropFilters[index];
+                    final filter = _cropFilters[index];
                     final isSelected = _selectedCropFilter == filter;
                     return Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1455,7 +1451,6 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Crop Image
                               if (firstPhoto != null)
                                 FutureBuilder<bool>(
                                   future: _checkFileExists(firstPhoto),

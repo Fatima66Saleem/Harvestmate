@@ -1,4 +1,3 @@
-// lib/screens/home/home_screen.dart
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,9 +24,6 @@ import 'package:flutter/services.dart';
 class CustomScaffold extends StatefulWidget {
   final Widget body;
   final String title;
-  final String selectedLang;
-  final bool isUrdu;
-  final bool isRoman;
   final String operatorPhone;
   final String operatorName;
   final File? profilePic;
@@ -39,9 +35,6 @@ class CustomScaffold extends StatefulWidget {
     super.key,
     required this.body,
     required this.title,
-    required this.selectedLang,
-    required this.isUrdu,
-    required this.isRoman,
     required this.operatorPhone,
     required this.operatorName,
     this.profilePic,
@@ -56,18 +49,40 @@ class CustomScaffold extends StatefulWidget {
 
 class _CustomScaffoldState extends State<CustomScaffold> {
   late String _currentScreen;
+  late String _currentLang;
 
   @override
   void initState() {
     super.initState();
     _currentScreen = widget.currentScreen;
+    _currentLang = languageNotifier.value;
+    // Listen to language changes
+    languageNotifier.addListener(_onLanguageChange);
+  }
+
+  void _onLanguageChange() {
+    if (mounted) {
+      setState(() {
+        _currentLang = languageNotifier.value;
+      });
+      widget.onLangChange();
+    }
+  }
+
+  @override
+  void dispose() {
+    languageNotifier.removeListener(_onLanguageChange);
+    super.dispose();
   }
 
   String _getDisplayText(String en, String ur, String roman) {
-    if (widget.selectedLang == 'ur') return ur;
-    if (widget.selectedLang == 'roman') return roman;
+    if (_currentLang == 'ur') return ur;
+    if (_currentLang == 'roman') return roman;
     return en;
   }
+
+  bool get isUrdu => _currentLang == 'ur';
+  bool get isRoman => _currentLang == 'roman';
 
   final List<Map<String, dynamic>> _drawerItems = [
     {'icon': Icons.home_rounded, 'label': 'Home', 'labelUr': 'ہوم', 'labelRoman': 'Home'},
@@ -93,10 +108,6 @@ class _CustomScaffoldState extends State<CustomScaffold> {
     Widget screenWidget;
     if (label == 'Home') {
       screenWidget = HomeDashboard(
-        selectedLang: widget.selectedLang,
-        getDisplayText: _getDisplayText,
-        isUrdu: widget.isUrdu,
-        isRoman: widget.isRoman,
         operatorPhone: widget.operatorPhone,
         operatorName: widget.operatorName,
         profilePic: widget.profilePic,
@@ -131,9 +142,6 @@ class _CustomScaffoldState extends State<CustomScaffold> {
         pageBuilder: (context, animation, secondaryAnimation) => CustomScaffold(
           body: screenWidget,
           title: title,
-          selectedLang: widget.selectedLang,
-          isUrdu: widget.isUrdu,
-          isRoman: widget.isRoman,
           operatorPhone: widget.operatorPhone,
           operatorName: widget.operatorName,
           profilePic: widget.profilePic,
@@ -156,69 +164,62 @@ class _CustomScaffoldState extends State<CustomScaffold> {
 
   Widget _buildLanguageToggle() {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final green = const Color(0xFF2E7D32);
 
-    return PopupMenuButton<String>(
-      offset: const Offset(0, 45),
-      color: isDark ? const Color(0xFF2A2A2A) : Colors.white,
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      icon: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: isDark ? Colors.white.withOpacity(0.15) : Colors.white.withOpacity(0.2),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              widget.selectedLang == 'en' ? '🇬🇧' : (widget.selectedLang == 'ur' ? '🇵🇰' : '🇮🇳'),
-              style: const TextStyle(fontSize: 16),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              widget.selectedLang == 'en' ? 'EN' : (widget.selectedLang == 'ur' ? 'اردو' : 'ROM'),
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.white),
-            ),
-            const Icon(Icons.arrow_drop_down, color: Colors.white, size: 20),
-          ],
-        ),
+    return Container(
+      margin: const EdgeInsets.only(right: 8),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.15),
+        borderRadius: BorderRadius.circular(20),
       ),
-      onSelected: (String value) {
-        widget.onLangChange();
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          value: 'en',
+      child: PopupMenuButton<String>(
+        offset: const Offset(0, 45),
+        color: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+        elevation: 4,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        padding: EdgeInsets.zero,
+        icon: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('🇬🇧', style: TextStyle(fontSize: 20)),
-              const SizedBox(width: 12),
-              Text('English', style: TextStyle(fontSize: 16, color: isDark ? Colors.white : Colors.black87)),
+              Text(
+                _currentLang == 'en' ? '🇬🇧' : (_currentLang == 'ur' ? '🇵🇰' : '🇮🇳'),
+                style: const TextStyle(fontSize: 16),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _currentLang == 'en' ? 'EN' : (_currentLang == 'ur' ? 'اردو' : 'ROM'),
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: Colors.white),
+              ),
+              const Icon(Icons.arrow_drop_down, color: Colors.white, size: 20),
             ],
           ),
         ),
-        PopupMenuItem(
-          value: 'ur',
-          child: Row(
-            children: [
-              const Text('🇵🇰', style: TextStyle(fontSize: 20)),
-              const SizedBox(width: 12),
-              Text('اردو', style: TextStyle(fontSize: 16, fontFamily: 'NotoNastaliqUrdu', color: isDark ? Colors.white : Colors.black87)),
-            ],
-          ),
-        ),
-        PopupMenuItem(
-          value: 'roman',
-          child: Row(
-            children: [
-              const Text('🇮🇳', style: TextStyle(fontSize: 20)),
-              const SizedBox(width: 12),
-              Text('Roman Urdu', style: TextStyle(fontSize: 16, color: isDark ? Colors.white : Colors.black87)),
-            ],
-          ),
-        ),
-      ],
+        onSelected: (String value) {
+          languageNotifier.value = value;
+          SharedPreferences.getInstance().then((prefs) {
+            prefs.setString('language', value);
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                value == 'ur' ? '✅ زبان تبدیل ہو گئی! اردو' :
+                value == 'roman' ? '✅ Language changed to Roman Urdu!' :
+                '✅ Language changed to English!',
+              ),
+              backgroundColor: green,
+              duration: const Duration(seconds: 1),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        },
+        itemBuilder: (context) => [
+          const PopupMenuItem(value: 'en', child: Row(children: [Text('🇬🇧'), SizedBox(width: 12), Text('English')])),
+          const PopupMenuItem(value: 'ur', child: Row(children: [Text('🇵🇰'), SizedBox(width: 12), Text('اردو')])),
+          const PopupMenuItem(value: 'roman', child: Row(children: [Text('🇮🇳'), SizedBox(width: 12), Text('Roman Urdu')])),
+        ],
+      ),
     );
   }
 
@@ -236,7 +237,7 @@ class _CustomScaffoldState extends State<CustomScaffold> {
         return await _showExitDialog(context);
       },
       child: Directionality(
-        textDirection: widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+        textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(
           appBar: AppBar(
             title: Text(
@@ -343,7 +344,7 @@ class _CustomScaffoldState extends State<CustomScaffold> {
                                 fontSize: 15,
                                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
                                 color: isSelected ? green : (isDark ? Colors.white70 : Colors.grey[800]),
-                                fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -363,7 +364,7 @@ class _CustomScaffoldState extends State<CustomScaffold> {
                             fontSize: 15,
                             fontWeight: FontWeight.w500,
                             color: Colors.red.withOpacity(0.8),
-                            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                            fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                           ),
                         ),
                         onTap: () {
@@ -456,7 +457,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  String _selectedLang = 'en';
   String _operatorPhone = '';
   String _operatorName = '';
   File? _profilePic;
@@ -468,11 +468,6 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     _loadData();
     _loadProfilePic();
-    languageNotifier.addListener(_onLangChange);
-  }
-
-  void _onLangChange() {
-    if (mounted) setState(() => _selectedLang = languageNotifier.value);
   }
 
   Future<void> _loadProfilePic() async {
@@ -483,19 +478,12 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  @override
-  void dispose() {
-    languageNotifier.removeListener(_onLangChange);
-    super.dispose();
-  }
-
   Future<void> _loadData() async {
     setState(() { _isLoading = true; _error = null; });
     try {
       final prefs = await SharedPreferences.getInstance();
       if (mounted) {
         setState(() {
-          _selectedLang = languageNotifier.value;
           _operatorPhone = prefs.getString('phone') ?? '';
           _operatorName = prefs.getString('name') ?? 'Operator';
           _isLoading = false;
@@ -507,13 +495,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   String _getDisplayText(String en, String ur, String roman) {
-    if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman') return roman;
+    final lang = languageNotifier.value;
+    if (lang == 'ur') return ur;
+    if (lang == 'roman') return roman;
     return en;
   }
 
-  bool get isUrdu => _selectedLang == 'ur';
-  bool get isRoman => _selectedLang == 'roman';
+  bool get isUrdu => languageNotifier.value == 'ur';
+  bool get isRoman => languageNotifier.value == 'roman';
 
   @override
   Widget build(BuildContext context) {
@@ -550,27 +539,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return CustomScaffold(
       body: HomeDashboard(
-        selectedLang: _selectedLang,
-        getDisplayText: _getDisplayText,
-        isUrdu: isUrdu,
-        isRoman: isRoman,
         operatorPhone: _operatorPhone,
         operatorName: _operatorName,
         profilePic: _profilePic,
         onScreenChange: (screen) {},
       ),
       title: _getDisplayText('Dashboard', 'ڈیش بورڈ', 'Dashboard'),
-      selectedLang: _selectedLang,
-      isUrdu: isUrdu,
-      isRoman: isRoman,
       operatorPhone: _operatorPhone,
       operatorName: _operatorName,
       profilePic: _profilePic,
       onLangChange: () {
-        setState(() {
-          _selectedLang = _selectedLang == 'en' ? 'ur' : (_selectedLang == 'ur' ? 'roman' : 'en');
-          languageNotifier.value = _selectedLang;
-        });
+        setState(() {});
       },
       onScreenChange: (screen) {},
       currentScreen: 'Home',
@@ -579,14 +558,10 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 // ============================================================
-// HOME DASHBOARD - IMPROVED UI WITH 8 QUICK ACTIONS
+// HOME DASHBOARD
 // ============================================================
 
 class HomeDashboard extends StatefulWidget {
-  final String selectedLang;
-  final String Function(String, String, String) getDisplayText;
-  final bool isUrdu;
-  final bool isRoman;
   final String operatorPhone;
   final String operatorName;
   final File? profilePic;
@@ -594,10 +569,6 @@ class HomeDashboard extends StatefulWidget {
 
   const HomeDashboard({
     super.key,
-    required this.selectedLang,
-    required this.getDisplayText,
-    required this.isUrdu,
-    required this.isRoman,
     required this.operatorPhone,
     required this.operatorName,
     this.profilePic,
@@ -621,34 +592,27 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
   late AnimationController _fadeController;
   late Animation<double> _fadeAnimation;
 
-  String _getCropName(String enName) {
-    if (widget.selectedLang == 'ur') {
-      switch (enName) {
-        case 'Wheat': return 'گندم';
-        case 'Rice': return 'چاول';
-        case 'Cotton': return 'کپاس';
-        case 'Sugarcane': return 'گنا';
-        case 'Corn': return 'مکئی';
-        case 'Sunflower': return 'سورج مکھی';
-        default: return enName;
-      }
-    } else if (widget.selectedLang == 'roman') {
-      switch (enName) {
-        case 'Wheat': return 'Gandum';
-        case 'Rice': return 'Chawal';
-        case 'Cotton': return 'Kapaas';
-        case 'Sugarcane': return 'Ganna';
-        case 'Corn': return 'Makai';
-        case 'Sunflower': return 'Sooraj Mukhi';
-        default: return enName;
-      }
+  bool get isUrdu => languageNotifier.value == 'ur';
+  bool get isRoman => languageNotifier.value == 'roman';
+
+  String _getDisplayText(String en, String ur, String roman) {
+    final lang = languageNotifier.value;
+    if (lang == 'ur') return ur;
+    if (lang == 'roman') return roman;
+    return en;
+  }
+
+  void _onLanguageChange() {
+    if (mounted) {
+      setState(() {});
+      _loadStats();
     }
-    return enName;
   }
 
   @override
   void initState() {
     super.initState();
+    languageNotifier.addListener(_onLanguageChange);
     _fadeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 800),
@@ -660,8 +624,35 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
 
   @override
   void dispose() {
+    languageNotifier.removeListener(_onLanguageChange);
     _fadeController.dispose();
     super.dispose();
+  }
+
+  String _getCropName(String enName) {
+    final lang = languageNotifier.value;
+    if (lang == 'ur') {
+      switch (enName) {
+        case 'Wheat': return 'گندم';
+        case 'Rice': return 'چاول';
+        case 'Cotton': return 'کپاس';
+        case 'Sugarcane': return 'گنا';
+        case 'Corn': return 'مکئی';
+        case 'Sunflower': return 'سورج مکھی';
+        default: return enName;
+      }
+    } else if (lang == 'roman') {
+      switch (enName) {
+        case 'Wheat': return 'Gandum';
+        case 'Rice': return 'Chawal';
+        case 'Cotton': return 'Kapaas';
+        case 'Sugarcane': return 'Ganna';
+        case 'Corn': return 'Makai';
+        case 'Sunflower': return 'Sooraj Mukhi';
+        default: return enName;
+      }
+    }
+    return enName;
   }
 
   Future<void> _loadStats() async {
@@ -726,169 +717,237 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
     final lightGreen = const Color(0xFF4CAF50);
     final darkGreen = const Color(0xFF1B5E20);
 
-    return RefreshIndicator(
-      onRefresh: _loadStats,
-      color: green,
-      child: FadeTransition(
-        opacity: _fadeAnimation,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Enhanced Profile Card with Gradient
-              TweenAnimationBuilder(
-                tween: Tween<double>(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 600),
-                builder: (context, double value, child) {
-                  return Transform.scale(
-                    scale: value.clamp(0.0, 1.0),
-                    child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
-                  );
-                },
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [primaryGreen, lightGreen, darkGreen],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+    return Directionality(
+      textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+      child: RefreshIndicator(
+        onRefresh: _loadStats,
+        color: green,
+        child: FadeTransition(
+          opacity: _fadeAnimation,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Profile Card
+                TweenAnimationBuilder(
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 600),
+                  builder: (context, double value, child) {
+                    return Transform.scale(
+                      scale: value.clamp(0.0, 1.0),
+                      child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
+                    );
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [primaryGreen, lightGreen, darkGreen],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: [
+                        BoxShadow(
+                          color: green.withOpacity(0.4),
+                          blurRadius: 20,
+                          offset: const Offset(0, 8),
+                          spreadRadius: 2,
+                        ),
+                      ],
                     ),
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: [
-                      BoxShadow(
-                        color: green.withOpacity(0.4),
-                        blurRadius: 20,
-                        offset: const Offset(0, 8),
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 75,
-                        height: 75,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 75,
+                          height: 75,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.2),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.2),
+                                blurRadius: 10,
+                                offset: const Offset(0, 3),
+                              ),
+                            ],
+                          ),
+                          child: ClipOval(
+                            child: widget.profilePic != null
+                                ? Image.file(widget.profilePic!, fit: BoxFit.cover)
+                                : Icon(Icons.agriculture_rounded, size: 42, color: Colors.white),
+                          ),
                         ),
-                        child: ClipOval(
-                          child: widget.profilePic != null
-                              ? Image.file(widget.profilePic!, fit: BoxFit.cover)
-                              : Icon(Icons.agriculture_rounded, size: 42, color: Colors.white),
-                        ),
-                      ),
-                      const SizedBox(width: 18),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(Icons.waving_hand, color: Colors.white.withOpacity(0.9), size: 18),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    widget.getDisplayText('Welcome back!', 'خوش آمدید!', 'Welcome back!'),
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      color: Colors.white.withOpacity(0.9),
-                                      fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                        const SizedBox(width: 18),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(Icons.waving_hand, color: Colors.white.withOpacity(0.9), size: 18),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      _getDisplayText('Welcome back!', 'خوش آمدید!', 'Welcome back!'),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: Colors.white.withOpacity(0.9),
+                                        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                widget.operatorName,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.white,
+                                  letterSpacing: 0.5,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withOpacity(0.2),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Directionality(
+                                  textDirection: TextDirection.ltr,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.phone, size: 12, color: Colors.white.withOpacity(0.8)),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          '+92 ${widget.operatorPhone}',
+                                          style: const TextStyle(fontSize: 13, color: Colors.white),
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              widget.operatorName,
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: Colors.white,
-                                letterSpacing: 0.5,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 6),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Statistics Section
+                TweenAnimationBuilder(
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 700),
+                  builder: (context, double value, child) {
+                    return Transform.translate(
+                      offset: Offset(0, 20 * (1 - value.clamp(0.0, 1.0))),
+                      child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(18),
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: isDark
+                            ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)]
+                            : [Colors.white, const Color(0xFFF8F9FA)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.06),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                      border: Border.all(
+                        color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: Colors.white.withOpacity(0.2),
-                                borderRadius: BorderRadius.circular(12),
+                                color: green.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Directionality(
-                                textDirection: TextDirection.ltr,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(Icons.phone, size: 12, color: Colors.white.withOpacity(0.8)),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        '+92 ${widget.operatorPhone}',
-                                        style: const TextStyle(fontSize: 13, color: Colors.white),
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                              child: Icon(Icons.analytics_rounded, color: green, size: 22),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              _getDisplayText('Statistics', 'اعدادوشمار', 'Statistics'),
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: isDark ? Colors.white : Colors.black87,
+                                letterSpacing: -0.3,
+                                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 16),
+                        if (_isLoading)
+                          const Center(child: CircularProgressIndicator())
+                        else
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildEnhancedStatBox(Icons.people_rounded, _totalFarmers.toString(), _getDisplayText('Farmers', 'کسان', 'Kisan'), const Color(0xFF1976D2), isDark),
+                                const SizedBox(width: 10),
+                                _buildEnhancedStatBox(Icons.engineering_rounded, _totalWorkers.toString(), _getDisplayText('Workers', 'مزدور', 'Mazdoor'), const Color(0xFF7B1FA2), isDark),
+                                const SizedBox(width: 10),
+                                _buildEnhancedStatBox(Icons.agriculture_rounded, _totalJobs.toString(), _getDisplayText('Jobs', 'کام', 'Kaam'), green, isDark),
+                                const SizedBox(width: 10),
+                                _buildEnhancedStatBox(Icons.check_circle_rounded, _completedJobs.toString(), _getDisplayText('Completed', 'مکمل', 'Mukammal'), const Color(0xFF4CAF50), isDark),
+                                const SizedBox(width: 10),
+                                _buildEnhancedStatBox(Icons.trending_up_rounded, 'Rs ${(_totalIncome).toStringAsFixed(0)}', _getDisplayText('Income', 'آمدن', 'Aamadan'), const Color(0xFF4CAF50), isDark),
+                                const SizedBox(width: 10),
+                                _buildEnhancedStatBox(Icons.trending_down_rounded, 'Rs ${(_totalExpense).toStringAsFixed(0)}', _getDisplayText('Expense', 'خرچہ', 'Kharcha'), Colors.red, isDark),
+                                const SizedBox(width: 10),
+                                _buildEnhancedStatBox(Icons.account_balance_wallet_rounded, 'Rs ${(_totalProfit).toStringAsFixed(0)}', _getDisplayText('Profit', 'منافع', 'Munaafa'), Colors.orange, isDark),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 24),
+                const SizedBox(height: 24),
 
-              // Statistics Section - Enhanced Design
-              TweenAnimationBuilder(
-                tween: Tween<double>(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 700),
-                builder: (context, double value, child) {
-                  return Transform.translate(
-                    offset: Offset(0, 20 * (1 - value.clamp(0.0, 1.0))),
-                    child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: isDark
-                          ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)]
-                          : [Colors.white, const Color(0xFFF8F9FA)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.06),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                    border: Border.all(
-                      color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05),
-                    ),
-                  ),
+                // Quick Actions
+                TweenAnimationBuilder(
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 800),
+                  builder: (context, double value, child) {
+                    return Transform.scale(
+                      scale: value.clamp(0.0, 1.0),
+                      child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
+                    );
+                  },
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -900,17 +959,115 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
                               color: green.withOpacity(0.1),
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: Icon(Icons.analytics_rounded, color: green, size: 22),
+                            child: Icon(Icons.flash_on_rounded, color: green, size: 22),
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            widget.getDisplayText('Statistics', 'اعدادوشمار', 'Statistics'),
+                            _getDisplayText('Quick Actions', 'فوری اقدامات', 'Quick Actions'),
                             style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                               color: isDark ? Colors.white : Colors.black87,
                               letterSpacing: -0.3,
-                              fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                              fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          int crossAxisCount = constraints.maxWidth > 600 ? 4 : 2;
+                          double aspectRatio = constraints.maxWidth > 600 ? 1.2 : 1.1;
+
+                          return GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: crossAxisCount,
+                              crossAxisSpacing: 12,
+                              mainAxisSpacing: 12,
+                              childAspectRatio: aspectRatio,
+                            ),
+                            itemCount: 8,
+                            itemBuilder: (context, index) {
+                              final actions = [
+                                {'icon': Icons.people_rounded, 'color': const Color(0xFF1976D2), 'title': _getDisplayText('Farmers', 'کسان', 'Kisan'), 'subtitle': _getDisplayText('Manage Records', 'ریکارڈز منظم کریں', 'Manage Records'), 'screen': const FarmersScreen(), 'label': 'Farmers'},
+                                {'icon': Icons.engineering_rounded, 'color': const Color(0xFF7B1FA2), 'title': _getDisplayText('Workers', 'مزدور', 'Mazdoor'), 'subtitle': _getDisplayText('Track Workforce', 'ورک فورس ٹریک کریں', 'Track Workforce'), 'screen': const WorkersScreen(), 'label': 'Workers'},
+                                {'icon': Icons.agriculture_rounded, 'color': green, 'title': _getDisplayText('Jobs', 'کام', 'Kaam'), 'subtitle': _getDisplayText('Manage Tasks', 'کاموں کا انتظام', 'Manage Tasks'), 'screen': const JobsScreen(), 'label': 'Jobs'},
+                                {'icon': Icons.bar_chart_rounded, 'color': const Color(0xFFF57C00), 'title': _getDisplayText('Profit', 'منافع', 'Munaafa'), 'subtitle': _getDisplayText('View Analytics', 'تجزیہ دیکھیں', 'View Analytics'), 'screen': const ProfitScreen(), 'label': 'Profit'},
+                                {'icon': Icons.payments_rounded, 'color': const Color(0xFF9C27B0), 'title': _getDisplayText('Payments', 'ادائیگیاں', 'Payments'), 'subtitle': _getDisplayText('Track Dues', 'واجبات ٹریک کریں', 'Track Dues'), 'screen': const FarmerPaymentsScreen(), 'label': 'Payments'},
+                                {'icon': Icons.map_rounded, 'color': const Color(0xFF00BCD4), 'title': _getDisplayText('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'), 'subtitle': _getDisplayText('Crop Locations', 'فصل کے مقامات', 'Crop Locations'), 'screen': const FasalMapScreen(), 'label': 'Fasal Map'},
+                                {'icon': Icons.handshake_rounded, 'color': const Color(0xFF795548), 'title': _getDisplayText('My Deals', 'میرے سودے', 'My Deals'), 'subtitle': _getDisplayText('Active Agreements', 'فعال معاہدے', 'Active Agreements'), 'screen': const OperatorDealsScreen(), 'label': 'My Deals'},
+                                {'icon': Icons.settings_rounded, 'color': const Color(0xFF607D8B), 'title': _getDisplayText('Settings', 'ترتیبات', 'Settings'), 'subtitle': _getDisplayText('App Preferences', 'ایپ کی ترجیحات', 'App Preferences'), 'screen': const SettingsScreen(), 'label': 'Settings'},
+                              ];
+
+                              final action = actions[index];
+                              return TweenAnimationBuilder(
+                                tween: Tween<double>(begin: 0, end: 1),
+                                duration: Duration(milliseconds: 300 + (index * 80)),
+                                curve: Curves.easeOutBack,
+                                builder: (context, double value, child) {
+                                  return Transform.scale(
+                                    scale: value.clamp(0.0, 1.0),
+                                    child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
+                                  );
+                                },
+                                child: _buildEnhancedActionCard(
+                                    action['icon'] as IconData,
+                                    action['color'] as Color,
+                                    action['title'] as String,
+                                    action['subtitle'] as String,
+                                    isDark,
+                                        () => _navigateToScreen(
+                                        context,
+                                        action['screen'] as Widget,
+                                        action['title'] as String,
+                                        action['label'] as String
+                                    )
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Recent Jobs
+                TweenAnimationBuilder(
+                  tween: Tween<double>(begin: 0, end: 1),
+                  duration: const Duration(milliseconds: 900),
+                  builder: (context, double value, child) {
+                    return Transform.translate(
+                      offset: Offset(0, 30 * (1 - value.clamp(0.0, 1.0))),
+                      child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
+                    );
+                  },
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: green.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(Icons.history_rounded, color: green, size: 22),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            _getDisplayText('Recent Jobs', 'حالیہ کام', 'Recent Jobs'),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: isDark ? Colors.white : Colors.black87,
+                              letterSpacing: -0.3,
+                              fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                             ),
                           ),
                         ],
@@ -918,215 +1075,52 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
                       const SizedBox(height: 16),
                       if (_isLoading)
                         const Center(child: CircularProgressIndicator())
-                      else
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
+                      else if (_recentJobs.isEmpty)
+                        Container(
+                          padding: const EdgeInsets.all(40),
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              colors: isDark
+                                  ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)]
+                                  : [Colors.white, const Color(0xFFF8F9FA)],
+                            ),
+                            borderRadius: BorderRadius.circular(24),
+                            border: Border.all(color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05)),
+                          ),
+                          child: Column(
                             children: [
-                              _buildEnhancedStatBox(Icons.people_rounded, _totalFarmers.toString(), widget.getDisplayText('Farmers', 'کسان', 'Kisan'), const Color(0xFF1976D2), isDark),
-                              const SizedBox(width: 10),
-                              _buildEnhancedStatBox(Icons.engineering_rounded, _totalWorkers.toString(), widget.getDisplayText('Workers', 'مزدور', 'Mazdoor'), const Color(0xFF7B1FA2), isDark),
-                              const SizedBox(width: 10),
-                              _buildEnhancedStatBox(Icons.agriculture_rounded, _totalJobs.toString(), widget.getDisplayText('Jobs', 'کام', 'Kaam'), green, isDark),
-                              const SizedBox(width: 10),
-                              _buildEnhancedStatBox(Icons.check_circle_rounded, _completedJobs.toString(), widget.getDisplayText('Completed', 'مکمل', 'Mukammal'), const Color(0xFF4CAF50), isDark),
-                              const SizedBox(width: 10),
-                              _buildEnhancedStatBox(Icons.trending_up_rounded, 'Rs ${(_totalIncome).toStringAsFixed(0)}', widget.getDisplayText('Income', 'آمدن', 'Aamadan'), const Color(0xFF4CAF50), isDark),
-                              const SizedBox(width: 10),
-                              _buildEnhancedStatBox(Icons.trending_down_rounded, 'Rs ${(_totalExpense).toStringAsFixed(0)}', widget.getDisplayText('Expense', 'خرچہ', 'Kharcha'), Colors.red, isDark),
-                              const SizedBox(width: 10),
-                              _buildEnhancedStatBox(Icons.account_balance_wallet_rounded, 'Rs ${(_totalProfit).toStringAsFixed(0)}', widget.getDisplayText('Profit', 'منافع', 'Munaafa'), Colors.orange, isDark),
+                              Icon(Icons.inbox_rounded, size: 60, color: Colors.grey.withOpacity(0.4)),
+                              const SizedBox(height: 16),
+                              Text(
+                                _getDisplayText('No jobs yet', 'ابھی کوئی کام نہیں', 'No jobs yet'),
+                                style: TextStyle(fontSize: 16, color: Colors.grey[500]),
+                              ),
                             ],
                           ),
-                        ),
+                        )
+                      else
+                        ..._recentJobs.asMap().entries.map((entry) {
+                          int index = entry.key;
+                          var job = entry.value;
+                          return TweenAnimationBuilder(
+                            tween: Tween<double>(begin: 0, end: 1),
+                            duration: Duration(milliseconds: 400 + (index * 120)),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, double value, child) {
+                              return Transform.translate(
+                                offset: Offset(-30 * (1 - value.clamp(0.0, 1.0)), 0),
+                                child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
+                              );
+                            },
+                            child: _buildEnhancedJobCard(job, isDark, green),
+                          );
+                        }),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(height: 24),
-
-              // Quick Actions - Now 8 Items
-              TweenAnimationBuilder(
-                tween: Tween<double>(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 800),
-                builder: (context, double value, child) {
-                  return Transform.scale(
-                    scale: value.clamp(0.0, 1.0),
-                    child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
-                  );
-                },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: green.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(Icons.flash_on_rounded, color: green, size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          widget.getDisplayText('Quick Actions', 'فوری اقدامات', 'Quick Actions'),
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : Colors.black87,
-                            letterSpacing: -0.3,
-                            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        int crossAxisCount = constraints.maxWidth > 600 ? 4 : 2;
-                        double aspectRatio = constraints.maxWidth > 600 ? 1.2 : 1.1;
-
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: crossAxisCount,
-                            crossAxisSpacing: 12,
-                            mainAxisSpacing: 12,
-                            childAspectRatio: aspectRatio,
-                          ),
-                          itemCount: 8,
-                          itemBuilder: (context, index) {
-                            final actions = [
-                              {'icon': Icons.people_rounded, 'color': const Color(0xFF1976D2), 'title': widget.getDisplayText('Farmers', 'کسان', 'Kisan'), 'subtitle': widget.getDisplayText('Manage Records', 'ریکارڈز منظم کریں', 'Manage Records'), 'screen': const FarmersScreen(), 'label': 'Farmers'},
-                              {'icon': Icons.engineering_rounded, 'color': const Color(0xFF7B1FA2), 'title': widget.getDisplayText('Workers', 'مزدور', 'Mazdoor'), 'subtitle': widget.getDisplayText('Track Workforce', 'ورک فورس ٹریک کریں', 'Track Workforce'), 'screen': const WorkersScreen(), 'label': 'Workers'},
-                              {'icon': Icons.agriculture_rounded, 'color': green, 'title': widget.getDisplayText('Jobs', 'کام', 'Kaam'), 'subtitle': widget.getDisplayText('Manage Tasks', 'کاموں کا انتظام', 'Manage Tasks'), 'screen': const JobsScreen(), 'label': 'Jobs'},
-                              {'icon': Icons.bar_chart_rounded, 'color': const Color(0xFFF57C00), 'title': widget.getDisplayText('Profit', 'منافع', 'Munaafa'), 'subtitle': widget.getDisplayText('View Analytics', 'تجزیہ دیکھیں', 'View Analytics'), 'screen': const ProfitScreen(), 'label': 'Profit'},
-                              {'icon': Icons.payments_rounded, 'color': const Color(0xFF9C27B0), 'title': widget.getDisplayText('Payments', 'ادائیگیاں', 'Payments'), 'subtitle': widget.getDisplayText('Track Dues', 'واجبات ٹریک کریں', 'Track Dues'), 'screen': const FarmerPaymentsScreen(), 'label': 'Payments'},
-                              {'icon': Icons.map_rounded, 'color': const Color(0xFF00BCD4), 'title': widget.getDisplayText('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'), 'subtitle': widget.getDisplayText('Crop Locations', 'فصل کے مقامات', 'Crop Locations'), 'screen': const FasalMapScreen(), 'label': 'Fasal Map'},
-                              {'icon': Icons.handshake_rounded, 'color': const Color(0xFF795548), 'title': widget.getDisplayText('My Deals', 'میرے سودے', 'My Deals'), 'subtitle': widget.getDisplayText('Active Agreements', 'فعال معاہدے', 'Active Agreements'), 'screen': const OperatorDealsScreen(), 'label': 'My Deals'},
-                              {'icon': Icons.settings_rounded, 'color': const Color(0xFF607D8B), 'title': widget.getDisplayText('Settings', 'ترتیبات', 'Settings'), 'subtitle': widget.getDisplayText('App Preferences', 'ایپ کی ترجیحات', 'App Preferences'), 'screen': const SettingsScreen(), 'label': 'Settings'},
-                            ];
-
-                            final action = actions[index];
-                            return TweenAnimationBuilder(
-                              tween: Tween<double>(begin: 0, end: 1),
-                              duration: Duration(milliseconds: 300 + (index * 80)),
-                              curve: Curves.easeOutBack,
-                              builder: (context, double value, child) {
-                                return Transform.scale(
-                                  scale: value.clamp(0.0, 1.0),
-                                  child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
-                                );
-                              },
-                              child: _buildEnhancedActionCard(
-                                  action['icon'] as IconData,
-                                  action['color'] as Color,
-                                  action['title'] as String,
-                                  action['subtitle'] as String,
-                                  isDark,
-                                      () => _navigateToScreen(
-                                      context,
-                                      action['screen'] as Widget,
-                                      action['title'] as String,
-                                      action['label'] as String
-                                  )
-                              ),
-                            );
-                          },
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 24),
-
-              // Recent Jobs - Enhanced
-              TweenAnimationBuilder(
-                tween: Tween<double>(begin: 0, end: 1),
-                duration: const Duration(milliseconds: 900),
-                builder: (context, double value, child) {
-                  return Transform.translate(
-                    offset: Offset(0, 30 * (1 - value.clamp(0.0, 1.0))),
-                    child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
-                  );
-                },
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: green.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Icon(Icons.history_rounded, color: green, size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          widget.getDisplayText('Recent Jobs', 'حالیہ کام', 'Recent Jobs'),
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: isDark ? Colors.white : Colors.black87,
-                            letterSpacing: -0.3,
-                            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    if (_isLoading)
-                      const Center(child: CircularProgressIndicator())
-                    else if (_recentJobs.isEmpty)
-                      Container(
-                        padding: const EdgeInsets.all(40),
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            colors: isDark
-                                ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)]
-                                : [Colors.white, const Color(0xFFF8F9FA)],
-                          ),
-                          borderRadius: BorderRadius.circular(24),
-                          border: Border.all(color: isDark ? Colors.white.withOpacity(0.05) : Colors.black.withOpacity(0.05)),
-                        ),
-                        child: Column(
-                          children: [
-                            Icon(Icons.inbox_rounded, size: 60, color: Colors.grey.withOpacity(0.4)),
-                            const SizedBox(height: 16),
-                            Text(
-                              widget.getDisplayText('No jobs yet', 'ابھی کوئی کام نہیں', 'No jobs yet'),
-                              style: TextStyle(fontSize: 16, color: Colors.grey[500]),
-                            ),
-                          ],
-                        ),
-                      )
-                    else
-                      ..._recentJobs.asMap().entries.map((entry) {
-                        int index = entry.key;
-                        var job = entry.value;
-                        return TweenAnimationBuilder(
-                          tween: Tween<double>(begin: 0, end: 1),
-                          duration: Duration(milliseconds: 400 + (index * 120)),
-                          curve: Curves.easeOutCubic,
-                          builder: (context, double value, child) {
-                            return Transform.translate(
-                              offset: Offset(-30 * (1 - value.clamp(0.0, 1.0)), 0),
-                              child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
-                            );
-                          },
-                          child: _buildEnhancedJobCard(job, isDark, green),
-                        );
-                      }),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
         ),
       ),
@@ -1144,15 +1138,10 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
         pageBuilder: (context, animation, secondaryAnimation) => CustomScaffold(
           body: screen,
           title: title,
-          selectedLang: widget.selectedLang,
-          isUrdu: widget.isUrdu,
-          isRoman: widget.isRoman,
           operatorPhone: widget.operatorPhone,
           operatorName: widget.operatorName,
           profilePic: widget.profilePic,
-          onLangChange: () {
-            // Handle language change
-          },
+          onLangChange: () {},
           onScreenChange: (screenName) {
             if (widget.onScreenChange != null) {
               widget.onScreenChange!(screenName);
@@ -1229,7 +1218,7 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
               fontSize: 10,
               color: Colors.grey[500],
               fontWeight: FontWeight.w500,
-              fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+              fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
             ),
             textAlign: TextAlign.center,
             maxLines: 2,
@@ -1287,7 +1276,7 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
                   fontWeight: FontWeight.w700,
                   color: isDark ? Colors.white : const Color(0xFF1A1A1A),
                   letterSpacing: -0.3,
-                  fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -1302,7 +1291,7 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
                   fontSize: 10,
                   color: Colors.grey[500],
                   fontWeight: FontWeight.w500,
-                  fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                 ),
                 textAlign: TextAlign.center,
                 maxLines: 1,
@@ -1368,7 +1357,7 @@ class _HomeDashboardState extends State<HomeDashboard> with SingleTickerProvider
                     fontSize: 16,
                     color: isDark ? Colors.white : Colors.black87,
                     letterSpacing: -0.3,
-                    fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

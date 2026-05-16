@@ -40,7 +40,7 @@ class DataSyncNotifier extends ChangeNotifier {
 final dataSyncNotifier = DataSyncNotifier();
 
 // ============================================================
-// FARMER HOME SCREEN (WITH HARVESTMATE BRANDING)
+// FARMER HOME SCREEN (FIXED - NO OVERFLOW, SCREEN NAMES IN APPBAR)
 // ============================================================
 
 class FarmerHomeScreen extends StatefulWidget {
@@ -65,10 +65,15 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
   List<String> _getNavTitles() {
     if (_selectedLang == 'ur') {
       return ['ہوم', 'میری فصل', 'آپریٹرز', 'سودے', 'پروفائل'];
-    } else if (_selectedLang == 'roman_ur') {
+    } else if (_selectedLang == 'roman') {
       return ['Ghar', 'Meri Fasal', 'Operators', 'Saude', 'Profile'];
     }
     return ['Home', 'My Crop', 'Operators', 'Deals', 'Profile'];
+  }
+
+  String _getScreenTitle() {
+    final titles = _getNavTitles();
+    return titles[_currentIndex];
   }
 
   @override
@@ -128,11 +133,12 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
 
   String _t(String en, String ur, String roman) {
     if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman_ur') return roman;
+    if (_selectedLang == 'roman') return roman;
     return en;
   }
 
   bool get isUrdu => _selectedLang == 'ur';
+  bool get isRoman => _selectedLang == 'roman';
 
   Future<bool> _onWillPop() async {
     if (_currentIndex != 0) {
@@ -190,6 +196,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
       selectedLang: _selectedLang,
       t: _t,
       isUrdu: isUrdu,
+      isRoman: isRoman,
       farmerName: _farmerName,
       farmerPhone: _farmerPhone,
       profilePic: _profilePic,
@@ -199,6 +206,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
       selectedLang: _selectedLang,
       t: _t,
       isUrdu: isUrdu,
+      isRoman: isRoman,
       farmerPhone: _farmerPhone,
       farmerName: _farmerName,
     ),
@@ -206,18 +214,21 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
       selectedLang: _selectedLang,
       t: _t,
       isUrdu: isUrdu,
+      isRoman: isRoman,
       farmerPhone: _farmerPhone,
     ),
     MyDealsScreen(
       selectedLang: _selectedLang,
       t: _t,
       isUrdu: isUrdu,
+      isRoman: isRoman,
       farmerPhone: _farmerPhone,
     ),
     FarmerProfileScreen(
       selectedLang: _selectedLang,
       t: _t,
       isUrdu: isUrdu,
+      isRoman: isRoman,
       farmerPhone: _farmerPhone,
       farmerName: _farmerName,
       onLogout: _logout,
@@ -274,45 +285,51 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
         textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(
           appBar: AppBar(
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: const Icon(
-                    Icons.agriculture_rounded,
-                    size: 20,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'HarvestMate',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  '🌾',
-                  style: TextStyle(
-                    fontSize: 18,
-                    color: Colors.white,
-                  ),
-                ),
-              ],
+            title: Text(
+              _getScreenTitle(),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+              ),
             ),
             centerTitle: true,
             elevation: 0,
             backgroundColor: orange,
             foregroundColor: Colors.white,
+            // Language Dropdown in AppBar - Right Side
+            actions: [
+              Container(
+                margin: const EdgeInsets.only(right: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: DropdownButton<String>(
+                  value: _selectedLang,
+                  underline: const SizedBox(),
+                  icon: Icon(Icons.language, color: Colors.white, size: 20),
+                  dropdownColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Colors.white,
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'en', child: Text('EN 🇬🇧')),
+                    DropdownMenuItem(value: 'ur', child: Text('اردو 🇵🇰')),
+                    DropdownMenuItem(value: 'roman', child: Text('Roman 🇵🇰')),
+                  ],
+                  onChanged: (value) {
+                    if (value != null) {
+                      languageNotifier.value = value;
+                      setState(() => _selectedLang = value);
+                    }
+                  },
+                ),
+              ),
+            ],
           ),
           drawer: Drawer(
             backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
@@ -321,7 +338,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
               children: [
                 Container(
                   width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 50, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(20, 50, 20, 24),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(colors: [orange, orange.withValues(alpha: 0.8)], begin: Alignment.topLeft, end: Alignment.bottomRight),
                   ),
@@ -329,78 +346,61 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       CircleAvatar(
-                        radius: 30,
+                        radius: 32,
                         backgroundColor: Colors.white.withValues(alpha: 0.2),
                         backgroundImage: _profilePic != null ? FileImage(_profilePic!) : null,
-                        child: _profilePic == null ? const Icon(Icons.person_rounded, size: 35, color: Colors.white) : null,
+                        child: _profilePic == null ? const Icon(Icons.person_rounded, size: 38, color: Colors.white) : null,
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       Text(
                         _farmerName,
                         style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                       ),
+                      const SizedBox(height: 4),
                       Text(
                         '+92 $_farmerPhone',
-                        style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.8)),
+                        style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.8)),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(20)),
                         child: Text(
                           _t('Farmer', 'کسان', 'Kisan'),
-                          style: const TextStyle(fontSize: 11, color: Colors.white),
+                          style: const TextStyle(fontSize: 12, color: Colors.white),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 Expanded(
                   child: ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
                     children: List.generate(5, (i) {
                       final icons = [Icons.home_outlined, Icons.grass_outlined, Icons.people_outline, Icons.handshake_outlined, Icons.person_outline];
                       final selIcons = [Icons.home_rounded, Icons.grass_rounded, Icons.people_rounded, Icons.handshake_rounded, Icons.person_rounded];
                       final isSelected = _currentIndex == i;
                       return ListTile(
-                        leading: Icon(isSelected ? selIcons[i] : icons[i], color: isSelected ? orange : (isDark ? Colors.grey[400] : Colors.grey[600]), size: 22),
-                        title: Text(navTitles[i],
-                            style: TextStyle(fontSize: 14, fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                                color: isSelected ? orange : (isDark ? Colors.white : Colors.black), fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+                        leading: Icon(isSelected ? selIcons[i] : icons[i], color: isSelected ? orange : (isDark ? Colors.grey[400] : Colors.grey[600]), size: 24),
+                        title: Text(
+                          navTitles[i],
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                            color: isSelected ? orange : (isDark ? Colors.white : Colors.black),
+                            fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                          ),
+                        ),
                         selected: isSelected,
                         selectedTileColor: orange.withValues(alpha: 0.1),
                         onTap: () { _navigate(i); Navigator.pop(context); },
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       );
                     }),
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  child: Row(children: [
-                    const Icon(Icons.language, size: 18),
-                    const SizedBox(width: 8),
-                    Text(_t('Language', 'زبان', 'Language')),
-                    const Spacer(),
-                    DropdownButton<String>(
-                      value: _selectedLang,
-                      underline: const SizedBox(),
-                      items: const [
-                        DropdownMenuItem(value: 'en', child: Text('English 🇬🇧')),
-                        DropdownMenuItem(value: 'ur', child: Text('اردو 🇵🇰')),
-                        DropdownMenuItem(value: 'roman_ur', child: Text('Roman Urdu')),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) {
-                          languageNotifier.value = value;
-                          setState(() => _selectedLang = value);
-                          Navigator.pop(context);
-                        }
-                      },
-                    ),
-                  ]),
-                ),
+                const Divider(height: 1),
                 Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -408,20 +408,24 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
                       Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.agriculture_rounded, size: 12, color: Color(0xFFF57C00)),
-                          const SizedBox(width: 4),
+                          const Icon(Icons.agriculture_rounded, size: 14, color: Color(0xFFF57C00)),
+                          const SizedBox(width: 6),
                           Text(
                             'HarvestMate 🌾',
                             style: TextStyle(
-                              fontSize: 11,
+                              fontSize: 12,
                               fontWeight: FontWeight.w500,
                               color: orange,
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 4),
-                      Text('v1.0 | Riphah International University', style: TextStyle(fontSize: 9, color: Colors.grey[500]), textAlign: TextAlign.center),
+                      const SizedBox(height: 6),
+                      Text(
+                        'v1.0 | Riphah International University',
+                        style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                        textAlign: TextAlign.center,
+                      ),
                     ],
                   ),
                 ),
@@ -443,13 +447,14 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
 }
 
 // ============================================================
-// FARMER DASHBOARD (COMPLETE FIXED)
+// FARMER DASHBOARD (SAME AS BEFORE - NO CHANGES NEEDED)
 // ============================================================
 
 class FarmerDashboard extends StatefulWidget {
   final String selectedLang;
   final String Function(String, String, String) t;
   final bool isUrdu;
+  final bool isRoman;
   final String farmerName;
   final String farmerPhone;
   final File? profilePic;
@@ -460,6 +465,7 @@ class FarmerDashboard extends StatefulWidget {
     required this.selectedLang,
     required this.t,
     required this.isUrdu,
+    required this.isRoman,
     required this.farmerName,
     required this.farmerPhone,
     this.profilePic,
@@ -530,18 +536,14 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              // PROFILE CARD
               _buildProfileCard(isDark, orange),
-              const SizedBox(height: 24),
-              // STATISTICS SECTION
+              const SizedBox(height: 20),
               _buildStatsSection(isDark, orange),
-              const SizedBox(height: 24),
-              // QUICK ACTIONS
+              const SizedBox(height: 20),
               _buildQuickActions(isDark, orange),
-              const SizedBox(height: 24),
-              // TIPS SECTION
+              const SizedBox(height: 20),
               _buildTipsSection(isDark),
-              const SizedBox(height: 32),
+              const SizedBox(height: 24),
             ],
           ),
         ),
@@ -555,26 +557,33 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: isDark ? [const Color(0xFF7B3F00), const Color(0xFFF57C00)] : [const Color(0xFFF57C00), const Color(0xFFFF9800)],
+          colors: [orange, orange.withValues(alpha: 0.85)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [BoxShadow(color: orange.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 8))],
+        boxShadow: [
+          BoxShadow(
+            color: orange.withValues(alpha: 0.3),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
           Container(
-            width: 70, height: 70,
+            width: 72,
+            height: 72,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.2),
               shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
+              border: Border.all(color: Colors.white, width: 2.5),
             ),
             child: ClipOval(
               child: widget.profilePic != null
                   ? Image.file(widget.profilePic!, fit: BoxFit.cover)
-                  : Icon(Icons.person_rounded, size: 45, color: Colors.white),
+                  : Icon(Icons.person_rounded, size: 48, color: Colors.white),
             ),
           ),
           const SizedBox(width: 16),
@@ -584,20 +593,32 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
               children: [
                 Text(
                   widget.t('Welcome back!', 'خوش آمدید!', 'Khush Amdeed!'),
-                  style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.8), fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
-                ),
-                Text(
-                  widget.farmerName,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                  ),
                 ),
                 const SizedBox(height: 4),
+                Text(
+                  widget.farmerName,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 6),
                 Row(
                   children: [
-                    Icon(Icons.phone_rounded, size: 14, color: Colors.white.withValues(alpha: 0.8)),
+                    Icon(Icons.phone_rounded, size: 14, color: Colors.white.withValues(alpha: 0.85)),
                     const SizedBox(width: 6),
                     Text(
                       '+92 ${widget.farmerPhone}',
-                      style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.85)),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
                     ),
                   ],
                 ),
@@ -612,7 +633,7 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
             ),
             child: Text(
               widget.t('Farmer', 'کسان', 'Kisan'),
-              style: const TextStyle(fontSize: 11, color: Colors.white),
+              style: const TextStyle(fontSize: 12, color: Colors.white),
             ),
           ),
         ],
@@ -626,7 +647,13 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -634,14 +661,19 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
           Row(
             children: [
               Icon(Icons.analytics_rounded, color: orange, size: 22),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Text(
                 widget.t('Statistics', 'اعدادوشمار', 'Statistics'),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+                style: TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : Colors.black,
+                  fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           if (_isLoadingStats)
             const Center(child: CircularProgressIndicator())
           else
@@ -690,7 +722,7 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
           borderRadius: BorderRadius.circular(16),
@@ -699,18 +731,23 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
         child: Column(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
+              padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: color.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: color, size: 22),
+              child: Icon(icon, color: color, size: 24),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Text(
               value,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black,
+              ),
             ),
+            const SizedBox(height: 4),
             Text(
               label,
               style: TextStyle(fontSize: 11, color: Colors.grey[500]),
@@ -728,49 +765,52 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       children: [
         Text(
           widget.t('Quick Actions', 'فوری اقدامات', 'Quick Actions'),
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+          ),
         ),
         const SizedBox(height: 16),
-        Center(
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 14,
-            runSpacing: 14,
-            children: [
-              _buildActionCard(
-                icon: Icons.grass_rounded,
-                color: const Color(0xFF2E7D32),
-                title: widget.t('My Crop', 'میری فصل', 'Meri Fasal'),
-                subtitle: widget.t('Upload & edit', 'اپلوڈ اور ترمیم', 'Upload & edit'),
-                isDark: isDark,
-                onTap: () => widget.onNavigate(1),
-              ),
-              _buildActionCard(
-                icon: Icons.people_rounded,
-                color: const Color(0xFF1976D2),
-                title: widget.t('Operators', 'آپریٹرز', 'Operators'),
-                subtitle: widget.t('Find operators', 'آپریٹرز ڈھونڈیں', 'Operators dhundein'),
-                isDark: isDark,
-                onTap: () => widget.onNavigate(2),
-              ),
-              _buildActionCard(
-                icon: Icons.handshake_rounded,
-                color: const Color(0xFFF57C00),
-                title: widget.t('My Deals', 'میرے سودے', 'Mere Saude'),
-                subtitle: widget.t('View deals', 'سودے دیکھیں', 'Saude dekhein'),
-                isDark: isDark,
-                onTap: () => widget.onNavigate(3),
-              ),
-              _buildActionCard(
-                icon: Icons.person_rounded,
-                color: const Color(0xFF7B1FA2),
-                title: widget.t('Profile', 'پروفائل', 'Profile'),
-                subtitle: widget.t('My account', 'میرا اکاؤنٹ', 'Mera account'),
-                isDark: isDark,
-                onTap: () => widget.onNavigate(4),
-              ),
-            ],
-          ),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 14,
+          runSpacing: 14,
+          children: [
+            _buildActionCard(
+              icon: Icons.grass_rounded,
+              color: const Color(0xFF2E7D32),
+              title: widget.t('My Crop', 'میری فصل', 'Meri Fasal'),
+              subtitle: widget.t('Upload & edit', 'اپلوڈ اور ترمیم', 'Upload & edit'),
+              isDark: isDark,
+              onTap: () => widget.onNavigate(1),
+            ),
+            _buildActionCard(
+              icon: Icons.people_rounded,
+              color: const Color(0xFF1976D2),
+              title: widget.t('Operators', 'آپریٹرز', 'Operators'),
+              subtitle: widget.t('Find operators', 'آپریٹرز ڈھونڈیں', 'Operators dhundein'),
+              isDark: isDark,
+              onTap: () => widget.onNavigate(2),
+            ),
+            _buildActionCard(
+              icon: Icons.handshake_rounded,
+              color: const Color(0xFFF57C00),
+              title: widget.t('My Deals', 'میرے سودے', 'Mere Saude'),
+              subtitle: widget.t('View deals', 'سودے دیکھیں', 'Saude dekhein'),
+              isDark: isDark,
+              onTap: () => widget.onNavigate(3),
+            ),
+            _buildActionCard(
+              icon: Icons.person_rounded,
+              color: const Color(0xFF7B1FA2),
+              title: widget.t('Profile', 'پروفائل', 'Profile'),
+              subtitle: widget.t('My account', 'میرا اکاؤنٹ', 'Mera account'),
+              isDark: isDark,
+              onTap: () => widget.onNavigate(4),
+            ),
+          ],
         ),
       ],
     );
@@ -789,33 +829,50 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       child: GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
             color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
             borderRadius: BorderRadius.circular(20),
-            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.12), blurRadius: 12, offset: const Offset(0, 4))],
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: 0.1),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
             border: Border.all(color: color.withValues(alpha: 0.2)),
           ),
           child: Column(
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(14)),
-                child: Icon(icon, color: color, size: 28),
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, color: color, size: 30),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Text(
                 title,
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                  fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
               Text(
                 subtitle,
-                style: TextStyle(fontSize: 11, color: Colors.grey[500], fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Colors.grey[500],
+                  fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                ),
               ),
             ],
           ),
-
         ),
       ),
     );
@@ -826,35 +883,57 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          widget.t('Tips & Insights 🌱', 'نکات اور بصیرت 🌱', 'Tips aur Baseerat 🌱'),
-          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
+          widget.t('Tips & Insights', 'نکات اور بصیرت', 'Tips aur Baseerat'),
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.bold,
+            color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+          ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         _buildTipCard(
           icon: Icons.photo_camera,
           title: widget.t('Clear Photos', 'واضح تصاویر', 'Wazeh Tasaveer'),
-          description: widget.t('Upload clear crop photos for better matching', 'بہتر میچنگ کے لیے واضح تصاویر اپلوڈ کریں', 'Behtar matching ke liye wazeh photos upload karein'),
+          description: widget.t(
+            'Upload clear crop photos for better matching',
+            'بہتر میچنگ کے لیے واضح تصاویر اپلوڈ کریں',
+            'Behtar matching ke liye wazeh photos upload karein',
+          ),
           isDark: isDark,
         ),
         const SizedBox(height: 12),
         _buildTipCard(
           icon: Icons.star_rate,
           title: widget.t('Rate Operators', 'آپریٹرز کو ریٹ کریں', 'Operators Ko Rate Karein'),
-          description: widget.t('Rate operators after harvest for better service', 'کٹائی کے بعد آپریٹر کو ریٹ کریں', 'Katai ke baad operator ko rate karein'),
+          description: widget.t(
+            'Rate operators after harvest for better service',
+            'کٹائی کے بعد آپریٹر کو ریٹ کریں',
+            'Katai ke baad operator ko rate karein',
+          ),
           isDark: isDark,
         ),
         const SizedBox(height: 12),
         _buildTipCard(
           icon: Icons.notifications_active,
           title: widget.t('Stay Updated', 'اپ ڈیٹ رہیں', 'Update Rahein'),
-          description: widget.t('Enable notifications for new deals', 'نئے سودوں کے لیے اطلاعات کو فعال کریں', 'Naye saudon ke liye ittilaat ko faaal karein'),
+          description: widget.t(
+            'Enable notifications for new deals',
+            'نئے سودوں کے لیے اطلاعات کو فعال کریں',
+            'Naye saudon ke liye ittilaat ko faaal karein',
+          ),
           isDark: isDark,
         ),
       ],
     );
   }
 
-  Widget _buildTipCard({required IconData icon, required String title, required String description, required bool isDark}) {
+  Widget _buildTipCard({
+    required IconData icon,
+    required String title,
+    required String description,
+    required bool isDark,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -866,8 +945,11 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: const Color(0xFF2E7D32).withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF2E7D32).withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(14),
+            ),
             child: Icon(icon, color: const Color(0xFF2E7D32), size: 24),
           ),
           const SizedBox(width: 14),
@@ -875,9 +957,25 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black)),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? Colors.white : Colors.black,
+                    fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text(description, style: TextStyle(fontSize: 12, color: Colors.grey[500], height: 1.4)),
+                Text(
+                  description,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.grey[500],
+                    height: 1.4,
+                    fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                  ),
+                ),
               ],
             ),
           ),
@@ -887,13 +985,17 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
   }
 }
 // ============================================================
-// FASAL STATUS SCREEN (FIXED - Language Change Error)
+// FASAL STATUS SCREEN (COMPLETE - NO TITLE, TABS AT TOP)
+// ============================================================
+// ============================================================
+// FASAL STATUS SCREEN (FIXED - No Overflow, No Orange Background)
 // ============================================================
 
 class FasalStatusScreen extends StatefulWidget {
   final String selectedLang;
   final String Function(String, String, String) t;
   final bool isUrdu;
+  final bool isRoman;
   final String farmerPhone;
   final String farmerName;
 
@@ -902,6 +1004,7 @@ class FasalStatusScreen extends StatefulWidget {
     required this.selectedLang,
     required this.t,
     required this.isUrdu,
+    required this.isRoman,
     required this.farmerPhone,
     required this.farmerName,
   });
@@ -948,15 +1051,14 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
   late Animation<double> _fadeAnimation;
 
   List<String> _getCropsList() {
-    if (widget.selectedLang == 'ur') {
+    if (widget.isUrdu) {
       return ['گندم', 'چاول', 'کپاس', 'گنا', 'مکئی', 'سورج مکھی', 'دیگر'];
-    } else if (widget.selectedLang == 'roman_ur') {
+    } else if (widget.isRoman) {
       return ['Gandum', 'Chawal', 'Kapas', 'Ganna', 'Makai', 'Suraj Mukhi', 'Other'];
     }
     return ['Wheat', 'Rice', 'Cotton', 'Sugarcane', 'Corn', 'Sunflower', 'Other'];
   }
 
-  // ✅ FIX: Get valid crop type for current language
   String _getValidCropType() {
     final cropsList = _getCropsList();
     if (cropsList.contains(_cropType)) {
@@ -965,7 +1067,6 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
     return cropsList[0];
   }
 
-  // ✅ FIX: Update crop type when language changes
   void _updateCropTypeForLanguage() {
     final displayCrop = _getDisplayCrop(_getEnglishCrop(_cropType));
     final cropsList = _getCropsList();
@@ -987,7 +1088,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
   }
 
   String _getDisplayCrop(String englishCrop) {
-    if (widget.selectedLang == 'ur') {
+    if (widget.isUrdu) {
       switch(englishCrop) {
         case 'Wheat': return 'گندم';
         case 'Rice': return 'چاول';
@@ -997,7 +1098,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
         case 'Sunflower': return 'سورج مکھی';
         default: return englishCrop;
       }
-    } else if (widget.selectedLang == 'roman_ur') {
+    } else if (widget.isRoman) {
       switch(englishCrop) {
         case 'Wheat': return 'Gandum';
         case 'Rice': return 'Chawal';
@@ -1012,8 +1113,8 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
   }
 
   String _t(String en, String ur, String roman) {
-    if (widget.selectedLang == 'ur') return ur;
-    if (widget.selectedLang == 'roman_ur') return roman;
+    if (widget.isUrdu) return ur;
+    if (widget.isRoman) return roman;
     return en;
   }
 
@@ -1027,14 +1128,14 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
     final now = DateTime.now();
     final diff = now.difference(dateTime);
 
-    if (widget.selectedLang == 'ur') {
+    if (widget.isUrdu) {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} سال پہلے';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} مہینے پہلے';
       if (diff.inDays > 0) return '$diff دن پہلے';
       if (diff.inHours > 0) return '${diff.inHours} گھنٹے پہلے';
       if (diff.inMinutes > 0) return '${diff.inMinutes} منٹ پہلے';
       return 'ابھی ابھی';
-    } else if (widget.selectedLang == 'roman_ur') {
+    } else if (widget.isRoman) {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} saal pehle';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} mahine pehle';
       if (diff.inDays > 0) return '$diff din pehle';
@@ -1055,16 +1156,14 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(message),
+        content: Text(message, style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
         backgroundColor: color,
         duration: Duration(seconds: duration),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
-
-  // ==================== Data Methods ====================
 
   Future<void> _loadPersonalInfo() async {
     final prefs = await SharedPreferences.getInstance();
@@ -1095,7 +1194,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('name', _nameCtrl.text.trim());
       await prefs.setString('address', _addressCtrl.text.trim());
-      _showSnackBar(_t('✅ Info saved!', '✅ معلومات محفوظ!', '✅ Info save!'), Colors.green);
+      _showSnackBar(_t('Info saved!', 'معلومات محفوظ!', 'Info save!'), Colors.green);
     } finally {
       if (mounted) setState(() => _isSaving = false);
     }
@@ -1106,7 +1205,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(_t('Select Source', 'ماخذ منتخب کریں', 'Source Choose Karein')),
+        title: Text(_t('Select Source', 'ماخذ منتخب کریں', 'Source Choose Karein'), style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
         actions: [
           TextButton.icon(onPressed: () => Navigator.pop(context, ImageSource.gallery), icon: const Icon(Icons.photo_library), label: Text(_t('Gallery', 'گیلری', 'Gallery'))),
           TextButton.icon(onPressed: () => Navigator.pop(context, ImageSource.camera), icon: const Icon(Icons.camera_alt), label: Text(_t('Camera', 'کیمرہ', 'Camera'))),
@@ -1119,7 +1218,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
         final prefs = await SharedPreferences.getInstance();
         await prefs.setString('profile_pic', picked.path);
         if (mounted) setState(() => _profilePic = File(picked.path));
-        _showSnackBar(_t('✅ Profile updated!', '✅ تصویر اپ ڈیٹ!', '✅ Photo updated!'), Colors.green);
+        _showSnackBar(_t('Profile updated!', 'تصویر اپ ڈیٹ!', 'Photo updated!'), Colors.green);
       }
     }
   }
@@ -1128,8 +1227,9 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(_t('Remove Photo', 'تصویر ہٹائیں', 'Photo Hataein')),
-        content: Text(_t('Remove profile picture?', 'پروفائل تصویر ہٹائیں؟', 'Profile photo hataein?')),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(_t('Remove Photo', 'تصویر ہٹائیں', 'Photo Hataein'), style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
+        content: Text(_t('Remove profile picture?', 'پروفائل تصویر ہٹائیں؟', 'Profile photo hataein?'), style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('No', 'نہیں', 'No'))),
           TextButton(onPressed: () => Navigator.pop(context, true), child: Text(_t('Yes', 'ہاں', 'Yes'), style: const TextStyle(color: Colors.red))),
@@ -1226,11 +1326,11 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       context: context,
       builder: (_) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(widget.t('Delete Crop', 'فصل حذف کریں', 'Fasal Hatao')),
-        content: Text(widget.t('Are you sure?', 'کیا آپ یقین رکھتے ہیں؟', 'Kya aap sure hain?')),
+        title: Text(_t('Delete Crop', 'فصل حذف کریں', 'Fasal Hatao'), style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
+        content: Text(_t('Are you sure?', 'کیا آپ یقین رکھتے ہیں؟', 'Kya aap sure hain?'), style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(widget.t('Cancel', 'منسوخ', 'Cancel'))),
-          ElevatedButton(onPressed: () => Navigator.pop(context, true), style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white), child: Text(widget.t('Delete', 'حذف', 'Delete'))),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('Cancel', 'منسوخ', 'Cancel'))),
+          ElevatedButton(onPressed: () => Navigator.pop(context, true), style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white), child: Text(_t('Delete', 'حذف', 'Delete'))),
         ],
       ),
     );
@@ -1244,8 +1344,8 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(widget.t('Crop deleted', 'فصل حذف ہو گئی', 'Fasal delete ho gayi')),
-              action: SnackBarAction(label: widget.t('UNDO', 'واپس', 'UNDO'), onPressed: () => _undoDeleteCrop(), textColor: Colors.orange),
+              content: Text(_t('Crop deleted', 'فصل حذف ہو گئی', 'Fasal delete ho gayi'), style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
+              action: SnackBarAction(label: _t('UNDO', 'واپس', 'UNDO'), onPressed: () => _undoDeleteCrop(), textColor: Colors.orange),
               duration: const Duration(seconds: 5),
               behavior: SnackBarBehavior.floating,
             ),
@@ -1254,7 +1354,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           _undoTimer = Timer(const Duration(seconds: 5), () { if (mounted) _lastDeletedCrop = null; });
         }
       } catch (e) {
-        if (mounted) _showSnackBar(widget.t('Error', 'خرابی', 'Error'), Colors.red);
+        if (mounted) _showSnackBar(_t('Error', 'خرابی', 'Error'), Colors.red);
       }
     }
   }
@@ -1274,9 +1374,9 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
         isAvailable: const Value(true),
       ));
       await _loadFasals();
-      if (mounted) _showSnackBar(widget.t('Crop restored!', 'فصل واپس آ گئی!', 'Fasal wapas aa gayi!'), Colors.green);
+      if (mounted) _showSnackBar(_t('Crop restored!', 'فصل واپس آ گئی!', 'Fasal wapas aa gayi!'), Colors.green);
     } catch (e) {
-      if (mounted) _showSnackBar(widget.t('Error', 'خرابی', 'Error'), Colors.red);
+      if (mounted) _showSnackBar(_t('Error', 'خرابی', 'Error'), Colors.red);
     } finally {
       _lastDeletedCrop = null;
       _undoTimer?.cancel();
@@ -1301,195 +1401,195 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(width: 50, height: 5, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(3))),
-            const SizedBox(height: 20),
-            Text(displayCrop, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black)),
-            const SizedBox(height: 8),
-            Text(_t('Crop Details', 'فصل کی تفصیلات', 'Fasal Ki Tafseelat'),
-                style: TextStyle(fontSize: 14, color: Colors.grey[500])),
-            const SizedBox(height: 20),
+      builder: (context) => Directionality(
+        textDirection: widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(width: 50, height: 5, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(3))),
+              const SizedBox(height: 20),
+              Text(displayCrop, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black, fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
+              const SizedBox(height: 8),
+              Text(_t('Crop Details', 'فصل کی تفصیلات', 'Fasal Ki Tafseelat'),
+                  style: TextStyle(fontSize: 14, color: Colors.grey[500])),
+              const SizedBox(height: 20),
 
-            // Farmer Info Card
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF57C00).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(10),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF57C00).withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(Icons.person_rounded, size: 18, color: Color(0xFFF57C00)),
                         ),
-                        child: const Icon(Icons.person_rounded, size: 18, color: Color(0xFFF57C00)),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _t('Farmer Information', 'کسان کی معلومات', 'Kisan Ki Maloomat'),
+                                style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                fasal.farmerName,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: isDark ? Colors.white : Colors.black,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        const Icon(Icons.phone_rounded, size: 16, color: Colors.grey),
+                        const SizedBox(width: 8),
+                        Text(
+                          '+92 ${widget.farmerPhone}',
+                          style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+                        ),
+                      ],
+                    ),
+                    if (_addressCtrl.text.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
                           children: [
-                            Text(
-                              _t('Farmer Information', 'کسان کی معلومات', 'Kisan Ki Maloomat'),
-                              style: TextStyle(fontSize: 12, color: Colors.grey[500]),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              fasal.farmerName,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                                color: isDark ? Colors.white : Colors.black,
+                            const Icon(Icons.location_on_rounded, size: 16, color: Colors.grey),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                _addressCtrl.text,
+                                style: TextStyle(fontSize: 13, color: Colors.grey[600]),
                               ),
                             ),
                           ],
                         ),
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Icon(Icons.phone_rounded, size: 16, color: Colors.grey),
-                      const SizedBox(width: 8),
-                      Text(
-                        '+92 ${widget.farmerPhone}',
-                        style: TextStyle(fontSize: 13, color: Colors.grey[600]),
-                      ),
-                    ],
-                  ),
-                  if (_addressCtrl.text.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.location_on_rounded, size: 16, color: Colors.grey),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              _addressCtrl.text,
-                              style: TextStyle(fontSize: 13, color: Colors.grey[600]),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 16),
 
-            // Crop Photos
-            if (photoPaths.isNotEmpty)
-              SizedBox(
-                height: 150,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: photoPaths.length,
-                  itemBuilder: (context, index) => Container(
-                    margin: const EdgeInsets.only(right: 12),
-                    width: 150,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8)],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Image.file(File(photoPaths[index]), fit: BoxFit.cover),
+              if (photoPaths.isNotEmpty)
+                SizedBox(
+                  height: 150,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: photoPaths.length,
+                    itemBuilder: (context, index) => Container(
+                      margin: const EdgeInsets.only(right: 12),
+                      width: 150,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 8)],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.file(File(photoPaths[index]), fit: BoxFit.cover),
+                      ),
                     ),
                   ),
                 ),
-              ),
 
-            // Crop Details
-            _buildDetailCard(
-              icon: Icons.crop_square_rounded,
-              label: _t('Acres', 'ایکڑ', 'Acre'),
-              value: fasal.acres.toStringAsFixed(1),
-              isDark: isDark,
-            ),
-            _buildDetailCard(
-              icon: Icons.location_on_rounded,
-              label: _t('Location', 'مقام', 'Muqam'),
-              value: fasal.location,
-              isDark: isDark,
-            ),
-            _buildDetailCard(
-              icon: Icons.percent_rounded,
-              label: _t('Ready %', 'تیاری %', 'Tayari %'),
-              value: '${fasal.readyPercent.toInt()}%',
-              isDark: isDark,
-              valueColor: readyColor,
-            ),
-            _buildDetailCard(
-              icon: Icons.access_time_rounded,
-              label: _t('Added', 'شامل', 'Shamil'),
-              value: _formatDateTime(fasal.updatedAt),
-              isDark: isDark,
-            ),
-            if (fasal.notes.isNotEmpty)
               _buildDetailCard(
-                icon: Icons.note_rounded,
-                label: _t('Notes', 'نوٹس', 'Notes'),
-                value: fasal.notes,
+                icon: Icons.crop_square_rounded,
+                label: _t('Acres', 'ایکڑ', 'Acre'),
+                value: fasal.acres.toStringAsFixed(1),
                 isDark: isDark,
               ),
-            const SizedBox(height: 20),
-            Container(
-              height: 8,
-              decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(4)),
-              child: FractionallySizedBox(
-                widthFactor: fasal.readyPercent / 100,
-                child: Container(decoration: BoxDecoration(color: readyColor, borderRadius: BorderRadius.circular(4))),
+              _buildDetailCard(
+                icon: Icons.location_on_rounded,
+                label: _t('Location', 'مقام', 'Muqam'),
+                value: fasal.location,
+                isDark: isDark,
               ),
-            ),
-            const SizedBox(height: 20),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    style: OutlinedButton.styleFrom(
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                    ),
-                    child: Text(_t('Close', 'بند کریں', 'Band Karein')),
-                  ),
+              _buildDetailCard(
+                icon: Icons.percent_rounded,
+                label: _t('Ready %', 'تیاری %', 'Tayari %'),
+                value: '${fasal.readyPercent.toInt()}%',
+                isDark: isDark,
+                valueColor: readyColor,
+              ),
+              _buildDetailCard(
+                icon: Icons.access_time_rounded,
+                label: _t('Added', 'شامل', 'Shamil'),
+                value: _formatDateTime(fasal.updatedAt),
+                isDark: isDark,
+              ),
+              if (fasal.notes.isNotEmpty)
+                _buildDetailCard(
+                  icon: Icons.note_rounded,
+                  label: _t('Notes', 'نوٹس', 'Notes'),
+                  value: fasal.notes,
+                  isDark: isDark,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: ElevatedButton.icon(
-                    onPressed: () {
-                      Navigator.pop(context);
-                      _startEdit(fasal);
-                    },
-                    icon: const Icon(Icons.edit_rounded, size: 18),
-                    label: Text(_t('Edit', 'ترمیم', 'Edit')),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      padding: const EdgeInsets.symmetric(vertical: 12),
+              const SizedBox(height: 20),
+              Container(
+                height: 8,
+                decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(4)),
+                child: FractionallySizedBox(
+                  widthFactor: fasal.readyPercent / 100,
+                  child: Container(decoration: BoxDecoration(color: readyColor, borderRadius: BorderRadius.circular(4))),
+                ),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.pop(context),
+                      style: OutlinedButton.styleFrom(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                      child: Text(_t('Close', 'بند کریں', 'Band Karein')),
                     ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _startEdit(fasal);
+                      },
+                      icon: const Icon(Icons.edit_rounded, size: 18),
+                      label: Text(_t('Edit', 'ترمیم', 'Edit')),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1518,6 +1618,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
                 color: valueColor ?? (isDark ? Colors.white : Colors.black),
+                fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
               ),
             ),
           ),
@@ -1528,15 +1629,15 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
 
   Future<void> _save() async {
     if (_nameCtrl.text.trim().isEmpty) {
-      _showSnackBar(widget.t('Save your name first', 'پہلے نام محفوظ کریں', 'Pehle naam save karein'), Colors.red);
+      _showSnackBar(_t('Save your name first', 'پہلے نام محفوظ کریں', 'Pehle naam save karein'), Colors.red);
       return;
     }
     if (_acresCtrl.text.trim().isEmpty) {
-      _showSnackBar(widget.t('Acres required', 'ایکڑ ضروری ہے', 'Acre zaroori hai'), Colors.red);
+      _showSnackBar(_t('Acres required', 'ایکڑ ضروری ہے', 'Acre zaroori hai'), Colors.red);
       return;
     }
     if (_locationCtrl.text.trim().isEmpty) {
-      _showSnackBar(widget.t('Location required', 'مقام ضروری ہے', 'Muqam zaroori hai'), Colors.red);
+      _showSnackBar(_t('Location required', 'مقام ضروری ہے', 'Muqam zaroori hai'), Colors.red);
       return;
     }
 
@@ -1561,7 +1662,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           updatedAt: Value(now),
         ));
         setState(() => _editingFasal = null);
-        _showSnackBar(widget.t('✅ Crop updated!', '✅ فصل اپ ڈیٹ!', '✅ Fasal update!'), Colors.green);
+        _showSnackBar(_t('Crop updated!', 'فصل اپ ڈیٹ!', 'Fasal update!'), Colors.green);
       } else {
         await database.insertFasalInfo(FasalInfoCompanion(
           farmerPhone: Value(widget.farmerPhone),
@@ -1575,7 +1676,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           isAvailable: const Value(true),
           updatedAt: Value(now),
         ));
-        _showSnackBar(widget.t('✅ Crop saved!', '✅ فصل محفوظ!', '✅ Fasal save!'), Colors.green);
+        _showSnackBar(_t('Crop saved!', 'فصل محفوظ!', 'Fasal save!'), Colors.green);
       }
       await _loadFasals();
       _cancelEdit();
@@ -1626,7 +1727,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       children: [
         Row(
           children: [
-            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: isDark ? Colors.white70 : Colors.grey[700])),
+            Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: isDark ? Colors.white70 : Colors.grey[700], fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
             if (isRequired) const Text(' *', style: TextStyle(color: Colors.red)),
           ],
         ),
@@ -1639,10 +1740,12 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           onEditingComplete: onSubmitted,
           maxLines: maxLines,
           style: TextStyle(fontSize: 14, color: isDark ? Colors.white : Colors.black),
+          textAlign: widget.isUrdu ? TextAlign.right : TextAlign.left,
           decoration: InputDecoration(
             hintText: label,
             hintStyle: TextStyle(fontSize: 13, color: Colors.grey[500]),
-            prefixIcon: Icon(icon, size: 18, color: const Color(0xFFF57C00)),
+            prefixIcon: widget.isUrdu ? null : Icon(icon, size: 18, color: const Color(0xFFF57C00)),
+            suffixIcon: widget.isUrdu ? Icon(icon, size: 18, color: const Color(0xFFF57C00)) : null,
             filled: true,
             fillColor: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
@@ -1667,7 +1770,6 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
     _animationController.forward();
   }
 
-  // ✅ FIX: Handle language change
   @override
   void didUpdateWidget(covariant FasalStatusScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -1701,8 +1803,6 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final orange = const Color(0xFFF57C00);
     final cropsList = _getCropsList();
-
-    // ✅ FIX: Ensure _cropType is valid for current language
     final validCropType = _getValidCropType();
 
     return GestureDetector(
@@ -1710,677 +1810,656 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       child: Scaffold(
         appBar: AppBar(
           title: Text(
-            widget.t('My Crops', 'میری فصلیں', 'Meri Fasalein'),
+            _t('My Crop', 'میری فصل', 'Meri Fasal'),
             style: TextStyle(
               fontSize: 18,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.bold,
               fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
             ),
           ),
           centerTitle: true,
           elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.home_rounded),
-            onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false),
-          ),
-          bottom: TabBar(
-            controller: _tabController,
-            isScrollable: true,  // ✅ This makes tabs scrollable
-            tabAlignment: TabAlignment.center,
-            tabs: [
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add_circle_outline, size: 18),
-                    const SizedBox(width: 6),
-                    Flexible(  // ✅ This prevents overflow without changing font size
-                      child: Text(
-                        widget.t('Add Crop', 'فصل شامل کریں', 'Fasal Shamil Karein'),
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: false,
-                      ),
-                    ),
-                  ],
-                ),
+          backgroundColor: Colors.transparent,
+          foregroundColor: orange,
+          bottom: PreferredSize(
+            preferredSize: const Size.fromHeight(48),
+            child: TabBar(
+              controller: _tabController,
+              indicatorColor: orange,
+              labelColor: orange,
+              unselectedLabelColor: Colors.grey,
+              labelStyle: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
-              Tab(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.grass_rounded, size: 18),
-                    const SizedBox(width: 6),
-                    Flexible(  // ✅ This prevents overflow without changing font size
-                      child: Text(
-                        widget.t('My Crops', 'میری فصلیں', 'Meri Fasalein'),
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: false,
-                      ),
-                    ),
-                  ],
-                ),
+              unselectedLabelStyle: const TextStyle(
+                fontSize: 14,
               ),
-            ],
-            indicatorColor: orange,
-            labelColor: orange,
-            unselectedLabelColor: Colors.grey,
-            labelStyle: TextStyle(
-              fontSize: 14,  // ✅ Same size, no change
-              fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+              tabs: [
+                Tab(text: _t('Add Crop', 'فصل شامل کریں', 'Fasal Shamil Karein')),
+                Tab(text: _t('My Crops', 'میری فصلیں', 'Meri Fasalein')),
+              ],
             ),
           ),
         ),
-        body: TabBarView(
-          controller: _tabController,
-          children: [
-            // Tab 1: Add/Edit Crop
-            RefreshIndicator(
-              onRefresh: _onRefresh,
-              color: orange,
-              child: SingleChildScrollView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    if (_editingFasal != null)
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        margin: const EdgeInsets.only(bottom: 16),
-                        decoration: BoxDecoration(
-                          color: Colors.blue.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(Icons.edit_rounded, color: Colors.blue, size: 18),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                widget.t('Editing mode - Save to update', 'ترمیم موڈ - محفوظ کریں', 'Edit mode - Save karein'),
-                                style: const TextStyle(color: Colors.blue, fontSize: 12),
+        body: Directionality(
+          textDirection: widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
+          child: TabBarView(
+            controller: _tabController,
+            children: [
+              // Tab 1: Add/Edit Crop - Same as before
+              RefreshIndicator(
+                onRefresh: _onRefresh,
+                color: orange,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (_editingFasal != null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: Colors.blue.withValues(alpha: 0.3)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(Icons.edit_rounded, color: Colors.blue, size: 18),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  _t('Editing mode - Save to update', 'ترمیم موڈ - محفوظ کریں', 'Edit mode - Save karein'),
+                                  style: const TextStyle(color: Colors.blue, fontSize: 12),
+                                  textAlign: widget.isUrdu ? TextAlign.right : TextAlign.left,
+                                ),
                               ),
-                            ),
-                            TextButton(
-                              onPressed: _cancelEdit,
-                              child: Text(
-                                widget.t('Cancel', 'منسوخ', 'Cancel'),
-                                style: const TextStyle(color: Colors.red, fontSize: 12),
+                              TextButton(
+                                onPressed: _cancelEdit,
+                                child: Text(
+                                  _t('Cancel', 'منسوخ', 'Cancel'),
+                                  style: const TextStyle(color: Colors.red, fontSize: 12),
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
 
-                    // Profile Card
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 24),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
-                      ),
-                      child: Column(
-                        children: [
-                          const SizedBox(height: 20),
-                          Center(
-                            child: Stack(
-                              children: [
-                                GestureDetector(
-                                  onTap: _pickProfilePic,
-                                  onLongPress: _profilePic != null ? _deleteProfilePic : null,
-                                  child: Container(
-                                    width: 80, height: 80,
-                                    decoration: BoxDecoration(
-                                      color: orange.withValues(alpha: 0.1),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: orange, width: 2),
-                                    ),
-                                    child: ClipOval(
-                                      child: _profilePic != null
-                                          ? Image.file(_profilePic!, fit: BoxFit.cover)
-                                          : Icon(Icons.person_rounded, size: 45, color: orange),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  bottom: 0, right: 5,
-                                  child: Container(
-                                    padding: const EdgeInsets.all(4),
-                                    decoration: BoxDecoration(
-                                      color: orange,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.white, width: 2),
-                                    ),
-                                    child: const Icon(Icons.camera_alt_rounded, size: 14, color: Colors.white),
-                                  ),
-                                ),
-                                if (_profilePic != null)
-                                  Positioned(
-                                    top: 0, right: 5,
-                                    child: GestureDetector(
-                                      onTap: _deleteProfilePic,
-                                      child: Container(
-                                        padding: const EdgeInsets.all(2),
-                                        decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
-                                        child: const Icon(Icons.close_rounded, size: 12, color: Colors.white),
+                      // Profile Card
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 24),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                          borderRadius: BorderRadius.circular(20),
+                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
+                        ),
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 20),
+                            Center(
+                              child: Stack(
+                                children: [
+                                  GestureDetector(
+                                    onTap: _pickProfilePic,
+                                    onLongPress: _profilePic != null ? _deleteProfilePic : null,
+                                    child: Container(
+                                      width: 80, height: 80,
+                                      decoration: BoxDecoration(
+                                        color: orange.withValues(alpha: 0.1),
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: orange, width: 2),
+                                      ),
+                                      child: ClipOval(
+                                        child: _profilePic != null
+                                            ? Image.file(_profilePic!, fit: BoxFit.cover)
+                                            : Icon(Icons.person_rounded, size: 45, color: orange),
                                       ),
                                     ),
                                   ),
-                              ],
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Column(
-                              children: [
-                                _buildTextField(
-                                  controller: _nameCtrl,
-                                  label: widget.t('Full Name', 'پورا نام', 'Pura Naam'),
-                                  icon: Icons.person_rounded,
-                                  isDark: isDark,
-                                  isRequired: true,
-                                  textInputAction: TextInputAction.next,
-                                  focusNode: _nameFocus,
-                                  onSubmitted: () => FocusScope.of(context).requestFocus(_acresFocus),
-                                ),
-                                const SizedBox(height: 12),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                                  child: Row(
-                                    children: [
-                                      Icon(Icons.phone_rounded, size: 18, color: Colors.grey[500]),
-                                      const SizedBox(width: 12),
-                                      Text('+92 ${_phoneCtrl.text}', style: TextStyle(fontSize: 14, color: Colors.grey[600])),
-                                    ],
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                _buildTextField(
-                                  controller: _addressCtrl,
-                                  label: widget.t('Address', 'پتہ', 'Pata'),
-                                  icon: Icons.location_on_rounded,
-                                  isDark: isDark,
-                                  textInputAction: TextInputAction.done,
-                                  onSubmitted: () => FocusScope.of(context).unfocus(),
-                                ),
-                                const SizedBox(height: 16),
-                                SizedBox(
-                                  width: double.infinity,
-                                  child: ElevatedButton(
-                                    onPressed: _savePersonalInfo,
-                                    style: ElevatedButton.styleFrom(
-                                      backgroundColor: orange,
-                                      foregroundColor: Colors.white,
-                                      padding: const EdgeInsets.symmetric(vertical: 12),
-                                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  Positioned(
+                                    bottom: 0, right: 5,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: BoxDecoration(
+                                        color: orange,
+                                        shape: BoxShape.circle,
+                                        border: Border.all(color: Colors.white, width: 2),
+                                      ),
+                                      child: const Icon(Icons.camera_alt_rounded, size: 14, color: Colors.white),
                                     ),
-                                    child: _isSaving
-                                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                                        : Text(widget.t('Save Information', 'معلومات محفوظ کریں', 'Info Save')),
                                   ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-
-                    // Crop Details Header
-                    Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(color: orange.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                          child: Icon(Icons.grass_rounded, color: orange, size: 22),
-                        ),
-                        const SizedBox(width: 12),
-                        Text(
-                          widget.t('Crop Details', 'فصل کی تفصیلات', 'Fasal Ki Tafseelat'),
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // Crop Photos
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.t('Crop Photos', 'فصل کی تصاویر', 'Fasal Ki Tasaveer'),
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? Colors.white70 : Colors.grey[700]),
-                          ),
-                          const SizedBox(height: 8),
-                          GestureDetector(
-                            onTap: _pickMultipleImages,
-                            child: Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(vertical: 20),
-                              decoration: BoxDecoration(
-                                color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-                                borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: orange.withValues(alpha: 0.3), width: 1.5),
-                              ),
-                              child: Column(
-                                children: [
-                                  Icon(Icons.add_photo_alternate_rounded, size: 40, color: orange.withValues(alpha: 0.6)),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    widget.t('Tap to add photos (Max 5)', 'تصاویر شامل کریں (زیادہ سے زیادہ 5)', 'Tasaveer shamil karein (Max 5)'),
-                                    style: TextStyle(color: Colors.grey[500], fontSize: 12),
-                                  ),
-                                  if (_cropImages.isNotEmpty)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 8),
-                                      child: Text(
-                                        '${_cropImages.length}/5 ${widget.t('selected', 'منتخب', 'selected')}',
-                                        style: TextStyle(color: orange, fontWeight: FontWeight.w500),
+                                  if (_profilePic != null)
+                                    Positioned(
+                                      top: 0, right: 5,
+                                      child: GestureDetector(
+                                        onTap: _deleteProfilePic,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(2),
+                                          decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                                          child: const Icon(Icons.close_rounded, size: 12, color: Colors.white),
+                                        ),
                                       ),
                                     ),
                                 ],
                               ),
                             ),
-                          ),
-                          if (_cropImages.isNotEmpty) ...[
-                            const SizedBox(height: 12),
-                            SizedBox(
-                              height: 80,
-                              child: ListView.builder(
-                                scrollDirection: Axis.horizontal,
-                                itemCount: _cropImages.length,
-                                itemBuilder: (context, index) => Stack(
-                                  children: [
-                                    Container(
-                                      margin: const EdgeInsets.only(right: 12),
-                                      width: 80, height: 80,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(12),
-                                        image: DecorationImage(image: FileImage(_cropImages[index]), fit: BoxFit.cover),
-                                      ),
+                            Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                children: [
+                                  _buildTextField(
+                                    controller: _nameCtrl,
+                                    label: _t('Full Name', 'پورا نام', 'Pura Naam'),
+                                    icon: Icons.person_rounded,
+                                    isDark: isDark,
+                                    isRequired: true,
+                                    textInputAction: TextInputAction.next,
+                                    focusNode: _nameFocus,
+                                    onSubmitted: () => FocusScope.of(context).requestFocus(_acresFocus),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.phone_rounded, size: 18, color: Colors.grey[500]),
+                                        const SizedBox(width: 12),
+                                        Text('+92 ${_phoneCtrl.text}', style: TextStyle(fontSize: 14, color: Colors.grey[600])),
+                                      ],
                                     ),
-                                    Positioned(
-                                      top: 4, right: 4,
-                                      child: GestureDetector(
-                                        onTap: () => setState(() => _cropImages.removeAt(index)),
-                                        child: Container(
-                                          padding: const EdgeInsets.all(2),
-                                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), shape: BoxShape.circle),
-                                          child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
-                                        ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  _buildTextField(
+                                    controller: _addressCtrl,
+                                    label: _t('Address', 'پتہ', 'Pata'),
+                                    icon: Icons.location_on_rounded,
+                                    isDark: isDark,
+                                    textInputAction: TextInputAction.done,
+                                    onSubmitted: () => FocusScope.of(context).unfocus(),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  SizedBox(
+                                    width: double.infinity,
+                                    child: ElevatedButton(
+                                      onPressed: _savePersonalInfo,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: orange,
+                                        foregroundColor: Colors.white,
+                                        padding: const EdgeInsets.symmetric(vertical: 12),
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                       ),
+                                      child: _isSaving
+                                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                          : Text(_t('Save Information', 'معلومات محفوظ کریں', 'Info Save')),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
-                        ],
+                        ),
                       ),
-                    ),
 
-                    // Crop Type Dropdown - ✅ FIXED with valid value
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 20),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      // Crop Details Header
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Text(
-                                widget.t('Crop Type', 'فصل کی قسم', 'Fasal Ki Qisam'),
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? Colors.white70 : Colors.grey[700]),
-                              ),
-                              const Text(' *', style: TextStyle(color: Colors.red)),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
                           Container(
-                            decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: !_isCustom
-                                ? DropdownButtonFormField<String>(
-                              value: validCropType,
-                              isExpanded: true,
-                              decoration: const InputDecoration(
-                                border: InputBorder.none,
-                                contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                              ),
-                              dropdownColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
-                              items: cropsList.map((c) => DropdownMenuItem(
-                                value: c,
-                                child: Text(c, style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
-                              )).toList(),
-                              onChanged: (v) => setState(() {
-                                _cropType = v!;
-                                if (v == cropsList.last) _isCustom = true;
-                              }),
-                            )
-                                : TextField(
-                              controller: _customCtrl,
-                              decoration: InputDecoration(
-                                hintText: widget.t('Enter crop name', 'فصل کا نام', 'Fasal ka naam'),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                              ),
-                            ),
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(color: orange.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                            child: Icon(Icons.grass_rounded, color: orange, size: 22),
                           ),
-                          if (_isCustom)
-                            TextButton(
-                              onPressed: () => setState(() {
-                                _isCustom = false;
-                                _cropType = cropsList[0];
-                                _customCtrl.clear();
-                              }),
-                              child: Text(
-                                widget.t('Select from list', 'فہرست سے انتخاب کریں', 'List se intekhab karein'),
-                                style: TextStyle(color: orange),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-
-                    // Acres Field
-                    _buildTextField(
-                      controller: _acresCtrl,
-                      label: widget.t('Acres', 'ایکڑ', 'Acre'),
-                      icon: Icons.crop_square_rounded,
-                      isDark: isDark,
-                      isRequired: true,
-                      keyboardType: TextInputType.number,
-                      textInputAction: TextInputAction.next,
-                      focusNode: _acresFocus,
-                      onSubmitted: () => FocusScope.of(context).requestFocus(_locationFocus),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Location Field
-                    _buildTextField(
-                      controller: _locationCtrl,
-                      label: widget.t('Location', 'مقام', 'Muqam'),
-                      icon: Icons.location_on_rounded,
-                      isDark: isDark,
-                      isRequired: true,
-                      textInputAction: TextInputAction.next,
-                      focusNode: _locationFocus,
-                      onSubmitted: () => FocusScope.of(context).requestFocus(_notesFocus),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Notes Field
-                    _buildTextField(
-                      controller: _notesCtrl,
-                      label: widget.t('Notes (Optional)', 'نوٹس (اختیاری)', 'Notes (Optional)'),
-                      icon: Icons.note_rounded,
-                      isDark: isDark,
-                      maxLines: 3,
-                      textInputAction: TextInputAction.done,
-                      focusNode: _notesFocus,
-                      onSubmitted: () => FocusScope.of(context).unfocus(),
-                    ),
-                    const SizedBox(height: 20),
-
-                    // Ready Percentage Slider
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: orange.withValues(alpha: 0.2)),
-                      ),
-                      child: Column(
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                widget.t('Crop Ready %', 'فصل تیاری %', 'Fasal Tayyari %'),
-                                style: const TextStyle(fontWeight: FontWeight.w600),
-                              ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                                decoration: BoxDecoration(
-                                  color: _getReadyColor(_readyPercent).withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  '${_readyPercent.toInt()}%',
-                                  style: TextStyle(fontWeight: FontWeight.bold, color: _getReadyColor(_readyPercent)),
-                                ),
-                              ),
-                            ],
-                          ),
-                          Slider(
-                            value: _readyPercent,
-                            min: 0,
-                            max: 100,
-                            divisions: 10,
-                            activeColor: _getReadyColor(_readyPercent),
-                            inactiveColor: _getReadyColor(_readyPercent).withValues(alpha: 0.2),
-                            onChanged: (v) => setState(() => _readyPercent = v),
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                widget.t('Just Planted', 'ابھی لگائی', 'Abhi Lagai'),
-                                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-                              ),
-                              Text(
-                                widget.t('Ready to Harvest', 'کٹائی کے لیے تیار', 'Katai Kay Liye Tayar'),
-                                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-
-                    // Save Button
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton.icon(
-                        onPressed: _isSaving ? null : _save,
-                        icon: _isSaving
-                            ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                            : Icon(_editingFasal != null ? Icons.update_rounded : Icons.save_rounded),
-                        label: Text(
-                          _editingFasal != null
-                              ? widget.t('Update Crop', 'فصل اپ ڈیٹ کریں', 'Fasal Update Karein')
-                              : widget.t('Save Crop', 'فصل محفوظ کریں', 'Fasal Save Karein'),
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _editingFasal != null ? Colors.blue : orange,
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                ),
-              ),
-            ),
-
-            // Tab 2: My Crops List
-            _isLoading && _myFasals.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : _myFasals.isEmpty
-                ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.grass_outlined, size: 64, color: Colors.grey.withValues(alpha: 0.4)),
-                  const SizedBox(height: 16),
-                  Text(
-                    widget.t('No crops yet', 'ابھی کوئی فصل نہیں', 'Abhi koi fasal nahi'),
-                    style: TextStyle(color: Colors.grey[500], fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.t('Tap + to add your first crop', '+ پر ٹیپ کریں اپنی پہلی فصل شامل کرنے کے لیے', '+ par tap karein apni pehli fasal shamil karne ke liye'),
-                    style: TextStyle(fontSize: 12, color: Colors.grey[400]),
-                  ),
-                  const SizedBox(height: 20),
-                  ElevatedButton.icon(
-                    onPressed: () => _tabController.animateTo(0),
-                    icon: const Icon(Icons.add_rounded),
-                    label: Text(widget.t('Add Crop', 'فصل شامل کریں', 'Fasal Shamil Karein')),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: orange,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ],
-              ),
-            )
-                : RefreshIndicator(
-              onRefresh: _onRefresh,
-              color: orange,
-              child: ListView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: _myFasals.length,
-                itemBuilder: (context, index) {
-                  final crop = _myFasals[index];
-                  final displayCrop = _getDisplayCrop(crop.cropType);
-                  final readyColor = _getReadyColor(crop.readyPercent);
-
-                  return Dismissible(
-                    key: Key(crop.id.toString()),
-                    direction: DismissDirection.endToStart,
-                    background: Container(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(18)),
-                      alignment: Alignment.centerRight,
-                      padding: const EdgeInsets.only(right: 20),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(Icons.delete_rounded, color: Colors.white, size: 24),
-                          const SizedBox(height: 4),
+                          const SizedBox(width: 12),
                           Text(
-                            widget.t('Delete', 'حذف', 'Delete'),
-                            style: const TextStyle(color: Colors.white, fontSize: 11),
+                            _t('Crop Details', 'فصل کی تفصیلات', 'Fasal Ki Tafseelat'),
+                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
                           ),
                         ],
                       ),
-                    ),
-                    confirmDismiss: (_) async {
-                      _deleteFasalWithUndo(crop);
-                      return false;
-                    },
-                    child: GestureDetector(
-                      onTap: () => _showCropDetails(crop),
-                      child: Container(
-                        margin: const EdgeInsets.only(bottom: 12),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                          borderRadius: BorderRadius.circular(20),
-                          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
-                          border: Border.all(color: readyColor.withValues(alpha: 0.2), width: 1),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 55, height: 55,
-                                decoration: BoxDecoration(color: orange.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
-                                child: _getCropThumbnail(crop),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
+                      const SizedBox(height: 16),
+
+                      // Crop Photos
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              _t('Crop Photos', 'فصل کی تصاویر', 'Fasal Ki Tasaveer'),
+                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? Colors.white70 : Colors.grey[700]),
+                            ),
+                            const SizedBox(height: 8),
+                            GestureDetector(
+                              onTap: _pickMultipleImages,
+                              child: Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.symmetric(vertical: 20),
+                                decoration: BoxDecoration(
+                                  color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: orange.withValues(alpha: 0.3), width: 1.5),
+                                ),
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
+                                    Icon(Icons.add_photo_alternate_rounded, size: 40, color: orange.withValues(alpha: 0.6)),
+                                    const SizedBox(height: 8),
                                     Text(
-                                      displayCrop,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 15,
-                                        color: isDark ? Colors.white : Colors.black,
-                                        fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                                      _t('Tap to add photos (Max 5)', 'تصاویر شامل کریں (زیادہ سے زیادہ 5)', 'Tasaveer shamil karein (Max 5)'),
+                                      style: TextStyle(color: Colors.grey[500], fontSize: 12),
+                                    ),
+                                    if (_cropImages.isNotEmpty)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 8),
+                                        child: Text(
+                                          '${_cropImages.length}/5 ${_t('selected', 'منتخب', 'selected')}',
+                                          style: TextStyle(color: orange, fontWeight: FontWeight.w500),
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '${crop.acres.toStringAsFixed(1)} ${_t('acres', 'ایکڑ', 'acres')}',
-                                      style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-                                    ),
-                                    Row(
-                                      children: [
-                                        Icon(Icons.location_on_rounded, size: 10, color: Colors.grey[500]),
-                                        const SizedBox(width: 2),
-                                        Expanded(
-                                          child: Text(
-                                            crop.location,
-                                            style: TextStyle(fontSize: 10, color: Colors.grey[500]),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Row(
-                                      children: [
-                                        Icon(Icons.access_time_rounded, size: 10, color: Colors.grey[500]),
-                                        const SizedBox(width: 2),
-                                        Text(
-                                          _formatDateTime(crop.updatedAt),
-                                          style: TextStyle(fontSize: 10, color: Colors.grey[500]),
-                                        ),
-                                      ],
-                                    ),
                                   ],
                                 ),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: readyColor.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(20),
+                            ),
+                            if (_cropImages.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                height: 80,
+                                child: ListView.builder(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: _cropImages.length,
+                                  itemBuilder: (context, index) => Stack(
+                                    children: [
+                                      Container(
+                                        margin: const EdgeInsets.only(right: 12),
+                                        width: 80, height: 80,
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(12),
+                                          image: DecorationImage(image: FileImage(_cropImages[index]), fit: BoxFit.cover),
+                                        ),
+                                      ),
+                                      Positioned(
+                                        top: 4, right: 4,
+                                        child: GestureDetector(
+                                          onTap: () => setState(() => _cropImages.removeAt(index)),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(2),
+                                            decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), shape: BoxShape.circle),
+                                            child: const Icon(Icons.close_rounded, size: 14, color: Colors.white),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                child: Text(
-                                  '${crop.readyPercent.toInt()}%',
-                                  style: TextStyle(color: readyColor, fontWeight: FontWeight.bold, fontSize: 13),
-                                ),
-                              ),
-                              IconButton(
-                                icon: const Icon(Icons.edit_rounded, color: Colors.blue, size: 20),
-                                onPressed: () => _startEdit(crop),
                               ),
                             ],
+                          ],
+                        ),
+                      ),
+
+                      // Crop Type Dropdown
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Text(
+                                  _t('Crop Type', 'فصل کی قسم', 'Fasal Ki Qisam'),
+                                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? Colors.white70 : Colors.grey[700]),
+                                ),
+                                const Text(' *', style: TextStyle(color: Colors.red)),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Container(
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: !_isCustom
+                                  ? DropdownButtonFormField<String>(
+                                value: validCropType,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                  border: InputBorder.none,
+                                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                ),
+                                dropdownColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+                                items: cropsList.map((c) => DropdownMenuItem(
+                                  value: c,
+                                  child: Text(c, style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
+                                )).toList(),
+                                onChanged: (v) => setState(() {
+                                  _cropType = v!;
+                                  if (v == cropsList.last) _isCustom = true;
+                                }),
+                              )
+                                  : TextField(
+                                controller: _customCtrl,
+                                textAlign: widget.isUrdu ? TextAlign.right : TextAlign.left,
+                                decoration: InputDecoration(
+                                  hintText: _t('Enter crop name', 'فصل کا نام', 'Fasal ka naam'),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                                ),
+                              ),
+                            ),
+                            if (_isCustom)
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  _isCustom = false;
+                                  _cropType = cropsList[0];
+                                  _customCtrl.clear();
+                                }),
+                                child: Text(
+                                  _t('Select from list', 'فہرست سے انتخاب کریں', 'List se intekhab karein'),
+                                  style: TextStyle(color: orange),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+
+                      // Acres Field
+                      _buildTextField(
+                        controller: _acresCtrl,
+                        label: _t('Acres', 'ایکڑ', 'Acre'),
+                        icon: Icons.crop_square_rounded,
+                        isDark: isDark,
+                        isRequired: true,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
+                        focusNode: _acresFocus,
+                        onSubmitted: () => FocusScope.of(context).requestFocus(_locationFocus),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Location Field
+                      _buildTextField(
+                        controller: _locationCtrl,
+                        label: _t('Location', 'مقام', 'Muqam'),
+                        icon: Icons.location_on_rounded,
+                        isDark: isDark,
+                        isRequired: true,
+                        textInputAction: TextInputAction.next,
+                        focusNode: _locationFocus,
+                        onSubmitted: () => FocusScope.of(context).requestFocus(_notesFocus),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Notes Field
+                      _buildTextField(
+                        controller: _notesCtrl,
+                        label: _t('Notes (Optional)', 'نوٹس (اختیاری)', 'Notes (Optional)'),
+                        icon: Icons.note_rounded,
+                        isDark: isDark,
+                        maxLines: 3,
+                        textInputAction: TextInputAction.done,
+                        focusNode: _notesFocus,
+                        onSubmitted: () => FocusScope.of(context).unfocus(),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Ready Percentage Slider
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: orange.withValues(alpha: 0.2)),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _t('Crop Ready %', 'فصل تیاری %', 'Fasal Tayyari %'),
+                                  style: const TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: _getReadyColor(_readyPercent).withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '${_readyPercent.toInt()}%',
+                                    style: TextStyle(fontWeight: FontWeight.bold, color: _getReadyColor(_readyPercent)),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Slider(
+                              value: _readyPercent,
+                              min: 0,
+                              max: 100,
+                              divisions: 10,
+                              activeColor: _getReadyColor(_readyPercent),
+                              inactiveColor: _getReadyColor(_readyPercent).withValues(alpha: 0.2),
+                              onChanged: (v) => setState(() => _readyPercent = v),
+                            ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  _t('Just Planted', 'ابھی لگائی', 'Abhi Lagai'),
+                                  style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                ),
+                                Text(
+                                  _t('Ready to Harvest', 'کٹائی کے لیے تیار', 'Katai Kay Liye Tayar'),
+                                  style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+
+                      // Save Button
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton.icon(
+                          onPressed: _isSaving ? null : _save,
+                          icon: _isSaving
+                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : Icon(_editingFasal != null ? Icons.update_rounded : Icons.save_rounded),
+                          label: Text(
+                            _editingFasal != null
+                                ? _t('Update Crop', 'فصل اپ ڈیٹ کریں', 'Fasal Update Karein')
+                                : _t('Save Crop', 'فصل محفوظ کریں', 'Fasal Save Karein'),
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _editingFasal != null ? Colors.blue : orange,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+                ),
               ),
-            ),
-          ],
+
+              // Tab 2: My Crops List
+              _isLoading && _myFasals.isEmpty
+                  ? const Center(child: CircularProgressIndicator())
+                  : _myFasals.isEmpty
+                  ? Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.grass_outlined, size: 64, color: Colors.grey.withValues(alpha: 0.4)),
+                    const SizedBox(height: 16),
+                    Text(
+                      _t('No crops yet', 'ابھی کوئی فصل نہیں', 'Abhi koi fasal nahi'),
+                      style: TextStyle(color: Colors.grey[500], fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _t('Tap + to add your first crop', '+ پر ٹیپ کریں اپنی پہلی فصل شامل کرنے کے لیے', '+ par tap karein apni pehli fasal shamil karne ke liye'),
+                      style: TextStyle(fontSize: 12, color: Colors.grey[400]),
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton.icon(
+                      onPressed: () => _tabController.animateTo(0),
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(_t('Add Crop', 'فصل شامل کریں', 'Fasal Shamil Karein')),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: orange,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+                  : RefreshIndicator(
+                onRefresh: _onRefresh,
+                color: orange,
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _myFasals.length,
+                  itemBuilder: (context, index) {
+                    final crop = _myFasals[index];
+                    final displayCrop = _getDisplayCrop(crop.cropType);
+                    final readyColor = _getReadyColor(crop.readyPercent);
+
+                    return Dismissible(
+                      key: Key(crop.id.toString()),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        decoration: BoxDecoration(color: Colors.red, borderRadius: BorderRadius.circular(18)),
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.only(right: 20),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(Icons.delete_rounded, color: Colors.white, size: 24),
+                            const SizedBox(height: 4),
+                            Text(
+                              _t('Delete', 'حذف', 'Delete'),
+                              style: const TextStyle(color: Colors.white, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      confirmDismiss: (_) async {
+                        _deleteFasalWithUndo(crop);
+                        return false;
+                      },
+                      child: GestureDetector(
+                        onTap: () => _showCropDetails(crop),
+                        child: Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
+                            border: Border.all(color: readyColor.withValues(alpha: 0.2), width: 1),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 55, height: 55,
+                                  decoration: BoxDecoration(color: orange.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
+                                  child: _getCropThumbnail(crop),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        displayCrop,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 15,
+                                          color: isDark ? Colors.white : Colors.black,
+                                          fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${crop.acres.toStringAsFixed(1)} ${_t('acres', 'ایکڑ', 'acres')}',
+                                        style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                      ),
+                                      Row(
+                                        children: [
+                                          Icon(Icons.location_on_rounded, size: 10, color: Colors.grey[500]),
+                                          const SizedBox(width: 2),
+                                          Expanded(
+                                            child: Text(
+                                              crop.location,
+                                              style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                      Row(
+                                        children: [
+                                          Icon(Icons.access_time_rounded, size: 10, color: Colors.grey[500]),
+                                          const SizedBox(width: 2),
+                                          Text(
+                                            _formatDateTime(crop.updatedAt),
+                                            style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: readyColor.withValues(alpha: 0.1),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '${crop.readyPercent.toInt()}%',
+                                    style: TextStyle(color: readyColor, fontWeight: FontWeight.bold, fontSize: 13),
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.edit_rounded, color: Colors.blue, size: 20),
+                                  onPressed: () => _startEdit(crop),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
+//operator
+
 class OperatorsScreen extends StatefulWidget {
   final String selectedLang;
   final String Function(String, String, String) t;
   final bool isUrdu;
+  final bool isRoman;
   final String farmerPhone;
 
   const OperatorsScreen({
@@ -2388,6 +2467,7 @@ class OperatorsScreen extends StatefulWidget {
     required this.selectedLang,
     required this.t,
     required this.isUrdu,
+    required this.isRoman,
     required this.farmerPhone,
   });
 
@@ -2418,20 +2498,17 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
       _allFasals = await database.getAllFasalInfo();
       _allReviews = await database.getAllReviews();
 
-      // Build farmer names and crops map
       for (final fasal in _allFasals) {
         if (fasal.farmerPhone.isNotEmpty) {
           if (fasal.farmerName.isNotEmpty) {
             _farmerNames[fasal.farmerPhone] = fasal.farmerName;
           }
-          // Store the crop for farmer (latest one)
           if (!_farmerCrops.containsKey(fasal.farmerPhone)) {
             _farmerCrops[fasal.farmerPhone] = fasal;
           }
         }
       }
 
-      // Get names from deals if not found
       for (final deal in _allDeals) {
         if (deal.farmerPhone.isNotEmpty && !_farmerNames.containsKey(deal.farmerPhone)) {
           _farmerNames[deal.farmerPhone] = _t('Farmer', 'کسان', 'Kisan');
@@ -2570,13 +2647,13 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   }
 
   String _t(String en, String ur, String roman) {
-    if (widget.selectedLang == 'ur') return ur;
-    if (widget.selectedLang == 'roman_ur') return roman;
+    if (widget.isUrdu) return ur;
+    if (widget.isRoman) return roman;
     return en;
   }
 
   String _getDisplayCrop(String englishCrop) {
-    if (widget.selectedLang == 'ur') {
+    if (widget.isUrdu) {
       switch(englishCrop) {
         case 'Wheat': return 'گندم';
         case 'Rice': return 'چاول';
@@ -2586,7 +2663,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
         case 'Sunflower': return 'سورج مکھی';
         default: return englishCrop;
       }
-    } else if (widget.selectedLang == 'roman_ur') {
+    } else if (widget.isRoman) {
       switch(englishCrop) {
         case 'Wheat': return 'Gandum';
         case 'Rice': return 'Chawal';
@@ -2600,29 +2677,32 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     return englishCrop;
   }
 
-  // Clean date formatting
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
 
-    if (diff.inDays > 365) {
-      final years = (diff.inDays / 365).floor();
-      return '$years${_t('y', '', '')}';
+    if (widget.isUrdu) {
+      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} سال';
+      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} ماہ';
+      if (diff.inDays > 0) return '$diff دن';
+      if (diff.inHours > 0) return '${diff.inHours} گھنٹے';
+      if (diff.inMinutes > 0) return '${diff.inMinutes} منٹ';
+      return 'ابھی';
+    } else if (widget.isRoman) {
+      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} saal';
+      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} mah';
+      if (diff.inDays > 0) return '$diff din';
+      if (diff.inHours > 0) return '${diff.inHours} ghante';
+      if (diff.inMinutes > 0) return '${diff.inMinutes} mint';
+      return 'abhi';
+    } else {
+      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()}y';
+      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()}m';
+      if (diff.inDays > 0) return '${diff.inDays}d';
+      if (diff.inHours > 0) return '${diff.inHours}h';
+      if (diff.inMinutes > 0) return '${diff.inMinutes}m';
+      return 'Now';
     }
-    if (diff.inDays > 30) {
-      final months = (diff.inDays / 30).floor();
-      return '$months${_t('m', '', '')}';
-    }
-    if (diff.inDays > 0) {
-      return '${diff.inDays}d';
-    }
-    if (diff.inHours > 0) {
-      return '${diff.inHours}h';
-    }
-    if (diff.inMinutes > 0) {
-      return '${diff.inMinutes}m';
-    }
-    return _t('Now', '', '');
   }
 
   String _getFullDateTime(DateTime date) {
@@ -2635,13 +2715,13 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   }
 
   String _getRatingText(double rating) {
-    if (widget.selectedLang == 'ur') {
+    if (widget.isUrdu) {
       if (rating <= 1.5) return 'بری';
       if (rating <= 2.5) return 'ٹھیک';
       if (rating <= 3.5) return 'اچھا';
       if (rating <= 4.5) return 'بہت اچھا';
       return 'شاندار';
-    } else if (widget.selectedLang == 'roman_ur') {
+    } else if (widget.isRoman) {
       if (rating <= 1.5) return 'Buri';
       if (rating <= 2.5) return 'Theek';
       if (rating <= 3.5) return 'Acha';
@@ -2659,11 +2739,16 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   void _showSnackBar(String message, Color color) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: color, duration: const Duration(seconds: 2)),
+      SnackBar(
+        content: Text(message, style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
+        backgroundColor: color,
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     );
   }
 
-  // Farmer info bottom sheet
   void _showFarmerInfo(String farmerName, String farmerPhone, FasalInfoData? crop) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -2685,12 +2770,12 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
             Row(
               children: [
                 Container(
-                  width: 50, height: 50,
+                  width: 55, height: 55,
                   decoration: BoxDecoration(
                     color: const Color(0xFFF57C00).withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.person_rounded, size: 28, color: Color(0xFFF57C00)),
+                  child: const Icon(Icons.person_rounded, size: 30, color: Color(0xFFF57C00)),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -2719,7 +2804,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
             const SizedBox(height: 20),
             _infoRow(Icons.phone_rounded, _t('Phone', 'فون', 'Phone'), '+92 $farmerPhone', isDark),
             if (crop != null) ...[
-              _infoRow(Icons.grass_rounded, _t('Crop', 'فصل', 'Fasal'), crop.cropType, isDark),
+              _infoRow(Icons.grass_rounded, _t('Crop', 'فصل', 'Fasal'), _getDisplayCrop(crop.cropType), isDark),
               _infoRow(Icons.crop_square_rounded, _t('Acres', 'ایکڑ', 'Acre'), crop.acres.toStringAsFixed(1), isDark),
               _infoRow(Icons.location_on_rounded, _t('Location', 'مقام', 'Muqam'), crop.location, isDark),
             ],
@@ -2759,7 +2844,12 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
           Expanded(
             child: Text(
               value,
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: isDark ? Colors.white : Colors.black),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: isDark ? Colors.white : Colors.black,
+                fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+              ),
             ),
           ),
         ],
@@ -2797,7 +2887,8 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                     decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(3))),
                 const SizedBox(height: 20),
                 Text(_t('Operator Reviews', 'آپریٹر کے جائزے', 'Operator Ke Reviews'),
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black)),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black,
+                        fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                 const SizedBox(height: 6),
                 Text(operatorName, style: TextStyle(fontSize: 16, color: Colors.grey[600], fontWeight: FontWeight.w500)),
                 if (avgRating > 0)
@@ -2820,7 +2911,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                     Icon(Icons.star_outline, size: 60, color: Colors.grey[400]),
                     const SizedBox(height: 16),
                     Text(_t('No reviews yet', 'ابھی کوئی جائزہ نہیں', 'Abhi koi review nahi'),
-                        style: TextStyle(fontSize: 16, color: Colors.grey[500])),
+                        style: TextStyle(fontSize: 16, color: Colors.grey[500], fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                   ]))
                       : ListView.builder(
                     controller: sc,
@@ -2849,7 +2940,6 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Header Row
                               Row(
                                 children: [
                                   Container(width: 48, height: 48,
@@ -2869,7 +2959,6 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                       ],
                                     ),
                                   ),
-                                  // Compact DateTime
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                     decoration: BoxDecoration(
@@ -2884,8 +2973,6 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                 ],
                               ),
                               const SizedBox(height: 10),
-
-                              // Crop Info
                               Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                                 decoration: BoxDecoration(
@@ -2900,13 +2987,12 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                     const SizedBox(width: 6),
                                     Text(cropName,
                                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500,
-                                            color: isCropDeleted ? Colors.red.shade400 : Colors.green[700])),
+                                            color: isCropDeleted ? Colors.red.shade400 : Colors.green[700],
+                                            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                                   ],
                                 ),
                               ),
                               const SizedBox(height: 10),
-
-                              // Rating
                               Row(
                                 children: [
                                   ...List.generate(rev.rating.toInt(), (i) => const Icon(Icons.star, size: 16, color: Color(0xFFF9A825))),
@@ -2919,12 +3005,11 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(_getRatingText(rev.rating),
-                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825))),
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825),
+                                            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                                   ),
                                 ],
                               ),
-
-                              // Comment
                               if (rev.comment.isNotEmpty) ...[
                                 const SizedBox(height: 12),
                                 Container(
@@ -2948,8 +3033,6 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                   ),
                                 ),
                               ],
-
-                              // Full date time on hover/long press (optional)
                               const SizedBox(height: 8),
                               Text(
                                 _getFullDateTime(reviewDate),
@@ -2979,17 +3062,6 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(_t('Operators', 'آپریٹرز', 'Operators'),
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w600, fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
-          centerTitle: true,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.home_rounded),
-            onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false),
-            tooltip: _t('Home', 'ہوم', 'Home'),
-          ),
-        ),
         body: Directionality(
           textDirection: widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
           child: RefreshIndicator(
@@ -3036,7 +3108,6 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Header
                         Row(
                           children: [
                             Container(width: 60, height: 60,
@@ -3081,10 +3152,10 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                         const Divider(),
                         const SizedBox(height: 12),
 
-                        // Recent Reviews Preview
                         if (allReviews.isNotEmpty) ...[
                           Text(_t('Recent Reviews', 'حالیہ جائزے', 'Haliya Reviews'),
-                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: isDark ? Colors.white70 : Colors.grey[700])),
+                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: isDark ? Colors.white70 : Colors.grey[700],
+                                  fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                           const SizedBox(height: 10),
                           ...allReviews.take(2).map((item) {
                             final rev = item['review'] as Review;
@@ -3116,7 +3187,8 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                         Expanded(
                                           child: Text(farmerName,
                                               style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500,
-                                                  color: isDark ? Colors.white70 : Colors.grey[700])),
+                                                  color: isDark ? Colors.white70 : Colors.grey[700],
+                                                  fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                                         ),
                                         Container(
                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -3138,7 +3210,8 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                         const SizedBox(width: 8),
                                         Text(cropName,
                                             style: TextStyle(fontSize: 11,
-                                                color: isCropDeleted ? Colors.red.shade400 : Colors.green[700])),
+                                                color: isCropDeleted ? Colors.red.shade400 : Colors.green[700],
+                                                fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                                         if (isCropDeleted)
                                           Padding(
                                             padding: const EdgeInsets.only(left: 4),
@@ -3150,7 +3223,8 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                     if (rev.comment.isNotEmpty) ...[
                                       const SizedBox(height: 6),
                                       Text(rev.comment, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+                                          style: TextStyle(fontSize: 11, color: Colors.grey[500],
+                                              fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                                     ],
                                   ],
                                 ),
@@ -3160,14 +3234,14 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                         ],
                         const SizedBox(height: 12),
 
-                        // View All Button
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(
                             onPressed: () => _showAllReviews(phone, allReviews, name),
                             icon: const Icon(Icons.list_alt_rounded, size: 18, color: Color(0xFF1976D2)),
                             label: Text('${_t('View All Reviews', 'تمام جائزے دیکھیں', 'Tamam Reviews Dekhein')} ($reviewCount)',
-                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.blue[700])),
+                                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.blue[700],
+                                    fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                             style: OutlinedButton.styleFrom(
                               side: BorderSide(color: Colors.blue[700]!),
                               padding: const EdgeInsets.symmetric(vertical: 14),
@@ -3176,7 +3250,6 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                           ),
                         ),
 
-                        // Info Note
                         Padding(
                           padding: const EdgeInsets.only(top: 10),
                           child: Row(
@@ -3188,7 +3261,8 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                   _t('Tap on any review to see farmer details',
                                       'کسی بھی جائزے پر ٹیپ کریں کسان کی تفصیلات دیکھنے کے لیے',
                                       'Kisi bhi review par tap karein kisan ki tafseelat dekhne ke liye'),
-                                  style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                                  style: TextStyle(fontSize: 10, color: Colors.grey[500],
+                                      fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
                                 ),
                               ),
                             ],
@@ -3206,12 +3280,13 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     );
   }
 }
-// my deal screen
+ // ddeal screen
 
 class MyDealsScreen extends StatefulWidget {
   final String selectedLang;
   final String Function(String, String, String) t;
   final bool isUrdu;
+  final bool isRoman;
   final String farmerPhone;
 
   const MyDealsScreen({
@@ -3219,6 +3294,7 @@ class MyDealsScreen extends StatefulWidget {
     required this.selectedLang,
     required this.t,
     required this.isUrdu,
+    required this.isRoman,
     required this.farmerPhone,
   });
 
@@ -3265,7 +3341,6 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
       final reviews = await database.getAllReviews();
       final fasals = await database.getAllFasalInfo();
 
-      // Build farmer names map
       for (final fasal in fasals) {
         if (fasal.farmerPhone.isNotEmpty && fasal.farmerName.isNotEmpty) {
           _farmerNames[fasal.farmerPhone] = fasal.farmerName;
@@ -3289,34 +3364,37 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
   }
 
   String _t(String en, String ur, String roman) {
-    if (widget.selectedLang == 'ur') return ur;
-    if (widget.selectedLang == 'roman_ur') return roman;
+    if (widget.isUrdu) return ur;
+    if (widget.isRoman) return roman;
     return en;
   }
 
-  // Clean date format - No strange words
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
 
-    if (diff.inDays > 365) {
-      final years = (diff.inDays / 365).floor();
-      return '$years${_t('y', 'س', 's')}';
+    if (widget.isUrdu) {
+      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} سال';
+      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} ماہ';
+      if (diff.inDays > 0) return '$diff دن';
+      if (diff.inHours > 0) return '${diff.inHours} گھنٹے';
+      if (diff.inMinutes > 0) return '${diff.inMinutes} منٹ';
+      return 'ابھی';
+    } else if (widget.isRoman) {
+      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} saal';
+      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} mah';
+      if (diff.inDays > 0) return '$diff din';
+      if (diff.inHours > 0) return '${diff.inHours} ghante';
+      if (diff.inMinutes > 0) return '${diff.inMinutes} mint';
+      return 'abhi';
+    } else {
+      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()}y';
+      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()}m';
+      if (diff.inDays > 0) return '${diff.inDays}d';
+      if (diff.inHours > 0) return '${diff.inHours}h';
+      if (diff.inMinutes > 0) return '${diff.inMinutes}m';
+      return 'Now';
     }
-    if (diff.inDays > 30) {
-      final months = (diff.inDays / 30).floor();
-      return '$months${_t('m', 'م', 'm')}';
-    }
-    if (diff.inDays > 0) {
-      return '${diff.inDays}${_t('d', 'د', 'd')}';
-    }
-    if (diff.inHours > 0) {
-      return '${diff.inHours}${_t('h', 'گ', 'h')}';
-    }
-    if (diff.inMinutes > 0) {
-      return '${diff.inMinutes}${_t('m', 'م', 'm')}';
-    }
-    return _t('Now', 'ابھی', 'Now');
   }
 
   String _getFullDateTime(DateTime date) {
@@ -3324,13 +3402,13 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
   }
 
   String _getRatingText(double rating) {
-    if (widget.selectedLang == 'ur') {
+    if (widget.isUrdu) {
       if (rating <= 1.5) return 'بری';
       if (rating <= 2.5) return 'ٹھیک';
       if (rating <= 3.5) return 'اچھا';
       if (rating <= 4.5) return 'بہت اچھا';
       return 'شاندار';
-    } else if (widget.selectedLang == 'roman_ur') {
+    } else if (widget.isRoman) {
       if (rating <= 1.5) return 'Buri';
       if (rating <= 2.5) return 'Theek';
       if (rating <= 3.5) return 'Acha';
@@ -3369,7 +3447,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
   }
 
   String _getDisplayCrop(String englishCrop) {
-    if (widget.selectedLang == 'ur') {
+    if (widget.isUrdu) {
       switch(englishCrop) {
         case 'Wheat': return 'گندم';
         case 'Rice': return 'چاول';
@@ -3379,7 +3457,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
         case 'Sunflower': return 'سورج مکھی';
         default: return englishCrop;
       }
-    } else if (widget.selectedLang == 'roman_ur') {
+    } else if (widget.isRoman) {
       switch(englishCrop) {
         case 'Wheat': return 'Gandum';
         case 'Rice': return 'Chawal';
@@ -3424,11 +3502,16 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
   void _showSnackBar(String message, Color color) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message), backgroundColor: color, duration: const Duration(seconds: 2)),
+      SnackBar(
+        content: Text(message, style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
+        backgroundColor: color,
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
     );
   }
 
-  // Farmer info bottom sheet
   void _showFarmerInfo(String farmerPhone, String farmerName, int fasalInfoId) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final crop = _getCropDetails(fasalInfoId);
@@ -3451,12 +3534,12 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
             Row(
               children: [
                 Container(
-                  width: 50, height: 50,
+                  width: 55, height: 55,
                   decoration: BoxDecoration(
                     color: const Color(0xFFF57C00).withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.person_rounded, size: 28, color: Color(0xFFF57C00)),
+                  child: const Icon(Icons.person_rounded, size: 30, color: Color(0xFFF57C00)),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -3521,20 +3604,25 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: const Color(0xFFF57C00).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 16, color: const Color(0xFFF57C00)),
+            child: Icon(icon, size: 18, color: const Color(0xFFF57C00)),
           ),
           const SizedBox(width: 12),
-          SizedBox(width: 70, child: Text(label, style: TextStyle(fontSize: 12, color: Colors.grey[500]))),
+          SizedBox(width: 80, child: Text(label, style: TextStyle(fontSize: 13, color: Colors.grey[500]))),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
               value,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: isDark ? Colors.white : Colors.black),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+                color: isDark ? Colors.white : Colors.black,
+                fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
+              ),
             ),
           ),
         ],
@@ -3542,7 +3630,6 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
     );
   }
 
-  // Operator review bottom sheet
   void _showOperatorReviews(String operatorPhone) {
     final allReviews = _getAllReviewsAboutOperator(operatorPhone);
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -3569,7 +3656,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                     decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(3))),
                 const SizedBox(height: 20),
                 Text(_t('Operator Reviews', 'آپریٹر کے جائزے', 'Operator Ke Reviews'),
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black)),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black,
+                        fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                 const SizedBox(height: 8),
                 Text('+92 $operatorPhone', style: TextStyle(fontSize: 14, color: Colors.grey[500])),
                 if (avgRating > 0)
@@ -3589,7 +3677,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                     Icon(Icons.star_outline, size: 60, color: Colors.grey[400]),
                     const SizedBox(height: 16),
                     Text(_t('No reviews yet', 'ابھی کوئی جائزہ نہیں', 'Abhi koi review nahi'),
-                        style: TextStyle(fontSize: 16, color: Colors.grey[500])),
+                        style: TextStyle(fontSize: 16, color: Colors.grey[500], fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                   ]))
                       : ListView.builder(
                     controller: sc,
@@ -3669,7 +3757,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                     const SizedBox(width: 6),
                                     Text(cropName,
                                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500,
-                                            color: isCropDeleted ? Colors.red.shade400 : Colors.green[700])),
+                                            color: isCropDeleted ? Colors.red.shade400 : Colors.green[700],
+                                            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                                   ],
                                 ),
                               ),
@@ -3686,7 +3775,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     child: Text(_getRatingText(rev.rating),
-                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825))),
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825),
+                                            fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                                   ),
                                 ],
                               ),
@@ -3732,7 +3822,6 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
     );
   }
 
-  // Reviews from operators to farmer
   void _showOperatorReviewsForFarmer() {
     final myReviews = _getReviewsFromOperatorsToFarmer();
     final isDark = Theme.of(context).brightness == Brightness.dark;
@@ -3758,7 +3847,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                     decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(3))),
                 const SizedBox(height: 20),
                 Text(_t('Reviews from Operators', 'آپریٹرز کے جائزے', 'Operators Ke Reviews'),
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black)),
+                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black,
+                        fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                 const Divider(),
                 Expanded(
                   child: myReviews.isEmpty
@@ -3766,7 +3856,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                     Icon(Icons.star_outline, size: 60, color: Colors.grey[400]),
                     const SizedBox(height: 16),
                     Text(_t('No reviews yet', 'ابھی کوئی جائزہ نہیں', 'Abhi koi review nahi'),
-                        style: TextStyle(fontSize: 16, color: Colors.grey[500])),
+                        style: TextStyle(fontSize: 16, color: Colors.grey[500], fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                   ]))
                       : ListView.builder(
                     controller: sc,
@@ -3837,7 +3927,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                   const SizedBox(width: 6),
                                   Text(cropName,
                                       style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500,
-                                          color: isCropDeleted ? Colors.red.shade400 : Colors.green[700])),
+                                          color: isCropDeleted ? Colors.red.shade400 : Colors.green[700],
+                                          fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                                 ],
                               ),
                             ),
@@ -3854,7 +3945,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(_getRatingText(rev.rating),
-                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825))),
+                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825),
+                                          fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                                 ),
                               ],
                             ),
@@ -3899,9 +3991,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
     );
   }
 
-  // Delete deal with cascade reviews
   Future<void> _deleteDeal(Deal deal) async {
-    // Check if deal has reviews
     final relatedReviews = _allReviews.where((r) =>
     r.fromPhone == deal.farmerPhone && r.toPhone == deal.operatorPhone ||
         r.fromPhone == deal.operatorPhone && r.toPhone == deal.farmerPhone
@@ -3911,12 +4001,14 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(_t('Delete Deal', 'سودا حذف کریں', 'Deal Hatao')),
+        title: Text(_t('Delete Deal', 'سودا حذف کریں', 'Deal Hatao'),
+            style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(_t('Are you sure?', 'کیا آپ یقین رکھتے ہیں؟', 'Kya aap sure hain?')),
+            Text(_t('Are you sure?', 'کیا آپ یقین رکھتے ہیں؟', 'Kya aap sure hain?'),
+                style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
             if (relatedReviews.isNotEmpty) ...[
               const SizedBox(height: 12),
               Container(
@@ -3956,12 +4048,10 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
         _lastDeletedDeal = deal;
         _lastDeletedReviews = relatedReviews;
 
-        // Delete related reviews first
         for (final review in relatedReviews) {
           await database.deleteReview(review.id);
         }
 
-        // Delete the deal
         await database.deleteDeal(deal.id);
         await _load();
         dataSyncNotifier.notifyDataChanged(screenName: 'MyDealsScreen');
@@ -3969,7 +4059,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(_t('Deal deleted', 'سودا حذف ہو گیا', 'Deal delete ho gaya')),
+              content: Text(_t('Deal deleted', 'سودا حذف ہو گیا', 'Deal delete ho gaya'),
+                  style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
               action: SnackBarAction(
                 label: _t('UNDO', 'واپس', 'UNDO'),
                 onPressed: () => _undoDelete(),
@@ -3996,7 +4087,6 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
   Future<void> _undoDelete() async {
     if (_lastDeletedDeal == null) return;
     try {
-      // Restore deal first
       await database.insertDeal(DealsCompanion(
         operatorPhone: Value(_lastDeletedDeal!.operatorPhone),
         farmerPhone: Value(_lastDeletedDeal!.farmerPhone),
@@ -4005,7 +4095,6 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
         notes: Value(_lastDeletedDeal!.notes),
       ));
 
-      // Restore reviews
       if (_lastDeletedReviews != null) {
         for (final review in _lastDeletedReviews!) {
           await database.insertReview(ReviewsCompanion(
@@ -4057,8 +4146,11 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
             child: AlertDialog(
               backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-              title: Text(isEditing ? _t('Edit Review', 'جائزہ ترمیم کریں', 'Review Tarmeem Karein') : _t('Give Review', 'جائزہ دیں', 'Review Dein'),
-                  textAlign: TextAlign.center),
+              title: Text(
+                isEditing ? _t('Edit Review', 'جائزہ ترمیم کریں', 'Review Tarmeem Karein') : _t('Give Review', 'جائزہ دیں', 'Review Dein'),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
+              ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -4067,13 +4159,15 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
                       Icon(Icons.grass_rounded, size: 14, color: Colors.green[600]),
                       const SizedBox(width: 6),
-                      Text(cropName, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.green[700])),
+                      Text(cropName, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.green[700],
+                          fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                     ]),
                   ),
                   const SizedBox(height: 12),
                   Text('+92 ${deal.operatorPhone}', style: const TextStyle(fontWeight: FontWeight.w500)),
                   const SizedBox(height: 16),
-                  Text(_t('Rating', 'ریٹنگ', 'Rating')),
+                  Text(_t('Rating', 'ریٹنگ', 'Rating'),
+                      style: TextStyle(fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null)),
                   Wrap(alignment: WrapAlignment.center, children: List.generate(5, (i) => IconButton(
                     icon: Icon(i < rating ? Icons.star : Icons.star_border, color: Colors.amber, size: 32),
                     onPressed: () => setS(() { rating = i + 1.0; }),
@@ -4084,6 +4178,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                   TextField(
                     onChanged: (value) => comment = value,
                     maxLines: 3,
+                    textAlign: widget.isUrdu ? TextAlign.right : TextAlign.left,
                     decoration: InputDecoration(
                       hintText: _t('Write your review...', 'اپنا جائزہ لکھیں...', 'Apna review likhein...'),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -4144,7 +4239,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
     await _load();
     dataSyncNotifier.notifyDataChanged(screenName: 'MyDealsScreen');
     _showSnackBar(
-      status == 'accepted' ? _t('✅ Deal accepted!', '✅ سودا قبول!', '✅ Deal qabool!') : _t('❌ Deal rejected', '❌ سودا مسترد', '❌ Deal reject'),
+      status == 'accepted' ? _t('Deal accepted!', 'سودا قبول!', 'Deal qabool!') : _t('Deal rejected', 'سودا مسترد', 'Deal reject'),
       status == 'accepted' ? Colors.green : Colors.red,
     );
   }
@@ -4161,23 +4256,6 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
     return GestureDetector(
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
-        appBar: AppBar(
-          title: Text(
-            _t('My Deals', 'میرے سودے', 'Mere Saude'),
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
-            ),
-          ),
-          centerTitle: true,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.home_rounded),
-            onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false),
-            tooltip: _t('Home', 'ہوم', 'Home'),
-          ),
-        ),
         body: Directionality(
           textDirection: widget.isUrdu ? TextDirection.rtl : TextDirection.ltr,
           child: Column(
@@ -4196,7 +4274,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                     GestureDetector(
                       onTap: _showOperatorReviewsForFarmer,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(colors: [Colors.green.shade500, Colors.green.shade700]),
                           borderRadius: BorderRadius.circular(20),
@@ -4209,7 +4287,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                               operatorReviewsCount > 0
                                   ? '${_t('Reviews', 'جائزے', 'Reviews')} ($operatorReviewsCount)'
                                   : _t('Reviews', 'جائزے', 'Reviews'),
-                              style: const TextStyle(fontSize: 11, color: Colors.white, fontWeight: FontWeight.w500),
+                              style: const TextStyle(fontSize: 12, color: Colors.white, fontWeight: FontWeight.w500),
                             ),
                           ],
                         ),
@@ -4246,7 +4324,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                               : _tab == 'accepted'
                               ? _t('No accepted deals', 'کوئی منظور شدہ سودا نہیں', 'Koi accepted deal nahi')
                               : _t('No rejected deals', 'کوئی مسترد شدہ سودا نہیں', 'Koi rejected deal nahi'),
-                          style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+                          style: TextStyle(fontSize: 14, color: Colors.grey[500], fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
                         ),
                         const SizedBox(height: 16),
                         if (_tab == 'pending')
@@ -4305,12 +4383,12 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: BoxDecoration(
                             color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(20),
                             boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 8)],
                             border: Border.all(color: statusColor.withValues(alpha: 0.25), width: 1.5),
                           ),
                           child: Padding(
-                            padding: const EdgeInsets.all(14),
+                            padding: const EdgeInsets.all(16),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -4318,10 +4396,10 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                 Row(
                                   children: [
                                     Container(
-                                      padding: const EdgeInsets.all(8),
+                                      padding: const EdgeInsets.all(10),
                                       decoration: BoxDecoration(
                                         color: statusColor.withValues(alpha: 0.1),
-                                        borderRadius: BorderRadius.circular(12),
+                                        borderRadius: BorderRadius.circular(14),
                                       ),
                                       child: Icon(
                                         deal.status == 'accepted'
@@ -4330,7 +4408,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                             ? Icons.cancel_rounded
                                             : Icons.pending_rounded,
                                         color: statusColor,
-                                        size: 22,
+                                        size: 24,
                                       ),
                                     ),
                                     const SizedBox(width: 12),
@@ -4342,22 +4420,23 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                             cropName,
                                             style: TextStyle(
                                               fontWeight: FontWeight.bold,
-                                              fontSize: 15,
+                                              fontSize: 16,
                                               color: isDark ? Colors.white : Colors.black,
                                               fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
                                             ),
                                           ),
+                                          const SizedBox(height: 2),
                                           Text(
                                             '+92 ${deal.operatorPhone}',
-                                            style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                            style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                                           ),
                                           Row(
                                             children: [
-                                              Icon(Icons.access_time_rounded, size: 10, color: Colors.grey[500]),
+                                              Icon(Icons.access_time_rounded, size: 12, color: Colors.grey[500]),
                                               const SizedBox(width: 4),
                                               Text(
                                                 _formatDate(deal.createdAt),
-                                                style: TextStyle(fontSize: 9, color: Colors.grey[500]),
+                                                style: TextStyle(fontSize: 11, color: Colors.grey[500]),
                                               ),
                                             ],
                                           ),
@@ -4365,7 +4444,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                       ),
                                     ),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                       decoration: BoxDecoration(
                                         color: statusColor.withValues(alpha: 0.1),
                                         borderRadius: BorderRadius.circular(12),
@@ -4376,7 +4455,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                             : deal.status == 'rejected'
                                             ? _t('Rejected', 'مسترد', 'Rejected')
                                             : _t('Pending', 'زیر التواء', 'Pending'),
-                                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: statusColor),
+                                        style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: statusColor),
                                       ),
                                     ),
                                   ],
@@ -4384,7 +4463,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                 // Rating Preview for Accepted
                                 if (deal.status == 'accepted' && allReviews.isNotEmpty)
                                   Padding(
-                                    padding: const EdgeInsets.only(top: 10),
+                                    padding: const EdgeInsets.only(top: 12),
                                     child: Row(
                                       children: [
                                         ...List.generate(
@@ -4393,21 +4472,21 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                             i < (allReviews.fold(0.0, (s, r) => s + r.rating) / allReviews.length).floor()
                                                 ? Icons.star
                                                 : Icons.star_border,
-                                            size: 11,
+                                            size: 12,
                                             color: const Color(0xFFF9A825),
                                           ),
                                         ),
-                                        const SizedBox(width: 6),
+                                        const SizedBox(width: 8),
                                         Text(
                                           '(${allReviews.length})',
-                                          style: TextStyle(fontSize: 9, color: Colors.grey[500]),
+                                          style: TextStyle(fontSize: 11, color: Colors.grey[500]),
                                         ),
                                       ],
                                     ),
                                   ),
                                 // PENDING: Accept/Reject Buttons
                                 if (deal.status == 'pending') ...[
-                                  const SizedBox(height: 14),
+                                  const SizedBox(height: 16),
                                   Row(
                                     children: [
                                       Expanded(
@@ -4416,25 +4495,25 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                           style: OutlinedButton.styleFrom(
                                             foregroundColor: Colors.red,
                                             side: const BorderSide(color: Colors.red, width: 1.5),
-                                            padding: const EdgeInsets.symmetric(vertical: 10),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            padding: const EdgeInsets.symmetric(vertical: 12),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           ),
                                           child: Text(_t('Reject', 'مسترد', 'Reject'),
-                                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      const SizedBox(width: 12),
                                       Expanded(
                                         child: ElevatedButton(
                                           onPressed: () => _update(deal.id, 'accepted'),
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: Colors.green,
                                             foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(vertical: 10),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            padding: const EdgeInsets.symmetric(vertical: 12),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           ),
                                           child: Text(_t('Accept', 'قبول', 'Accept'),
-                                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                                              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
                                         ),
                                       ),
                                     ],
@@ -4442,48 +4521,48 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                 ],
                                 // ACCEPTED: View Reviews + Give/Edit Review Buttons
                                 if (deal.status == 'accepted') ...[
-                                  const SizedBox(height: 14),
+                                  const SizedBox(height: 16),
                                   Row(
                                     children: [
                                       Expanded(
                                         child: OutlinedButton.icon(
                                           onPressed: () => _showOperatorReviews(deal.operatorPhone),
-                                          icon: Icon(Icons.list_alt_rounded, size: 15, color: Colors.blue[600]),
+                                          icon: Icon(Icons.list_alt_rounded, size: 16, color: Colors.blue[600]),
                                           label: Text(
                                             '${_t('View All', 'سب دیکھیں', 'Sab Dekhein')} (${allReviews.length})',
-                                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.blue[600]),
+                                            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.blue[600]),
                                           ),
                                           style: OutlinedButton.styleFrom(
                                             side: BorderSide(color: Colors.blue[600]!),
-                                            padding: const EdgeInsets.symmetric(vertical: 10),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            padding: const EdgeInsets.symmetric(vertical: 12),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      const SizedBox(width: 12),
                                       Expanded(
                                         child: hasReviewed
                                             ? OutlinedButton.icon(
                                           onPressed: () => _showGiveReviewDialog(deal),
-                                          icon: Icon(Icons.edit_rounded, size: 15, color: Colors.amber[700]),
+                                          icon: Icon(Icons.edit_rounded, size: 16, color: Colors.amber[700]),
                                           label: Text(_t('Edit', 'ترمیم', 'Edit'),
-                                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.amber[700])),
+                                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.amber[700])),
                                           style: OutlinedButton.styleFrom(
                                             side: BorderSide(color: Colors.amber[700]!),
-                                            padding: const EdgeInsets.symmetric(vertical: 10),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            padding: const EdgeInsets.symmetric(vertical: 12),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           ),
                                         )
                                             : ElevatedButton.icon(
                                           onPressed: () => _showGiveReviewDialog(deal),
-                                          icon: const Icon(Icons.star_rate_rounded, size: 15),
+                                          icon: const Icon(Icons.star_rate_rounded, size: 16),
                                           label: Text(_t('Give Review', 'جائزہ دیں', 'Review Dein'),
-                                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                                              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: Colors.amber,
                                             foregroundColor: Colors.white,
-                                            padding: const EdgeInsets.symmetric(vertical: 10),
-                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                            padding: const EdgeInsets.symmetric(vertical: 12),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                           ),
                                         ),
                                       ),
@@ -4491,14 +4570,14 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                   ),
                                   // Farmer's own review preview
                                   if (hasReviewed && farmerReview != null && farmerReview.comment.isNotEmpty) ...[
-                                    const SizedBox(height: 10),
+                                    const SizedBox(height: 12),
                                     GestureDetector(
                                       onTap: () => _showFarmerInfo(widget.farmerPhone, _getFarmerNameByPhone(widget.farmerPhone), deal.fasalInfoId),
                                       child: Container(
-                                        padding: const EdgeInsets.all(10),
+                                        padding: const EdgeInsets.all(12),
                                         decoration: BoxDecoration(
                                           color: Colors.amber.withValues(alpha: 0.08),
-                                          borderRadius: BorderRadius.circular(10),
+                                          borderRadius: BorderRadius.circular(12),
                                         ),
                                         child: Column(
                                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -4507,7 +4586,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                               farmerReview.comment,
                                               maxLines: 2,
                                               overflow: TextOverflow.ellipsis,
-                                              style: TextStyle(fontSize: 12, color: isDark ? Colors.white : Colors.black87),
+                                              style: TextStyle(fontSize: 13, color: isDark ? Colors.white : Colors.black87,
+                                                  fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
                                             ),
                                             const SizedBox(height: 6),
                                             Row(
@@ -4517,7 +4597,7 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                                 const SizedBox(width: 4),
                                                 Text(
                                                   _formatDate(farmerReview.createdAt),
-                                                  style: TextStyle(fontSize: 9, color: Colors.grey[500]),
+                                                  style: TextStyle(fontSize: 10, color: Colors.grey[500]),
                                                 ),
                                               ],
                                             ),
@@ -4531,10 +4611,10 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                 if (deal.status == 'rejected') ...[
                                   const SizedBox(height: 12),
                                   Container(
-                                    padding: const EdgeInsets.all(10),
+                                    padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
                                       color: Colors.red.withValues(alpha: 0.08),
-                                      borderRadius: BorderRadius.circular(10),
+                                      borderRadius: BorderRadius.circular(12),
                                     ),
                                     child: Row(
                                       children: [
@@ -4543,7 +4623,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
                                         Expanded(
                                           child: Text(
                                             _t('This deal was rejected', 'یہ سودا مسترد کر دیا گیا تھا', 'Yeh deal reject kar di gayi thi'),
-                                            style: TextStyle(fontSize: 11, color: Colors.red.shade700),
+                                            style: TextStyle(fontSize: 12, color: Colors.red.shade700,
+                                                fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null),
                                           ),
                                         ),
                                       ],
@@ -4572,10 +4653,10 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
       child: GestureDetector(
         onTap: () => setState(() => _tab = tabValue),
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
             color: isSelected ? orange.withValues(alpha: 0.15) : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(12),
             border: Border.all(
               color: isSelected ? orange : Colors.grey.withValues(alpha: 0.3),
               width: 1.5,
@@ -4587,7 +4668,8 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
             style: TextStyle(
               color: isSelected ? orange : Colors.grey[600],
               fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-              fontSize: 13,
+              fontSize: 14,
+              fontFamily: widget.isUrdu ? 'NotoNastaliqUrdu' : null,
             ),
           ),
         ),
@@ -4595,12 +4677,15 @@ class _MyDealsScreenState extends State<MyDealsScreen> {
     );
   }
 }
-// farmer screen
+// ============================================================
+// FARMER PROFILE SCREEN (FIXED - with isRoman)
+// ============================================================
 
 class FarmerProfileScreen extends StatefulWidget {
   final String selectedLang;
   final String Function(String, String, String) t;
   final bool isUrdu;
+  final bool isRoman;
   final String farmerPhone;
   final String farmerName;
   final VoidCallback onLogout;
@@ -4611,6 +4696,7 @@ class FarmerProfileScreen extends StatefulWidget {
     required this.selectedLang,
     required this.t,
     required this.isUrdu,
+    required this.isRoman,
     required this.farmerPhone,
     required this.farmerName,
     required this.onLogout,
@@ -4709,24 +4795,22 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
 
       List<Map<String, dynamic>> activities = [];
 
-      // Add crop activities
       for (final crop in crops.take(3)) {
         activities.add({
           'type': 'crop',
-          'title': crop.cropType,
-          'subtitle': '${crop.acres.toStringAsFixed(1)} ${_getTranslatedText('acres', 'ایکڑ', 'acres')}, ${crop.location}',
+          'title': _getDisplayCrop(crop.cropType),
+          'subtitle': '${crop.acres.toStringAsFixed(1)} ${_t('acres', 'ایکڑ', 'acres')}, ${crop.location}',
           'date': crop.updatedAt,
           'icon': Icons.grass_rounded,
           'color': const Color(0xFF2E7D32),
         });
       }
 
-      // Add deal activities
       for (final deal in deals.take(3)) {
         activities.add({
           'type': 'deal',
-          'title': '${_getTranslatedText('Deal with', 'سودا کے ساتھ', 'Saude ke saath')} +92${deal.operatorPhone}',
-          'subtitle': '${_getTranslatedText('Status', 'حالت', 'Haalat')}: ${_getStatusText(deal.status)}',
+          'title': '${_t('Deal with', 'سودا کے ساتھ', 'Saude ke saath')} +92${deal.operatorPhone}',
+          'subtitle': '${_t('Status', 'حالت', 'Haalat')}: ${_getStatusText(deal.status)}',
           'date': deal.createdAt,
           'icon': Icons.handshake_rounded,
           'color': deal.status == 'accepted'
@@ -4737,7 +4821,6 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
         });
       }
 
-      // Sort by date (newest first) and take top 5
       activities.sort((a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime));
       _recentActivities = activities.take(5).toList();
 
@@ -4747,56 +4830,80 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     }
   }
 
-  String _getTranslatedText(String en, String ur, String roman) {
-    if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman_ur') return roman;
+  String _t(String en, String ur, String roman) {
+    if (widget.isUrdu) return ur;
+    if (widget.isRoman) return roman;
     return en;
   }
+
+  bool get isUrdu => widget.isUrdu;
+  bool get isRoman => widget.isRoman;
 
   String _getStatusText(String status) {
     if (status == 'accepted') {
-      return _getTranslatedText('Accepted', 'منظور', 'Accepted');
+      return _t('Accepted', 'منظور', 'Accepted');
     } else if (status == 'rejected') {
-      return _getTranslatedText('Rejected', 'مسترد', 'Rejected');
+      return _t('Rejected', 'مسترد', 'Rejected');
     } else {
-      return _getTranslatedText('Pending', 'زیر التواء', 'Pending');
+      return _t('Pending', 'زیر التواء', 'Pending');
     }
   }
 
-  String _t(String en, String ur, String roman) {
-    if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman_ur') return roman;
-    return en;
+  String _getDisplayCrop(String englishCrop) {
+    if (widget.isUrdu) {
+      switch(englishCrop) {
+        case 'Wheat': return 'گندم';
+        case 'Rice': return 'چاول';
+        case 'Cotton': return 'کپاس';
+        case 'Sugarcane': return 'گنا';
+        case 'Corn': return 'مکئی';
+        case 'Sunflower': return 'سورج مکھی';
+        default: return englishCrop;
+      }
+    } else if (widget.isRoman) {
+      switch(englishCrop) {
+        case 'Wheat': return 'Gandum';
+        case 'Rice': return 'Chawal';
+        case 'Cotton': return 'Kapas';
+        case 'Sugarcane': return 'Ganna';
+        case 'Corn': return 'Makai';
+        case 'Sunflower': return 'Suraj Mukhi';
+        default: return englishCrop;
+      }
+    }
+    return englishCrop;
   }
-
-  bool get isUrdu => _selectedLang == 'ur';
 
   String _formatDate(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
 
-    if (diff.inDays > 365) {
-      final years = (diff.inDays / 365).floor();
-      return '$years ${_t('year ago', 'سال پہلے', 'saal pehle')}';
+    if (widget.isUrdu) {
+      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} سال پہلے';
+      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} مہینے پہلے';
+      if (diff.inDays > 0) return '$diff دن پہلے';
+      if (diff.inHours > 0) return '${diff.inHours} گھنٹے پہلے';
+      if (diff.inMinutes > 0) return '${diff.inMinutes} منٹ پہلے';
+      return 'ابھی ابھی';
+    } else if (widget.isRoman) {
+      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} saal pehle';
+      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} mahine pehle';
+      if (diff.inDays > 0) return '$diff din pehle';
+      if (diff.inHours > 0) return '${diff.inHours} ghante pehle';
+      if (diff.inMinutes > 0) return '${diff.inMinutes} minute pehle';
+      return 'abhi abhi';
+    } else {
+      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()}y ago';
+      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()}m ago';
+      if (diff.inDays > 0) return '${diff.inDays}d ago';
+      if (diff.inHours > 0) return '${diff.inHours}h ago';
+      if (diff.inMinutes > 0) return '${diff.inMinutes}m ago';
+      return 'Just now';
     }
-    if (diff.inDays > 30) {
-      final months = (diff.inDays / 30).floor();
-      return '$months ${_t('month ago', 'مہینے پہلے', 'mahine pehle')}';
-    }
-    if (diff.inDays > 0) {
-      return '${diff.inDays} ${_t('days ago', 'دن پہلے', 'din pehle')}';
-    }
-    if (diff.inHours > 0) {
-      return '${diff.inHours} ${_t('hours ago', 'گھنٹے پہلے', 'ghante pehle')}';
-    }
-    if (diff.inMinutes > 0) {
-      return '${diff.inMinutes} ${_t('minutes ago', 'منٹ پہلے', 'minute pehle')}';
-    }
-    return _t('Just now', 'ابھی ابھی', 'Abhi abhi');
   }
 
   Future<void> _changeLang(String lang) async {
-    await LanguageManager.changeLanguage(context, lang);
+    await LanguageManager.changeLanguage(lang);
     setState(() => _selectedLang = lang);
   }
 
@@ -4805,7 +4912,8 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(_t('Select Source', 'ماخذ منتخب کریں', 'Source Choose Karein')),
+        title: Text(_t('Select Source', 'ماخذ منتخب کریں', 'Source Choose Karein'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
         actions: [
           TextButton.icon(
             onPressed: () => Navigator.pop(context, ImageSource.gallery),
@@ -4827,8 +4935,11 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
         await prefs.setString('profile_pic', picked.path);
         if (mounted) setState(() => _profilePic = File(picked.path));
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(_t('✅ Profile photo updated!', '✅ تصویر اپ ڈیٹ!', '✅ Photo update!')),
+          content: Text(_t('Profile photo updated!', 'تصویر اپ ڈیٹ!', 'Photo update!'),
+              style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
           backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         ));
         dataSyncNotifier.notifyDataChanged(screenName: 'FarmerProfileScreen');
       }
@@ -4839,8 +4950,11 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(_t('Remove Photo', 'تصویر ہٹائیں', 'Photo Hataein')),
-        content: Text(_t('Remove profile picture?', 'پروفائل تصویر ہٹائیں؟', 'Profile photo hataein?')),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(_t('Remove Photo', 'تصویر ہٹائیں', 'Photo Hataein'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+        content: Text(_t('Remove profile picture?', 'پروفائل تصویر ہٹائیں؟', 'Profile photo hataein?'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(_t('No', 'نہیں', 'No'))),
           TextButton(onPressed: () => Navigator.pop(context, true), child: Text(_t('Yes', 'ہاں', 'Yes'), style: const TextStyle(color: Colors.red))),
@@ -4852,8 +4966,11 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       await prefs.remove('profile_pic');
       if (mounted) setState(() => _profilePic = null);
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_t('Photo removed', 'تصویر ہٹا دی', 'Photo hata di')),
+        content: Text(_t('Photo removed', 'تصویر ہٹا دی', 'Photo hata di'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
         backgroundColor: Colors.orange,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ));
       dataSyncNotifier.notifyDataChanged(screenName: 'FarmerProfileScreen');
     }
@@ -4862,8 +4979,11 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
   Future<void> _updateName() async {
     if (_name.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_t('Name cannot be empty', 'نام خالی نہیں ہو سکتا', 'Naam khali nahi ho sakta')),
+        content: Text(_t('Name cannot be empty', 'نام خالی نہیں ہو سکتا', 'Naam khali nahi ho sakta'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
         backgroundColor: Colors.red,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ));
       return;
     }
@@ -4875,8 +4995,11 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       widget.onNameUpdated(_name.trim());
       dataSyncNotifier.notifyDataChanged(screenName: 'FarmerProfileScreen');
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_t('✅ Name updated!', '✅ نام اپ ڈیٹ!', '✅ Name updated!')),
+        content: Text(_t('Name updated!', 'نام اپ ڈیٹ!', 'Name updated!'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
         backgroundColor: Colors.green,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ));
     } finally {
       if (mounted) setState(() => _isUpdatingName = false);
@@ -4890,8 +5013,11 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       await prefs.setString('address', _address.trim());
       dataSyncNotifier.notifyDataChanged(screenName: 'FarmerProfileScreen');
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_t('✅ Address updated!', '✅ پتہ اپ ڈیٹ!', '✅ Address updated!')),
+        content: Text(_t('Address updated!', 'پتہ اپ ڈیٹ!', 'Address updated!'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
         backgroundColor: Colors.green,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ));
     } finally {
       if (mounted) setState(() => _isUpdatingAddress = false);
@@ -4903,8 +5029,10 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(_t('Logout', 'لاگ آؤٹ', 'Logout')),
-        content: Text(_t('Are you sure you want to logout?', 'کیا آپ لاگ آؤٹ کرنا چاہتے ہیں؟', 'Kya aap logout karna chahte hain?')),
+        title: Text(_t('Logout', 'لاگ آؤٹ', 'Logout'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+        content: Text(_t('Are you sure you want to logout?', 'کیا آپ لاگ آؤٹ کرنا چاہتے ہیں؟', 'Kya aap logout karna chahte hain?'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -4933,23 +5061,6 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       child: Directionality(
         textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(
-          appBar: AppBar(
-            title: Text(
-              _t('Profile', 'پروفائل', 'Profile'),
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-              ),
-            ),
-            centerTitle: true,
-            elevation: 0,
-            leading: IconButton(
-              icon: const Icon(Icons.home_rounded),
-              onPressed: () => Navigator.of(context).pushNamedAndRemoveUntil('/', (route) => false),
-              tooltip: _t('Home', 'ہوم', 'Home'),
-            ),
-          ),
           body: RefreshIndicator(
             onRefresh: () async {
               await _loadData();
@@ -4970,7 +5081,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: isDark ? [const Color(0xFF7B3F00), const Color(0xFFF57C00)] : [const Color(0xFFF57C00), const Color(0xFFFF9800)],
+                        colors: [orange, orange.withValues(alpha: 0.85)],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -5001,13 +5112,13 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                               Positioned(
                                 bottom: 0, right: 0,
                                 child: Container(
-                                  width: 24, height: 24,
+                                  width: 26, height: 26,
                                   decoration: BoxDecoration(
                                     color: Colors.white,
                                     shape: BoxShape.circle,
                                     border: Border.all(color: orange, width: 1.5),
                                   ),
-                                  child: Icon(Icons.camera_alt_rounded, size: 12, color: orange),
+                                  child: Icon(Icons.camera_alt_rounded, size: 14, color: orange),
                                 ),
                               ),
                             ],
@@ -5023,6 +5134,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                                 controller: TextEditingController(text: _name),
                                 onChanged: (v) => _name = v,
                                 style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white),
+                                textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                                 decoration: InputDecoration(
                                   border: InputBorder.none,
                                   hintText: _t('Enter your name', 'اپنا نام درج کریں', 'Apna naam darj karein'),
@@ -5035,7 +5147,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                               const SizedBox(width: 8, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                             else
                               IconButton(
-                                icon: const Icon(Icons.check_circle, color: Colors.white),
+                                icon: const Icon(Icons.check_circle, color: Colors.white, size: 22),
                                 onPressed: _updateName,
                                 tooltip: _t('Save', 'محفوظ', 'Save'),
                               ),
@@ -5043,7 +5155,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                         ),
                         const SizedBox(height: 4),
 
-                        // ✅ FIXED: Phone Number Format - +92 312136654
+                        // Phone Number
                         Row(
                           children: [
                             Icon(Icons.phone_rounded, size: 14, color: Colors.white.withValues(alpha: 0.8)),
@@ -5066,6 +5178,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                                 controller: TextEditingController(text: _address),
                                 onChanged: (v) => _address = v,
                                 style: TextStyle(fontSize: 13, color: Colors.white),
+                                textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                                 decoration: InputDecoration(
                                   border: InputBorder.none,
                                   hintText: _t('Enter your address', 'اپنا پتہ درج کریں', 'Apna pata darj karein'),
@@ -5091,14 +5204,14 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
 
                         // Farmer Badge
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                           decoration: BoxDecoration(
                             color: Colors.white.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             _t('Farmer', 'کسان', 'Kisan'),
-                            style: const TextStyle(fontSize: 11, color: Colors.white),
+                            style: const TextStyle(fontSize: 12, color: Colors.white),
                           ),
                         ),
                       ],
@@ -5111,7 +5224,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                   // STATISTICS SECTION
                   // ============================================================
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                       borderRadius: BorderRadius.circular(20),
@@ -5123,14 +5236,15 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                         Row(
                           children: [
                             Icon(Icons.analytics_rounded, color: orange, size: 22),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 10),
                             Text(
                               _t('Statistics', 'اعدادوشمار', 'Statistics'),
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black,
+                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 20),
                         if (_isLoadingStats)
                           const Center(child: CircularProgressIndicator())
                         else
@@ -5143,7 +5257,6 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                                 label: _t('Crops', 'فصلیں', 'Fasalein'),
                                 color: const Color(0xFF2E7D32),
                                 isDark: isDark,
-                                onTap: () {},
                               ),
                               _buildStatCard(
                                 icon: Icons.handshake_rounded,
@@ -5151,7 +5264,6 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                                 label: _t('Active Deals', 'فعال سودے', 'Active Saude'),
                                 color: orange,
                                 isDark: isDark,
-                                onTap: () {},
                               ),
                               _buildStatCard(
                                 icon: Icons.star_rounded,
@@ -5159,7 +5271,6 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                                 label: _t('Reviews', 'جائزے', 'Reviews'),
                                 color: const Color(0xFFF9A825),
                                 isDark: isDark,
-                                onTap: () {},
                               ),
                             ],
                           ),
@@ -5173,7 +5284,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                   // RECENT ACTIVITY SECTION
                   // ============================================================
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                       borderRadius: BorderRadius.circular(20),
@@ -5185,14 +5296,15 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                         Row(
                           children: [
                             Icon(Icons.history_rounded, color: orange, size: 22),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 10),
                             Text(
                               _t('Recent Activity', 'حالیہ سرگرمیاں', 'Haliya Sargarmiyan'),
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black,
+                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
                         if (_isLoadingActivities)
                           const Center(child: CircularProgressIndicator())
                         else if (_recentActivities.isEmpty)
@@ -5201,7 +5313,8 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                               padding: const EdgeInsets.all(20),
                               child: Text(
                                 _t('No recent activity', 'کوئی حالیہ سرگرمی نہیں', 'Koi haliya sargarmi nahi'),
-                                style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+                                style: TextStyle(fontSize: 13, color: Colors.grey[500],
+                                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
                               ),
                             ),
                           )
@@ -5217,7 +5330,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                   // SETTINGS SECTION
                   // ============================================================
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                       borderRadius: BorderRadius.circular(20),
@@ -5229,10 +5342,11 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                         Row(
                           children: [
                             Icon(Icons.settings_rounded, color: orange, size: 22),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 10),
                             Text(
                               _t('Settings', 'ترتیبات', 'Settings'),
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black,
+                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
                             ),
                           ],
                         ),
@@ -5244,10 +5358,12 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                           trailing: DropdownButton<String>(
                             value: _selectedLang,
                             underline: const SizedBox(),
+                            icon: Icon(Icons.arrow_drop_down, color: orange),
+                            dropdownColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
                             items: const [
                               DropdownMenuItem(value: 'en', child: Text('English 🇬🇧')),
                               DropdownMenuItem(value: 'ur', child: Text('اردو 🇵🇰')),
-                              DropdownMenuItem(value: 'roman_ur', child: Text('Roman Urdu')),
+                              DropdownMenuItem(value: 'roman', child: Text('Roman Urdu')),
                             ],
                             onChanged: (value) {
                               if (value != null) _changeLang(value);
@@ -5276,10 +5392,10 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                   const SizedBox(height: 20),
 
                   // ============================================================
-                  // ABOUT SECTION - ✅ FULLY TRANSLATED
+                  // ABOUT SECTION
                   // ============================================================
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                       borderRadius: BorderRadius.circular(20),
@@ -5291,28 +5407,29 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                         Row(
                           children: [
                             Icon(Icons.info_outline_rounded, color: orange, size: 22),
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 10),
                             Text(
                               _t('About', 'معلومات', 'About'),
-                              style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+                              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black,
+                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
                             ),
                           ],
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 16),
                         _infoRow(
                           Icons.agriculture_rounded,
                           _t('HarvestMate v1.0.0', 'ہارویسٹ میٹ v1.0.0', 'HarvestMate v1.0.0'),
                           isDark,
                           orange,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         _infoRow(
                           Icons.school_rounded,
                           _t('Riphah International University Sahiwal', 'رفاہ انٹرنیشنل یونیورسٹی ساہیوال', 'Riphah International University Sahiwal'),
                           isDark,
                           orange,
                         ),
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 10),
                         _infoRow(
                           Icons.people_rounded,
                           _t('Fatima Saleem & Maham Arshad', 'فاطمہ سلیم و ماہم ارشد', 'Fatima Saleem & Maham Arshad'),
@@ -5333,7 +5450,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
                     height: 52,
                     child: ElevatedButton.icon(
                       onPressed: _logoutWithConfirmation,
-                      icon: const Icon(Icons.logout_rounded),
+                      icon: const Icon(Icons.logout_rounded, size: 20),
                       label: Text(
                         _t('Logout', 'لاگ آؤٹ', 'Logout'),
                         style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
@@ -5362,39 +5479,35 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     required String label,
     required Color color,
     required bool isDark,
-    required VoidCallback onTap,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: color.withValues(alpha: 0.2)),
-        ),
-        child: Column(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: color, size: 20),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      decoration: BoxDecoration(
+        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+      ),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(12),
             ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
-            ),
-            Text(
-              label,
-              style: TextStyle(fontSize: 10, color: Colors.grey[500]),
-              textAlign: TextAlign.center,
-            ),
-          ],
-        ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            value,
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black),
+          ),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }
@@ -5407,33 +5520,36 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(8),
+            padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
               color: (activity['color'] as Color).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(activity['icon'] as IconData, size: 18, color: activity['color'] as Color),
+            child: Icon(activity['icon'] as IconData, size: 20, color: activity['color'] as Color),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   activity['title'],
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: isDark ? Colors.white : Colors.black,
+                      fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
                   overflow: TextOverflow.ellipsis,
                 ),
+                const SizedBox(height: 2),
                 Text(
                   activity['subtitle'],
-                  style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                  style: TextStyle(fontSize: 12, color: Colors.grey[500],
+                      fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
                 ),
               ],
             ),
           ),
           Text(
             _formatDate(date),
-            style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+            style: TextStyle(fontSize: 11, color: Colors.grey[500]),
           ),
         ],
       ),
@@ -5447,22 +5563,23 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     required bool isDark,
   }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(6),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
               color: const Color(0xFFF57C00).withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(8),
+              borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(icon, size: 18, color: const Color(0xFFF57C00)),
+            child: Icon(icon, size: 20, color: const Color(0xFFF57C00)),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: 14),
           Expanded(
             child: Text(
               title,
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500, color: isDark ? Colors.white : Colors.black),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: isDark ? Colors.white : Colors.black,
+                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
             ),
           ),
           trailing,
@@ -5475,18 +5592,19 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen> {
     return Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(6),
+          padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: color.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: color, size: 16),
+          child: Icon(icon, color: color, size: 18),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: 14),
         Expanded(
           child: Text(
             text,
-            style: TextStyle(fontSize: 12, color: isDark ? Colors.white70 : Colors.grey[700]),
+            style: TextStyle(fontSize: 13, color: isDark ? Colors.white70 : Colors.grey[700],
+                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
           ),
         ),
       ],

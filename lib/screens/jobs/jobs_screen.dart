@@ -254,6 +254,11 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
     _showSnackBar(_t('PDF Report shared!', 'پی ڈی ایف رپورٹ شیئر ہو گئی!', 'PDF Report share ho gayi!'));
   }
 
+  void _showEditJobDialog(Job job, Farmer farmer, List<JobWorker> jobWorkers, List<Worker> allWorkers) async {
+    final farmers = await appDatabase.getAllFarmers(_userPhone);
+    _showAddJobDialog(farmers, job: job, existingJobWorkers: jobWorkers, allWorkers: allWorkers);
+  }
+
   void _showJobDetails(Job job, Farmer farmer, List<Worker> allWorkers, List<JobWorker> jobWorkers) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final profit = job.netProfit;
@@ -480,18 +485,32 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
   }
 
   Widget _buildDetailButtons(Job job, Farmer farmer, List<Worker> allWorkers, List<JobWorker> jobWorkers, bool isDark) {
-    return Row(
+    return Column(
       children: [
-        Expanded(
-          child: OutlinedButton.icon(
-            onPressed: () => _generatePdfReport(job, farmer, allWorkers, jobWorkers),
-            icon: const Icon(Icons.picture_as_pdf, size: 18),
-            label: Text(_t('PDF', 'پی ڈی ایف', 'PDF'), style: const TextStyle(fontSize: 13)),
-            style: OutlinedButton.styleFrom(foregroundColor: Colors.red, padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _showEditJobDialog(job, farmer, jobWorkers, allWorkers),
+                icon: const Icon(Icons.edit_rounded, size: 18),
+                label: Text(_t('Edit', 'ترمیم', 'Edit'), style: const TextStyle(fontSize: 13)),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.blue, padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _generatePdfReport(job, farmer, allWorkers, jobWorkers),
+                icon: const Icon(Icons.picture_as_pdf, size: 18),
+                label: Text(_t('PDF', 'پی ڈی ایف', 'PDF'), style: const TextStyle(fontSize: 13)),
+                style: OutlinedButton.styleFrom(foregroundColor: Colors.red, padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
-        Expanded(
+        const SizedBox(height: 12),
+        SizedBox(
+          width: double.infinity,
           child: ElevatedButton.icon(
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.close_rounded, size: 18),
@@ -515,7 +534,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
     );
   }
 
-  void _showAddJobDialog(List<Farmer> farmers, {Job? job}) {
+  void _showAddJobDialog(List<Farmer> farmers, {Job? job, List<JobWorker>? existingJobWorkers, List<Worker>? allWorkers}) async {
     String? selectedFarmerId = job != null ? job.farmerId.toString() : null;
     final acresController = TextEditingController(text: job != null ? job.acres.toStringAsFixed(1) : '');
     final fuelLitersController = TextEditingController(text: job != null ? job.fuelLiters.toStringAsFixed(1) : '');
@@ -535,15 +554,19 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
     double totalWorkerWages = 0;
     String selectedCrop = job?.cropType ?? 'Wheat';
 
-    if (job != null) {
-      _loadJobWorkers(job.id).then((workers) {
-        if (mounted) {
-          assignedWorkers.clear();
-          assignedWorkers.addAll(workers);
-          totalWorkerWages = workers.fold(0, (sum, w) => sum + (w['days'] as double) * (w['dailyWage'] as double));
-          setState(() {});
+    if (job != null && existingJobWorkers != null && allWorkers != null) {
+      for (var jw in existingJobWorkers) {
+        final worker = allWorkers.firstWhere((w) => w.id == jw.workerId);
+        if (worker != null) {
+          assignedWorkers.add({
+            'id': jw.workerId,
+            'name': worker.name,
+            'dailyWage': _calculateWorkerDailyWage(worker),
+            'days': jw.daysWorked.toDouble(),
+          });
+          totalWorkerWages += jw.wagesAmount;
         }
-      });
+      }
     }
 
     showModalBottomSheet(
@@ -663,8 +686,6 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
                               Expanded(child: _buildField(controller: fuelPriceController, label: _t('Price/Liter', 'قیمت فی لیٹر', 'Price/Liter'), icon: Icons.currency_rupee_rounded, hint: '0', isDark: isDark, primary: primary, isNumber: true, onChanged: (_) => setModalState(() {}))),
                             ],
                           ),
-
-                          // Fuel Cost Display
                           if (fuelLiters > 0 && fuelPrice > 0) ...[
                             const SizedBox(height: 8),
                             Container(
@@ -679,7 +700,12 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
                           _buildSectionTitle(_t('Workers', 'مزدور', 'Mazdoor'), isDark),
                           const SizedBox(height: 8),
                           ElevatedButton.icon(
-                            onPressed: () => _showWorkerSelectionDialog(context, setModalState, assignedWorkers, (workers, totalWages) { assignedWorkers.clear(); assignedWorkers.addAll(workers); totalWorkerWages = totalWages; setModalState(() {}); }, isDark, primary),
+                            onPressed: () => _showWorkerSelectionDialog(context, setModalState, assignedWorkers, (workers, totalWages) {
+                              assignedWorkers.clear();
+                              assignedWorkers.addAll(workers);
+                              totalWorkerWages = totalWages;
+                              setModalState(() {});
+                            }, isDark, primary),
                             icon: const Icon(Icons.person_add_rounded, size: 18),
                             label: Text(_t('Assign Workers', 'مزدور شامل کریں', 'Mazdoor Shamil Karein'), style: const TextStyle(fontSize: 14)),
                             style: ElevatedButton.styleFrom(backgroundColor: primary.withAlpha(25), foregroundColor: primary, elevation: 0, padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
@@ -940,7 +966,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
             return Directionality(
               textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
               child: Container(
-                height: MediaQuery.of(ctx).size.height * 0.7,
+                height: MediaQuery.of(ctx).size.height * 0.85,
                 decoration: BoxDecoration(color: isDark ? const Color(0xFF1E1E1E) : Colors.white, borderRadius: const BorderRadius.vertical(top: Radius.circular(28))),
                 child: Column(
                   children: [
@@ -948,36 +974,96 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
                     Padding(padding: const EdgeInsets.all(16), child: Text(_t('Assign Workers', 'مزدور شامل کریں', 'Mazdoor Shamil Karein'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold))),
                     Expanded(
                       child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.all(16),
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
                             if (tempWorkers.isEmpty)
-                              Center(child: Padding(padding: const EdgeInsets.all(40), child: Text(_t('No workers assigned', 'کوئی مزدور نہیں', 'Koi mazdoor nahi'), style: TextStyle(color: Colors.grey[500])))),
-                            ...tempWorkers.asMap().entries.map((entry) {
-                              final idx = entry.key;
-                              final w = entry.value;
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 10),
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(14)),
-                                child: Row(
-                                  children: [
-                                    Container(width: 40, height: 40, decoration: BoxDecoration(color: primary.withAlpha(25), borderRadius: BorderRadius.circular(10)), child: Icon(Icons.person, color: primary, size: 20)),
-                                    const SizedBox(width: 12),
-                                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(w['name'], style: const TextStyle(fontWeight: FontWeight.w600)), Text('${w['days']} ${_t('days', 'دن', 'din')} × Rs ${w['dailyWage'].toStringAsFixed(0)} = Rs ${(w['days'] * w['dailyWage']).toStringAsFixed(0)}', style: TextStyle(fontSize: 11, color: Colors.grey[500]))])),
-                                    Text('Rs ${(w['days'] * w['dailyWage']).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green)),
-                                    IconButton(icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22), onPressed: () => setState(() => tempWorkers.removeAt(idx))),
-                                  ],
+                              Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(40),
+                                  child: Text(
+                                    _t('No workers assigned', 'کوئی مزدور نہیں', 'Koi mazdoor nahi'),
+                                    style: TextStyle(color: Colors.grey[500]),
+                                  ),
                                 ),
-                              );
-                            }),
-                            const SizedBox(height: 20),
+                              )
+                            else
+                              ...tempWorkers.asMap().entries.map((entry) {
+                                final idx = entry.key;
+                                final w = entry.value;
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        width: 40,
+                                        height: 40,
+                                        decoration: BoxDecoration(
+                                          color: primary.withAlpha(25),
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: Icon(Icons.person, color: primary, size: 20),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              w['name'],
+                                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              '${w['days']} ${_t('days', 'دن', 'din')} × Rs ${w['dailyWage'].toStringAsFixed(0)} = Rs ${(w['days'] * w['dailyWage']).toStringAsFixed(0)}',
+                                              style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Rs ${(w['days'] * w['dailyWage']).toStringAsFixed(0)}',
+                                        style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 13),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22),
+                                        onPressed: () => setState(() => tempWorkers.removeAt(idx)),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }),
+                            const SizedBox(height: 16),
                             ElevatedButton.icon(
-                              onPressed: () => _showAddWorkerDialog(ctx, setState, tempWorkers, allWorkers, isDark, primary),
+                              onPressed: () => _showAddWorkerDialog(
+                                ctx,
+                                setState,
+                                tempWorkers,
+                                allWorkers,
+                                isDark,
+                                primary,
+                              ),
                               icon: const Icon(Icons.add, size: 20),
-                              label: Text(_t('Add Worker', 'مزدور شامل کریں', 'Mazdoor Shamil Karein'), style: const TextStyle(fontSize: 14)),
-                              style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                              label: Text(
+                                _t('Add Worker', 'مزدور شامل کریں', 'Mazdoor Shamil Karein'),
+                                style: const TextStyle(fontSize: 14),
+                              ),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: primary,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              ),
                             ),
+                            const SizedBox(height: 20),
                           ],
                         ),
                       ),
@@ -1003,7 +1089,14 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
     );
   }
 
-  void _showAddWorkerDialog(BuildContext ctx, StateSetter setState, List<Map<String, dynamic>> tempWorkers, List<Worker> allWorkers, bool isDark, Color primary) async {
+  void _showAddWorkerDialog(
+      BuildContext ctx,
+      StateSetter setState,
+      List<Map<String, dynamic>> tempWorkers,
+      List<Worker> allWorkers,
+      bool isDark,
+      Color primary,
+      ) async {
     if (allWorkers.isEmpty) {
       _showSnackBar(_t('No workers found', 'کوئی مزدور نہیں', 'Koi mazdoor nahi'), isError: true);
       return;
@@ -1036,101 +1129,116 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
                     Text(_t('Add Worker', 'مزدور شامل کریں', 'Mazdoor Shamil Karein'), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 20),
 
-                    DropdownButtonFormField<int>(
-                      decoration: InputDecoration(
-                        labelText: _t('Select Worker', 'مزدور چنیں', 'Mazdoor Chunein'),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      items: allWorkers.map((w) {
-                        int sDays = 0;
-                        double dailyWageCalc = 0;
-                        if (w.seasonStart != null && w.seasonEnd != null) {
-                          sDays = w.seasonEnd!.difference(w.seasonStart!).inDays + 1;
-                          if (sDays > 0 && w.seasonalWageTotal > 0) {
-                            dailyWageCalc = w.seasonalWageTotal / sDays;
-                          }
-                        }
-                        return DropdownMenuItem(
-                          value: w.id,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  flex: 2,
-                                  child: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-                                ),
-                                Expanded(
-                                  flex: 3,
-                                  child: Text(
-                                    'Rs ${w.seasonalWageTotal.toStringAsFixed(0)} | $sDays ${_t('days', 'دن', 'din')} | Rs ${dailyWageCalc.toStringAsFixed(0)}/${_t('day', 'دن', 'din')}',
-                                    style: TextStyle(fontSize: 10, color: Colors.grey[500]),
-                                    textAlign: TextAlign.end,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (val) {
-                        if (val == null) return;
-                        final worker = allWorkers.firstWhere((w) => w.id == val);
-                        if (worker == null) return;
-
-                        if (worker.seasonStart != null && worker.seasonEnd != null) {
-                          seasonDays = worker.seasonEnd!.difference(worker.seasonStart!).inDays + 1;
-                          if (seasonDays > 0 && worker.seasonalWageTotal > 0) {
-                            dailyWage = worker.seasonalWageTotal / seasonDays;
-                            seasonTotal = worker.seasonalWageTotal;
-                          }
-                        } else {
-                          dailyWage = worker.seasonalWageTotal / 30;
-                          seasonTotal = worker.seasonalWageTotal;
-                        }
-                        selectedWorker = worker;
-                        setDialogState(() {});
-                      },
-                    ),
-
-                    if (selectedWorker != null && dailyWage > 0) ...[
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: Colors.green.withAlpha(25), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.green.withAlpha(76))),
+                    Container(
+                      constraints: BoxConstraints(maxHeight: MediaQuery.of(dialogCtx).size.height * 0.4),
+                      child: SingleChildScrollView(
                         child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_t('Daily Wage', 'یومیہ اجرت', 'Daily Ujrat'), style: const TextStyle(fontWeight: FontWeight.w500)), Text('Rs ${dailyWage.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 16))]),
-                            const SizedBox(height: 8),
-                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_t('Season Total', 'سیزن کل', 'Season Kul'), style: TextStyle(fontSize: 12, color: Colors.grey[500])), Text('Rs ${seasonTotal.toStringAsFixed(0)}', style: TextStyle(fontSize: 12, color: Colors.grey[500]))]),
-                            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_t('Season Days', 'سیزن دن', 'Season Din'), style: TextStyle(fontSize: 12, color: Colors.grey[500])), Text('$seasonDays ${_t('days', 'دن', 'din')}', style: TextStyle(fontSize: 12, color: Colors.grey[500]))]),
+                            DropdownButtonFormField<int>(
+                              isExpanded: true,
+                              decoration: InputDecoration(
+                                labelText: _t('Select Worker', 'مزدور چنیں', 'Mazdoor Chunein'),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                              ),
+                              items: allWorkers.map((w) {
+                                int sDays = 0;
+                                double dailyWageCalc = 0;
+                                if (w.seasonStart != null && w.seasonEnd != null) {
+                                  sDays = w.seasonEnd!.difference(w.seasonStart!).inDays + 1;
+                                  if (sDays > 0 && w.seasonalWageTotal > 0) {
+                                    dailyWageCalc = w.seasonalWageTotal / sDays;
+                                  }
+                                } else if (w.seasonalWageTotal > 0) {
+                                  dailyWageCalc = w.seasonalWageTotal / 30;
+                                }
+                                return DropdownMenuItem(
+                                  value: w.id,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(vertical: 8),
+                                    child: Row(
+                                      children: [
+                                        Expanded(
+                                          flex: 2,
+                                          child: Text(w.name, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis),
+                                        ),
+                                        Expanded(
+                                          flex: 3,
+                                          child: Text(
+                                            'Rs ${w.seasonalWageTotal.toStringAsFixed(0)} | $sDays ${_t('days', 'دن', 'din')} | Rs ${dailyWageCalc.toStringAsFixed(0)}/${_t('day', 'دن', 'din')}',
+                                            style: TextStyle(fontSize: 10, color: Colors.grey[500]),
+                                            textAlign: TextAlign.end,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }).toList(),
+                              onChanged: (val) {
+                                if (val == null) return;
+                                final worker = allWorkers.firstWhere((w) => w.id == val);
+                                if (worker != null) {
+                                  if (worker.seasonStart != null && worker.seasonEnd != null) {
+                                    seasonDays = worker.seasonEnd!.difference(worker.seasonStart!).inDays + 1;
+                                    if (seasonDays > 0 && worker.seasonalWageTotal > 0) {
+                                      dailyWage = worker.seasonalWageTotal / seasonDays;
+                                      seasonTotal = worker.seasonalWageTotal;
+                                    }
+                                  } else if (worker.seasonalWageTotal > 0) {
+                                    dailyWage = worker.seasonalWageTotal / 30;
+                                    seasonTotal = worker.seasonalWageTotal;
+                                  }
+                                  selectedWorker = worker;
+                                  setDialogState(() {});
+                                }
+                              },
+                            ),
+
+                            if (selectedWorker != null && dailyWage > 0) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(color: Colors.green.withAlpha(25), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.green.withAlpha(76))),
+                                child: Column(
+                                  children: [
+                                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_t('Daily Wage', 'یومیہ اجرت', 'Daily Ujrat'), style: const TextStyle(fontWeight: FontWeight.w500)), Text('Rs ${dailyWage.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.green, fontSize: 16))]),
+                                    const SizedBox(height: 8),
+                                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_t('Season Total', 'سیزن کل', 'Season Kul'), style: TextStyle(fontSize: 12, color: Colors.grey[500])), Text('Rs ${seasonTotal.toStringAsFixed(0)}', style: TextStyle(fontSize: 12, color: Colors.grey[500]))]),
+                                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_t('Season Days', 'سیزن دن', 'Season Din'), style: TextStyle(fontSize: 12, color: Colors.grey[500])), Text('$seasonDays ${_t('days', 'دن', 'din')}', style: TextStyle(fontSize: 12, color: Colors.grey[500]))]),
+                                  ],
+                                ),
+                              ),
+                            ],
+
+                            const SizedBox(height: 16),
+
+                            TextField(
+                              keyboardType: TextInputType.number,
+                              decoration: InputDecoration(
+                                labelText: _t('Number of Days Worked', 'کام کے دن', 'Kaam Ke Din'),
+                                hintText: _t('Enter days worked', 'دن درج کریں', 'Din darj karein'),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                              ),
+                              onChanged: (val) => days = double.tryParse(val) ?? 1,
+                            ),
+
+                            if (selectedWorker != null && dailyWage > 0) ...[
+                              const SizedBox(height: 16),
+                              Container(
+                                padding: const EdgeInsets.all(12),
+                                decoration: BoxDecoration(color: Colors.blue.withAlpha(25), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.blue.withAlpha(76))),
+                                child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_t('Total Wages for this Job', 'اس کام کی کل اجرت', 'Is Kaam Ki Kul Ujrat'), style: const TextStyle(fontWeight: FontWeight.w500)), Text('Rs ${(days * dailyWage).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue, fontSize: 16))]),
+                              ),
+                            ],
                           ],
                         ),
                       ),
-                    ],
-
-                    const SizedBox(height: 16),
-
-                    TextField(
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: _t('Number of Days Worked', 'کام کے دن', 'Kaam Ke Din'),
-                        hintText: _t('Enter days worked', 'دن درج کریں', 'Din darj karein'),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                      onChanged: (val) => days = double.tryParse(val) ?? 1,
                     ),
-
-                    if (selectedWorker != null && dailyWage > 0) ...[
-                      const SizedBox(height: 16),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: Colors.blue.withAlpha(25), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.blue.withAlpha(76))),
-                        child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [Text(_t('Total Wages for this Job', 'اس کام کی کل اجرت', 'Is Kaam Ki Kul Ujrat'), style: const TextStyle(fontWeight: FontWeight.w500)), Text('Rs ${(days * dailyWage).toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue, fontSize: 16))]),
-                      ),
-                    ],
 
                     const SizedBox(height: 24),
 
@@ -1138,7 +1246,30 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
                       children: [
                         Expanded(child: OutlinedButton(onPressed: () => Navigator.pop(dialogCtx), child: Text(_t('Cancel', 'منسوخ', 'Cancel')), style: OutlinedButton.styleFrom(padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))))),
                         const SizedBox(width: 12),
-                        Expanded(child: ElevatedButton(onPressed: () { if (selectedWorker != null && dailyWage > 0 && days > 0) { bool alreadyAdded = tempWorkers.any((w) => w['id'] == selectedWorker!.id); if (alreadyAdded) { _showSnackBar(_t('Worker already added!', 'مزدور پہلے سے شامل ہے!', 'Mazdoor pehle se shamil hai!'), isError: true); return; } setState(() { tempWorkers.add({ 'id': selectedWorker!.id, 'name': selectedWorker!.name, 'dailyWage': dailyWage, 'days': days, }); }); Navigator.pop(dialogCtx); } else { _showSnackBar(_t('Please select worker and enter days', 'مزدور منتخب کریں اور دن درج کریں', 'Mazdoor select karein aur din darj karein'), isError: true); } }, child: Text(_t('Add', 'شامل کریں', 'Add')), style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))))),
+                        Expanded(child: ElevatedButton(
+                            onPressed: () {
+                              if (selectedWorker != null && dailyWage > 0 && days > 0) {
+                                bool alreadyAdded = tempWorkers.any((w) => w['id'] == selectedWorker!.id);
+                                if (alreadyAdded) {
+                                  _showSnackBar(_t('Worker already added!', 'مزدور پہلے سے شامل ہے!', 'Mazdoor pehle se shamil hai!'), isError: true);
+                                  return;
+                                }
+                                setState(() {
+                                  tempWorkers.add({
+                                    'id': selectedWorker!.id,
+                                    'name': selectedWorker!.name,
+                                    'dailyWage': dailyWage,
+                                    'days': days,
+                                  });
+                                });
+                                Navigator.pop(dialogCtx);
+                              } else {
+                                _showSnackBar(_t('Please select worker and enter days', 'مزدور منتخب کریں اور دن درج کریں', 'Mazdoor select karein aur din darj karein'), isError: true);
+                              }
+                            },
+                            child: Text(_t('Add', 'شامل کریں', 'Add')),
+                            style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(vertical: 12), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)))
+                        )),
                       ],
                     ),
                   ],

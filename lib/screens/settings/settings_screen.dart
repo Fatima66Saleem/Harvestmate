@@ -39,10 +39,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _addressController = TextEditingController();
     _loadData();
     _loadProfilePic();
+    // Listen to language changes
+    languageNotifier.addListener(_onLanguageChange);
+  }
+
+  void _onLanguageChange() {
+    if (mounted) {
+      setState(() {
+        _selectedLang = languageNotifier.value;
+      });
+    }
   }
 
   @override
   void dispose() {
+    languageNotifier.removeListener(_onLanguageChange);
     _nameController.dispose();
     _addressController.dispose();
     super.dispose();
@@ -83,17 +94,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _changeLanguage(String lang) async {
     if (_selectedLang == lang) return;
 
+    // Update language notifier (triggers all listeners)
+    languageNotifier.value = lang;
+
+    // Save to SharedPreferences
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('language', lang);
-    if (mounted) setState(() => _selectedLang = lang);
-    languageNotifier.value = lang;
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             lang == 'ur' ? '✅ زبان تبدیل ہو گئی! اردو' :
-            lang == 'roman' ? '✅ Language changed to Roman Urdu!' :
+            lang == 'roman' ? '✅ زبان تبدیل ہو گئی! رومن اردو' :
             '✅ Language changed to English!',
             style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
           ),
@@ -139,7 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(_t('Profile photo updated!', 'تصویر اپ ڈیٹ!', 'Photo updated!'),
+              content: Text(_t('Profile photo updated!', 'پروفائل تصویر اپ ڈیٹ!', 'Profile photo updated!'),
                   style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
               backgroundColor: const Color(0xFF2E7D32),
               behavior: SnackBarBehavior.floating,
@@ -315,21 +328,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
       textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
-        appBar: AppBar(
-          title: Text(
-            _t('Settings', 'ترتیبات', 'Settings'),
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-          ),
-          centerTitle: true,
-          elevation: 0,
-          backgroundColor: primary,
-          foregroundColor: Colors.white,
-        ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              // Profile Card - Clean white/dark card
+              // Profile Card
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),

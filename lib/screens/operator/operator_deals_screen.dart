@@ -15,7 +15,6 @@ class OperatorDealsScreen extends StatefulWidget {
 
 class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     with TickerProviderStateMixin {
-  String _selectedLang = 'en';
   String _operatorPhone = '';
   String _selectedTab = 'all';
   List<Deal> _allDeals = [];
@@ -26,17 +25,32 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   Deal? _lastDeletedDeal;
   Timer? _undoTimer;
 
+  // ==================== LANGUAGE-AWARE GETTERS ====================
+
+  String get _currentLang => languageNotifier.value;
+  bool get isUrdu => _currentLang == 'ur';
+  bool get isRoman => _currentLang == 'roman';
+
+  String _t(String en, String ur, String roman) {
+    if (_currentLang == 'ur') return ur;
+    if (_currentLang == 'roman') return roman;
+    return en;
+  }
+
+  // ==================== INIT & DATA METHODS ====================
+
   @override
   void initState() {
     super.initState();
-    _loadLanguage();
     _loadOperatorPhone();
     _loadData();
+    languageNotifier.addListener(_onLanguageChange);
   }
 
-  Future<void> _loadLanguage() async {
-    final lang = await LanguageManager.getSavedLanguage();
-    if (mounted) setState(() => _selectedLang = lang);
+  void _onLanguageChange() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   Future<void> _loadOperatorPhone() async {
@@ -80,26 +94,19 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     }
   }
 
-  String _t(String en, String ur, String roman) {
-    if (_selectedLang == 'ur') return ur;
-    if (_selectedLang == 'roman') return roman;
-    return en;
-  }
-
-  bool get isUrdu => _selectedLang == 'ur';
-  bool get isRoman => _selectedLang == 'roman';
+  // ==================== HELPER METHODS ====================
 
   String _formatDateTime(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
-    if (_selectedLang == 'ur') {
+    if (_currentLang == 'ur') {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} سال پہلے';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} مہینے پہلے';
       if (diff.inDays > 0) return '${diff.inDays} دن پہلے';
       if (diff.inHours > 0) return '${diff.inHours} گھنٹے پہلے';
       if (diff.inMinutes > 0) return '${diff.inMinutes} منٹ پہلے';
       return 'ابھی ابھی';
-    } else if (_selectedLang == 'roman') {
+    } else if (_currentLang == 'roman') {
       if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} saal pehle';
       if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} mahine pehle';
       if (diff.inDays > 0) return '${diff.inDays} din pehle';
@@ -135,13 +142,13 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   }
 
   String _getRatingText(double rating) {
-    if (_selectedLang == 'ur') {
+    if (_currentLang == 'ur') {
       if (rating <= 1.5) return 'بری';
       if (rating <= 2.5) return 'ٹھیک';
       if (rating <= 3.5) return 'اچھا';
       if (rating <= 4.5) return 'بہت اچھا';
       return 'شاندار';
-    } else if (_selectedLang == 'roman') {
+    } else if (_currentLang == 'roman') {
       if (rating <= 1.5) return 'Buri';
       if (rating <= 2.5) return 'Theek';
       if (rating <= 3.5) return 'Acha';
@@ -172,7 +179,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
         return _t('Deleted', 'حذف شدہ', 'Deleted');
       }
       String cropName = fasal.cropType;
-      if (_selectedLang == 'ur') {
+      if (_currentLang == 'ur') {
         switch (cropName) {
           case 'Wheat': return 'گندم';
           case 'Rice': return 'چاول';
@@ -182,7 +189,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
           case 'Sunflower': return 'سورج مکھی';
           default: return cropName;
         }
-      } else if (_selectedLang == 'roman') {
+      } else if (_currentLang == 'roman') {
         switch (cropName) {
           case 'Wheat': return 'Gandum';
           case 'Rice': return 'Chawal';
@@ -247,6 +254,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
       return _t('Unknown', 'نامعلوم', 'Unknown');
     }
   }
+
+  // ==================== REVIEW METHODS ====================
 
   void _showMyReviews() {
     final myReviews = _getMyReviews();
@@ -421,6 +430,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
       }
     }
   }
+
+  // ==================== DEAL METHODS ====================
 
   void _deleteDeal(Deal deal) async {
     final confirm = await showDialog<bool>(
@@ -814,11 +825,16 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     );
   }
 
+  // ==================== DISPOSE ====================
+
   @override
   void dispose() {
     _undoTimer?.cancel();
+    languageNotifier.removeListener(_onLanguageChange);
     super.dispose();
   }
+
+  // ==================== BUILD ====================
 
   @override
   Widget build(BuildContext context) {

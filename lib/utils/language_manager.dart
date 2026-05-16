@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-// Global language notifier — poori app mein kaam karega
+// Global language notifier
 final ValueNotifier<String> languageNotifier = ValueNotifier<String>('en');
 
 class LanguageManager {
@@ -17,26 +16,11 @@ class LanguageManager {
   static Future<void> saveLanguage(String lang) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_key, lang);
-    languageNotifier.value = lang;
+    languageNotifier.value = lang; // This triggers all listeners
   }
 
-  static Future<void> changeLanguage(BuildContext context, String lang) async {
+  static Future<void> changeLanguage(String lang) async {
     await saveLanguage(lang);
-
-    // Roman Urdu ke liye bhi locale set karein
-    if (lang == 'ur') {
-      await context.setLocale(const Locale('ur'));
-    } else if (lang == 'roman') {
-      // Roman Urdu ke liye 'ur' locale use karein (text direction LTR)
-      await context.setLocale(const Locale('ur'));
-    } else {
-      await context.setLocale(const Locale('en'));
-    }
-
-    // Force rebuild of UI
-    if (context.mounted) {
-      // Optional: trigger rebuild
-    }
   }
 
   static Future<void> init() async {
