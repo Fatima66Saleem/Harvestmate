@@ -1,10 +1,47 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../db/database_instance.dart';
 import '../../db/database.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../utils/language_manager.dart';
+
+// Phone number extension
+extension StringExtension on String {
+  String getDisplayPhone() {
+    String cleaned = replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleaned.length == 10) return '+92 $cleaned';
+    if (cleaned.length == 11 && cleaned.startsWith('0')) return '+92 ${cleaned.substring(1)}';
+    if (cleaned.length == 12 && cleaned.startsWith('92')) return '+92 ${cleaned.substring(2)}';
+    return '+92 $cleaned';
+  }
+}
+
+// DataSyncNotifier
+class DataSyncNotifier extends ChangeNotifier {
+  static final DataSyncNotifier _instance = DataSyncNotifier._internal();
+  factory DataSyncNotifier() => _instance;
+  DataSyncNotifier._internal();
+
+  int _refreshCounter = 0;
+  String? _lastUpdatedScreen;
+
+  int get refreshCounter => _refreshCounter;
+  String? get lastUpdatedScreen => _lastUpdatedScreen;
+
+  void notifyDataChanged({required String screenName}) {
+    _refreshCounter++;
+    _lastUpdatedScreen = screenName;
+    notifyListeners();
+  }
+
+  void refreshScreen(String screenName) {
+    notifyDataChanged(screenName: screenName);
+  }
+}
+
+final dataSyncNotifier = DataSyncNotifier();
 
 class OperatorDealsScreen extends StatefulWidget {
   const OperatorDealsScreen({super.key});
@@ -16,6 +53,7 @@ class OperatorDealsScreen extends StatefulWidget {
 class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     with TickerProviderStateMixin {
   String _operatorPhone = '';
+  String _operatorName = '';
   String _selectedTab = 'all';
   List<Deal> _allDeals = [];
   List<FasalInfoData> _allFasals = [];
@@ -24,6 +62,9 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
 
   Deal? _lastDeletedDeal;
   Timer? _undoTimer;
+
+  Map<String, File?> _farmerProfilePics = {};
+  File? _operatorProfilePic;
 
   // ==================== LANGUAGE-AWARE GETTERS ====================
 
@@ -37,14 +78,59 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     return en;
   }
 
+  // ==================== OPERATOR PROFILE METHODS ====================
+
+  Future<void> _loadOperatorProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    final phone = prefs.getString('phone') ?? '';
+    final name = prefs.getString('name') ?? '';
+    final picKey = 'operator_profile_pic_$phone';
+    final picPath = prefs.getString(picKey);
+
+    if (mounted) {
+      setState(() {
+        _operatorPhone = phone;
+        _operatorName = name.isEmpty ? _t('Operator', 'آپریٹر', 'Operator') : name;
+        if (picPath != null && File(picPath).existsSync()) {
+          _operatorProfilePic = File(picPath);
+        }
+      });
+    }
+  }
+
+  // ==================== FARMER PROFILE PICTURE METHODS ====================
+
+  Future<File?> _getFarmerProfilePic(String phone) async {
+    if (_farmerProfilePics.containsKey(phone)) {
+      return _farmerProfilePics[phone];
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final picPath = prefs.getString('profile_pic_$phone');
+    File? pic;
+    if (picPath != null && File(picPath).existsSync()) {
+      pic = File(picPath);
+    }
+    _farmerProfilePics[phone] = pic;
+    return pic;
+  }
+
+  Future<void> _loadAllFarmerProfilePics() async {
+    final farmerPhones = _allFasals.map((f) => f.farmerPhone).toSet();
+    for (final phone in farmerPhones) {
+      await _getFarmerProfilePic(phone);
+    }
+    if (mounted) setState(() {});
+  }
+
   // ==================== INIT & DATA METHODS ====================
 
   @override
   void initState() {
     super.initState();
-    _loadOperatorPhone();
+    _loadOperatorProfile();
     _loadData();
     languageNotifier.addListener(_onLanguageChange);
+    dataSyncNotifier.addListener(_onDataSync);
   }
 
   void _onLanguageChange() {
@@ -53,9 +139,19 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     }
   }
 
-  Future<void> _loadOperatorPhone() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) setState(() => _operatorPhone = prefs.getString('phone') ?? '');
+  void _onDataSync() {
+    if (mounted) {
+      _loadOperatorProfile();
+      _loadData();
+    }
+  }
+
+  @override
+  void dispose() {
+    _undoTimer?.cancel();
+    languageNotifier.removeListener(_onLanguageChange);
+    dataSyncNotifier.removeListener(_onDataSync);
+    super.dispose();
   }
 
   Future<void> _loadData() async {
@@ -73,6 +169,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
           _allReviews = allReviews;
           _isLoading = false;
         });
+        await _loadAllFarmerProfilePics();
       }
     } catch (e) {
       debugPrint('Error loading deals: $e');
@@ -163,56 +260,68 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     }
   }
 
-  bool _isCropDeleted(int fasalInfoId) {
+  FasalInfoData? _getFasalInfo(int fasalInfoId) {
     try {
-      final fasal = _allFasals.firstWhere((f) => f.id == fasalInfoId);
-      return fasal.isDeleted;
+      return _allFasals.firstWhere((f) => f.id == fasalInfoId);
     } catch (e) {
-      return true;
+      return null;
     }
   }
 
   String _getCropDisplayText(int fasalInfoId) {
-    try {
-      final fasal = _allFasals.firstWhere((f) => f.id == fasalInfoId);
-      if (fasal.isDeleted) {
-        return _t('Deleted', 'حذف شدہ', 'Deleted');
-      }
-      String cropName = fasal.cropType;
-      if (_currentLang == 'ur') {
-        switch (cropName) {
-          case 'Wheat': return 'گندم';
-          case 'Rice': return 'چاول';
-          case 'Cotton': return 'کپاس';
-          case 'Sugarcane': return 'گنا';
-          case 'Corn': return 'مکئی';
-          case 'Sunflower': return 'سورج مکھی';
-          default: return cropName;
-        }
-      } else if (_currentLang == 'roman') {
-        switch (cropName) {
-          case 'Wheat': return 'Gandum';
-          case 'Rice': return 'Chawal';
-          case 'Cotton': return 'Kapas';
-          case 'Sugarcane': return 'Ganna';
-          case 'Corn': return 'Makai';
-          case 'Sunflower': return 'Suraj Mukhi';
-          default: return cropName;
-        }
-      }
-      return cropName;
-    } catch (e) {
-      return _t('Deleted', 'حذف شدہ', 'Deleted');
+    final fasal = _getFasalInfo(fasalInfoId);
+    if (fasal == null || fasal.isDeleted) {
+      return _t('Deleted Crop', 'حذف شدہ فصل', 'Deleted Fasal');
     }
+    String cropName = fasal.cropType;
+    if (_currentLang == 'ur') {
+      switch (cropName) {
+        case 'Wheat': return 'گندم';
+        case 'Rice': return 'چاول';
+        case 'Cotton': return 'کپاس';
+        case 'Sugarcane': return 'گنا';
+        case 'Corn': return 'مکئی';
+        case 'Sunflower': return 'سورج مکھی';
+        default: return cropName;
+      }
+    } else if (_currentLang == 'roman') {
+      switch (cropName) {
+        case 'Wheat': return 'Gandum';
+        case 'Rice': return 'Chawal';
+        case 'Cotton': return 'Kapas';
+        case 'Sugarcane': return 'Ganna';
+        case 'Corn': return 'Makai';
+        case 'Sunflower': return 'Suraj Mukhi';
+        default: return cropName;
+      }
+    }
+    return cropName;
   }
 
-  String _getFarmerName(int fasalInfoId) {
-    try {
-      final fasal = _allFasals.firstWhere((f) => f.id == fasalInfoId);
+  String _getFarmerNameFromDeal(Deal deal) {
+    final fasal = _getFasalInfo(deal.fasalInfoId);
+    if (fasal != null && !fasal.isDeleted) {
       return fasal.farmerName;
-    } catch (e) {
-      return _t('Unknown', 'نامعلوم', 'Unknown');
     }
+    final regex = RegExp(r'👨‍🌾 Farmer: (.+?)(?:\n|$)');
+    final match = regex.firstMatch(deal.notes);
+    if (match != null) {
+      return match.group(1)!;
+    }
+    return _t('Unknown Farmer', 'نامعلوم کسان', 'Unknown Kisan');
+  }
+
+  String _getFarmerPhoneFromDeal(Deal deal) {
+    final fasal = _getFasalInfo(deal.fasalInfoId);
+    if (fasal != null && !fasal.isDeleted) {
+      return fasal.farmerPhone;
+    }
+    final regex = RegExp(r'📞 Phone: \+92 (\d+)');
+    final match = regex.firstMatch(deal.notes);
+    if (match != null) {
+      return match.group(1)!;
+    }
+    return deal.farmerPhone;
   }
 
   String _parsePriceFromNotes(String notes) {
@@ -282,13 +391,35 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                 Container(margin: const EdgeInsets.only(top: 12), width: 50, height: 5,
                     decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(3))),
                 const SizedBox(height: 20),
-                Text(_t('My Reviews from Farmers', 'کسانوں کے دیے ہوئے میرے جائزے', 'Kisano ke diye hue mere reviews'),
-                    style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white : Colors.black,
-                        fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 40, height: 40,
+                      decoration: BoxDecoration(
+                        color: Colors.green.withAlpha(30),
+                        shape: BoxShape.circle,
+                      ),
+                      child: ClipOval(
+                        child: _operatorProfilePic != null
+                            ? Image.file(_operatorProfilePic!, fit: BoxFit.cover)
+                            : Icon(Icons.person_rounded, size: 22, color: Colors.green[700]),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      _t('My Reviews from Farmers', 'کسانوں کے دیے ہوئے میرے جائزے', 'Kisano ke diye hue mere reviews'),
+                      style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black,
+                          fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
-                Text('+92 $_operatorPhone',
+                Text(_operatorName,
                     style: TextStyle(fontSize: 14, color: Colors.grey[500])),
+                Text('+92 $_operatorPhone',
+                    style: TextStyle(fontSize: 12, color: Colors.grey[500])),
                 if (avgRating > 0)
                   Padding(padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -311,80 +442,97 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                     itemBuilder: (context, index) {
                       final rev = myReviews[index];
                       final farmerName = _getFarmerNameByPhone(rev.fromPhone);
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 14),
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: Colors.grey.withAlpha(25)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(width: 48, height: 48,
-                                    decoration: BoxDecoration(color: Colors.green.withAlpha(30), shape: BoxShape.circle),
-                                    child: Icon(Icons.person_rounded, size: 24, color: Colors.green[700])),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(farmerName,
-                                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16,
-                                              color: isDark ? Colors.white : Colors.black,
-                                              fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
-                                      Text('+92 ${rev.fromPhone}',
-                                          style: TextStyle(fontSize: 12, color: Colors.grey[500])),
-                                    ],
-                                  ),
-                                ),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(_getFullDateTime(rev.createdAt),
-                                        style: TextStyle(fontSize: 10, color: Colors.grey[500])),
-                                  ],
-                                ),
-                              ],
+                      final farmerPicFuture = _getFarmerProfilePic(rev.fromPhone);
+
+                      return FutureBuilder<File?>(
+                        future: farmerPicFuture,
+                        builder: (context, picSnapshot) {
+                          final farmerPic = picSnapshot.data;
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 14),
+                            padding: const EdgeInsets.all(16),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF8F9FA),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.grey.withAlpha(25)),
                             ),
-                            const SizedBox(height: 10),
-                            Row(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                ...List.generate(rev.rating.toInt(), (i) => const Icon(Icons.star, size: 16, color: Color(0xFFF9A825))),
-                                if (rev.rating % 1 > 0) const Icon(Icons.star_half, size: 16, color: Color(0xFFF9A825)),
-                                const SizedBox(width: 10),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(color: Color(0xFFF9A825).withAlpha(25), borderRadius: BorderRadius.circular(20)),
-                                  child: Text(_getRatingText(rev.rating),
-                                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825))),
-                                ),
-                              ],
-                            ),
-                            if (rev.comment.isNotEmpty) ...[
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(color: isDark ? Colors.grey[800] : Colors.white, borderRadius: BorderRadius.circular(14)),
-                                child: Row(
+                                Row(
                                   children: [
-                                    Icon(Icons.format_quote_rounded, size: 16, color: Colors.grey[400]),
-                                    const SizedBox(width: 8),
+                                    Container(
+                                      width: 48, height: 48,
+                                      decoration: BoxDecoration(
+                                        color: Colors.green.withAlpha(30),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: ClipOval(
+                                        child: farmerPic != null
+                                            ? Image.file(farmerPic, fit: BoxFit.cover)
+                                            : Icon(Icons.person_rounded, size: 24, color: Colors.green[700]),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
                                     Expanded(
-                                      child: Text(rev.comment,
-                                          style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic,
-                                              color: isDark ? Colors.grey[300] : Colors.grey[700],
-                                              fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(farmerName,
+                                              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16,
+                                                  color: isDark ? Colors.white : Colors.black,
+                                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+                                          Text('+92 ${rev.fromPhone}',
+                                              style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                                        ],
+                                      ),
+                                    ),
+                                    Column(
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Text(_getFullDateTime(rev.createdAt),
+                                            style: TextStyle(fontSize: 10, color: Colors.grey[500])),
+                                      ],
                                     ),
                                   ],
                                 ),
-                              ),
-                            ],
-                          ],
-                        ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    ...List.generate(rev.rating.toInt(), (i) => const Icon(Icons.star, size: 16, color: Color(0xFFF9A825))),
+                                    if (rev.rating % 1 > 0) const Icon(Icons.star_half, size: 16, color: Color(0xFFF9A825)),
+                                    const SizedBox(width: 10),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                      decoration: BoxDecoration(color: Color(0xFFF9A825).withAlpha(25), borderRadius: BorderRadius.circular(20)),
+                                      child: Text(_getRatingText(rev.rating),
+                                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFFF9A825))),
+                                    ),
+                                  ],
+                                ),
+                                if (rev.comment.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  Container(
+                                    padding: const EdgeInsets.all(12),
+                                    decoration: BoxDecoration(color: isDark ? Colors.grey[800] : Colors.white, borderRadius: BorderRadius.circular(14)),
+                                    child: Row(
+                                      children: [
+                                        Icon(Icons.format_quote_rounded, size: 16, color: Colors.grey[400]),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: Text(rev.comment,
+                                              style: TextStyle(fontSize: 13, fontStyle: FontStyle.italic,
+                                                  color: isDark ? Colors.grey[300] : Colors.grey[700],
+                                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          );
+                        },
                       );
                     }),
                 ),
@@ -667,6 +815,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     );
   }
 
+  // ==================== GIVE REVIEW DIALOG (FIXED - WITH OPERATOR PICTURE & NAME) ====================
+
   void _showGiveReviewDialog(Deal deal, String farmerName, String cropName) async {
     String comment = '';
     double rating = 5.0;
@@ -682,6 +832,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     }
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final farmerPhone = _getFarmerPhoneFromDeal(deal);
+    final farmerPic = await _getFarmerProfilePic(farmerPhone);
 
     await showDialog(
       context: context,
@@ -695,34 +847,112 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
               titlePadding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               contentPadding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-              title: Text(
-                isEditing ? _t('Edit Review', 'جائزہ ترمیم کریں', 'Review Tarmeem Karein') : _t('Give Review', 'جائزہ دیں', 'Review Dein'),
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black,
-                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+              title: Row(
+                children: [
+                  // OPERATOR PICTURE
+                  Container(
+                    width: 45, height: 45,
+                    decoration: BoxDecoration(
+                      color: Colors.green.withAlpha(30),
+                      shape: BoxShape.circle,
+                    ),
+                    child: ClipOval(
+                      child: _operatorProfilePic != null
+                          ? Image.file(_operatorProfilePic!, fit: BoxFit.cover)
+                          : Icon(Icons.person_rounded, size: 24, color: Colors.green[700]),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // OPERATOR NAME
+                        Text(
+                          _operatorName,
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.black,
+                          ),
+                        ),
+                        // OPERATOR PHONE
+                        Text(
+                          _operatorPhone.getDisplayPhone(),
+                          style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // EDIT/NEW BADGE
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isEditing ? Colors.blue.withAlpha(25) : Colors.green.withAlpha(25),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      isEditing ? _t('Edit', 'ترمیم', 'Edit') : _t('New', 'نیا', 'New'),
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: isEditing ? Colors.blue[700] : Colors.green[700],
+                      ),
+                    ),
+                  ),
+                ],
               ),
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(color: Colors.green.withAlpha(25), borderRadius: BorderRadius.circular(16)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.grass_rounded, size: 14, color: Colors.green[600]),
-                          const SizedBox(width: 6),
-                          Text(cropName,
-                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.green[700])),
-                        ],
-                      ),
+                    // Farmer Profile Picture and Name
+                    Row(
+                      children: [
+                        Container(
+                          width: 50, height: 50,
+                          decoration: BoxDecoration(
+                            color: Colors.green.withAlpha(25),
+                            shape: BoxShape.circle,
+                          ),
+                          child: ClipOval(
+                            child: farmerPic != null
+                                ? Image.file(farmerPic, fit: BoxFit.cover, width: 50, height: 50)
+                                : Icon(Icons.person_rounded, size: 28, color: Colors.green[700]),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(farmerName,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? Colors.white : Colors.black,
+                                  )),
+                              Text('+92 $farmerPhone',
+                                  style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(color: Colors.green.withAlpha(25), borderRadius: BorderRadius.circular(16)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.grass_rounded, size: 12, color: Colors.green[600]),
+                              const SizedBox(width: 4),
+                              Text(cropName,
+                                  style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Colors.green[700])),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 12),
-                    Text(farmerName,
-                        style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13)),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 20),
                     Text(_t('Rating', 'ریٹنگ', 'Rating'),
                         style: const TextStyle(fontSize: 13)),
                     const SizedBox(height: 6),
@@ -825,15 +1055,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     );
   }
 
-  // ==================== DISPOSE ====================
-
-  @override
-  void dispose() {
-    _undoTimer?.cancel();
-    languageNotifier.removeListener(_onLanguageChange);
-    super.dispose();
-  }
-
   // ==================== BUILD ====================
 
   @override
@@ -852,7 +1073,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
           color: primary,
           child: Column(
             children: [
-              // Top Header with Centered "My Reviews" Button
               const SizedBox(height: 12),
 
               Container(
@@ -880,12 +1100,23 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.star_rate_rounded, size: 18, color: Colors.white),
+                          Container(
+                            width: 28, height: 28,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withAlpha(51),
+                              shape: BoxShape.circle,
+                            ),
+                            child: ClipOval(
+                              child: _operatorProfilePic != null
+                                  ? Image.file(_operatorProfilePic!, fit: BoxFit.cover)
+                                  : Icon(Icons.person_rounded, size: 18, color: Colors.white),
+                            ),
+                          ),
                           const SizedBox(width: 8),
                           Text(
                             myReviewsCount > 0
-                                ? '${_t('My Reviews', 'میرے جائزے', 'Mere Reviews')} ($myReviewsCount)'
-                                : _t('My Reviews', 'میرے جائزے', 'Mere Reviews'),
+                                ? '$_operatorName ($myReviewsCount)'
+                                : _operatorName,
                             style: const TextStyle(
                               fontSize: 14,
                               color: Colors.white,
@@ -899,7 +1130,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                 ),
               ),
 
-              // Tab Bar
               Container(
                 color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -917,7 +1147,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                   ],
                 ),
               ),
-              // Deals List
               Expanded(
                 child: _operatorPhone.isEmpty || _isLoading
                     ? const Center(child: CircularProgressIndicator())
@@ -942,9 +1171,11 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                   itemBuilder: (context, index) {
                     final deal = filteredDeals[index];
                     final price = _parsePriceFromNotes(deal.notes);
+                    final fasal = _getFasalInfo(deal.fasalInfoId);
+                    final isDeleted = fasal == null || fasal.isDeleted;
                     final cropDisplay = _getCropDisplayText(deal.fasalInfoId);
-                    final isDeleted = cropDisplay == _t('Deleted', 'حذف شدہ', 'Deleted');
-                    final farmerName = _getFarmerName(deal.fasalInfoId);
+                    final farmerName = _getFarmerNameFromDeal(deal);
+                    final farmerPhone = _getFarmerPhoneFromDeal(deal);
                     final operatorReview = _getOperatorReviewForFarmer(deal.farmerPhone);
                     final allReviewsAboutFarmer = _getAllReviewsAboutFarmer(deal.farmerPhone);
                     final totalReviews = allReviewsAboutFarmer.length;
@@ -952,6 +1183,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                     final avgRating = totalReviews > 0 ? allReviewsAboutFarmer.fold(0.0, (s, r) => s + r.rating) / totalReviews : 0;
                     final statusText = _getStatusText(deal.status);
                     final statusColor = _getStatusColor(deal.status);
+                    final farmerPicFuture = _getFarmerProfilePic(farmerPhone);
 
                     return TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0, end: 1),
@@ -1018,13 +1250,35 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(
-                                            cropDisplay,
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.bold,
-                                              fontSize: 15,
-                                              color: isDeleted ? Colors.red : (isDark ? Colors.white : Colors.black),
-                                            ),
+                                          Row(
+                                            children: [
+                                              Text(
+                                                cropDisplay,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: 15,
+                                                  color: isDeleted ? Colors.red : (isDark ? Colors.white : Colors.black),
+                                                ),
+                                              ),
+                                              if (isDeleted) ...[
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.red.withAlpha(25),
+                                                    borderRadius: BorderRadius.circular(8),
+                                                  ),
+                                                  child: Text(
+                                                    _t('Deleted', 'حذف شدہ', 'Deleted'),
+                                                    style: TextStyle(
+                                                      fontSize: 9,
+                                                      fontWeight: FontWeight.w500,
+                                                      color: Colors.red.shade700,
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ],
                                           ),
                                           Text(farmerName,
                                               style: TextStyle(fontSize: 11, color: Colors.grey[500])),
@@ -1052,17 +1306,55 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                   ],
                                 ),
                                 const SizedBox(height: 10),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(color: Colors.green.withAlpha(25), borderRadius: BorderRadius.circular(6)),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text('Rs ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
-                                      Text(price,
-                                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
-                                    ],
-                                  ),
+                                FutureBuilder<File?>(
+                                  future: farmerPicFuture,
+                                  builder: (context, snapshot) {
+                                    final farmerPic = snapshot.data;
+                                    return Row(
+                                      children: [
+                                        Container(
+                                          width: 40, height: 40,
+                                          decoration: BoxDecoration(
+                                            color: Colors.green.withAlpha(25),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: ClipOval(
+                                            child: farmerPic != null
+                                                ? Image.file(farmerPic, fit: BoxFit.cover, width: 40, height: 40)
+                                                : Icon(Icons.person_rounded, size: 22, color: Colors.green[700]),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 10),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text(farmerName,
+                                                  style: TextStyle(
+                                                    fontSize: 14,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: isDark ? Colors.white : Colors.black,
+                                                  )),
+                                              Text('+92 $farmerPhone',
+                                                  style: TextStyle(fontSize: 10, color: Colors.grey[500])),
+                                            ],
+                                          ),
+                                        ),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                          decoration: BoxDecoration(color: Colors.green.withAlpha(25), borderRadius: BorderRadius.circular(6)),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              const Text('Rs ', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
+                                              Text(price,
+                                                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.green)),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    );
+                                  },
                                 ),
                                 const SizedBox(height: 8),
                                 Row(
@@ -1073,7 +1365,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                         style: TextStyle(fontSize: 9, color: Colors.grey[500])),
                                   ],
                                 ),
-                                if (deal.status == 'accepted' && !isDeleted) ...[
+                                if (deal.status == 'accepted') ...[
                                   const SizedBox(height: 12),
                                   Row(
                                     children: [

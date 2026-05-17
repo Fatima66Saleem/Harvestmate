@@ -8,36 +8,27 @@ import 'screens/login/role_selection_screen.dart';
 
 final AppDatabase database = AppDatabase();
 
-final ValueNotifier<ThemeMode> themeNotifier =
-ValueNotifier(ThemeMode.light);
+final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
+final ValueNotifier<String> userRoleNotifier = ValueNotifier('');
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await EasyLocalization.ensureInitialized();
-
-  // Language init
   await LanguageManager.init();
 
   final prefs = await SharedPreferences.getInstance();
   final savedLang = prefs.getString('language') ?? 'en';
   final savedTheme = prefs.getString('theme') ?? 'light';
+  final savedRole = prefs.getString('role') ?? '';
 
-  themeNotifier.value =
-  savedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
+  themeNotifier.value = savedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
+  userRoleNotifier.value = savedRole;
 
-  Locale initialLocale;
-  if (savedLang == 'ur') {
-    initialLocale = const Locale('ur');
-  } else {
-    initialLocale = const Locale('en');
-  }
+  Locale initialLocale = savedLang == 'ur' ? const Locale('ur') : const Locale('en');
 
   runApp(
     EasyLocalization(
-      supportedLocales: const [
-        Locale('en'),
-        Locale('ur'),
-      ],
+      supportedLocales: const [Locale('en'), Locale('ur')],
       path: 'assets/translations',
       fallbackLocale: const Locale('en'),
       startLocale: initialLocale,
@@ -54,16 +45,30 @@ class HarvestMateApp extends StatelessWidget {
     return ValueListenableBuilder<ThemeMode>(
       valueListenable: themeNotifier,
       builder: (context, themeMode, _) {
-        return MaterialApp(
-          title: 'HarvestMate',
-          debugShowCheckedModeBanner: false,
-          localizationsDelegates: context.localizationDelegates,
-          supportedLocales: context.supportedLocales,
-          locale: context.locale,
-          theme: AppThemes.lightTheme,
-          darkTheme: AppThemes.darkTheme,
-          themeMode: themeMode,
-          home: const RoleSelectionScreen(),
+        return ValueListenableBuilder<String>(
+          valueListenable: userRoleNotifier,
+          builder: (context, role, _) {
+            final isDark = themeMode == ThemeMode.dark;
+
+            ThemeData selectedTheme;
+            if (role == 'farmer') {
+              selectedTheme = isDark ? AppThemes.farmerDarkTheme : AppThemes.farmerLightTheme;
+            } else {
+              selectedTheme = isDark ? AppThemes.operatorDarkTheme : AppThemes.operatorLightTheme;
+            }
+
+            return MaterialApp(
+              title: 'HarvestMate',
+              debugShowCheckedModeBanner: false,
+              localizationsDelegates: context.localizationDelegates,
+              supportedLocales: context.supportedLocales,
+              locale: context.locale,
+              theme: selectedTheme,
+              darkTheme: selectedTheme,
+              themeMode: ThemeMode.system,
+              home: const RoleSelectionScreen(),
+            );
+          },
         );
       },
     );
@@ -81,3 +86,6 @@ void toggleTheme() async {
   }
 }
 
+void updateUserRole(String role) {
+  userRoleNotifier.value = role;
+}

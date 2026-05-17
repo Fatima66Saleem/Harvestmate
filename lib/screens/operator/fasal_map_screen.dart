@@ -27,6 +27,9 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   bool _isLoading = true;
   bool _isRefreshing = false;
 
+  // Farmer Profile Pictures Cache
+  Map<String, File?> _farmerProfilePics = {};
+
   // Undo delete for DEALS only (not crops)
   Deal? _lastDeletedDeal;
   Timer? _undoTimer;
@@ -142,6 +145,30 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     }
   }
 
+  // ==================== PROFILE PICTURE METHODS ====================
+
+  Future<File?> _getFarmerProfilePic(String phone) async {
+    if (_farmerProfilePics.containsKey(phone)) {
+      return _farmerProfilePics[phone];
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final picPath = prefs.getString('profile_pic_$phone');
+    File? pic;
+    if (picPath != null && File(picPath).existsSync()) {
+      pic = File(picPath);
+    }
+    _farmerProfilePics[phone] = pic;
+    return pic;
+  }
+
+  Future<void> _loadAllFarmerProfilePics() async {
+    final farmerPhones = _allFasals.map((f) => f.farmerPhone).toSet();
+    for (final phone in farmerPhones) {
+      await _getFarmerProfilePic(phone);
+    }
+    if (mounted) setState(() {});
+  }
+
   // ==================== DATA METHODS ====================
 
   Future<void> _loadOperatorPhone() async {
@@ -163,6 +190,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
           _allReviews = allReviews;
           _allDeals = allDeals;
         });
+        await _loadAllFarmerProfilePics();
         _filterFasals();
       }
     } catch (e) {
@@ -211,6 +239,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     final notesController = TextEditingController();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final greenColor = const Color(0xFF2E7D32);
+    final farmerPic = await _getFarmerProfilePic(fasal.farmerPhone);
 
     final result = await showDialog<bool>(
       context: context,
@@ -242,10 +271,43 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                   ),
                   child: Column(
                     children: [
-                      _buildFarmerInfoRow(Icons.person_rounded, _t('Farmer', 'کسان', 'Kisan'), fasal.farmerName, isDark),
-                      const SizedBox(height: 6),
-                      _buildFarmerInfoRow(Icons.phone_rounded, _t('Phone', 'فون', 'Phone'), '+92 ${fasal.farmerPhone}', isDark),
-                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Container(
+                            width: 45, height: 45,
+                            decoration: BoxDecoration(
+                              color: greenColor.withAlpha(25),
+                              shape: BoxShape.circle,
+                            ),
+                            child: ClipOval(
+                              child: farmerPic != null
+                                  ? Image.file(farmerPic, fit: BoxFit.cover, width: 45, height: 45)
+                                  : Icon(Icons.person_rounded, size: 25, color: greenColor),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  fasal.farmerName,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.bold,
+                                    color: isDark ? Colors.white : Colors.black,
+                                  ),
+                                ),
+                                Text(
+                                  '+92 ${fasal.farmerPhone}',
+                                  style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
                       _buildFarmerInfoRow(Icons.grass_rounded, _t('Crop', 'فصل', 'Fasal'), _getDisplayCrop(fasal.cropType), isDark),
                       const SizedBox(height: 6),
                       _buildFarmerInfoRow(Icons.crop_square_rounded, _t('Acres', 'ایکڑ', 'Acre'), fasal.acres.toStringAsFixed(1), isDark),
@@ -864,7 +926,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     );
   }
 
-  void _showCropDetails(FasalInfoData fasal) {
+  void _showCropDetails(FasalInfoData fasal) async {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final greenColor = const Color(0xFF2E7D32);
     final displayCrop = _getDisplayCrop(fasal.cropType);
@@ -873,6 +935,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     final avgRating = _getFarmerAverageRating(fasal.farmerPhone);
     final photoPaths = _getPhotoPaths(fasal);
     final cropDeals = _allDeals.where((d) => d.fasalInfoId == fasal.id).toList();
+    final farmerPic = await _getFarmerProfilePic(fasal.farmerPhone);
 
     showModalBottomSheet(
       context: context,
@@ -974,15 +1037,51 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                         const SizedBox(height: 20),
                       ],
 
-                      // Farmer Information Section
+                      // Farmer Information Section (WITH PROFILE PICTURE)
                       _buildDetailSection(
                         title: _t('Farmer Information', 'کسان کی معلومات', 'Kisan Ki Maloomat'),
                         icon: Icons.person_rounded,
                         color: greenColor,
                         isDark: isDark,
                         children: [
-                          _buildDetailRow(Icons.person_rounded, _t('Name', 'نام', 'Naam'), fasal.farmerName, isDark),
-                          _buildDetailRow(Icons.phone_rounded, _t('Phone', 'فون', 'Phone'), '+92 ${fasal.farmerPhone}', isDark),
+                          Row(
+                            children: [
+                              Container(
+                                width: 55,
+                                height: 55,
+                                decoration: BoxDecoration(
+                                  color: greenColor.withAlpha(25),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: ClipOval(
+                                  child: farmerPic != null
+                                      ? Image.file(farmerPic, fit: BoxFit.cover, width: 55, height: 55)
+                                      : Icon(Icons.person_rounded, size: 30, color: greenColor),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      fasal.farmerName,
+                                      style: TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark ? Colors.white : Colors.black,
+                                      ),
+                                    ),
+                                    Text(
+                                      '+92 ${fasal.farmerPhone}',
+                                      style: TextStyle(fontSize: 13, color: Colors.grey[500]),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
                           _buildDetailRow(Icons.location_on_rounded, _t('Address', 'پتہ', 'Pata'), fasal.location, isDark),
                           if (farmerReviews.isNotEmpty)
                             _buildDetailRow(
@@ -1421,6 +1520,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                     final reviewCount = _getFarmerReviews(fasal.farmerPhone).length;
                     final photoPaths = _getPhotoPaths(fasal);
                     final firstPhoto = photoPaths.isNotEmpty ? photoPaths.first : null;
+                    final farmerPicFuture = _getFarmerProfilePic(fasal.farmerPhone);
 
                     return TweenAnimationBuilder<double>(
                       tween: Tween(begin: 0, end: 1),
@@ -1495,14 +1595,24 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                   children: [
                                     Row(
                                       children: [
-                                        Container(
-                                          width: 50,
-                                          height: 50,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFF57C00).withAlpha(25),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: Icon(Icons.grass_rounded, color: const Color(0xFFF57C00), size: 28),
+                                        FutureBuilder<File?>(
+                                          future: farmerPicFuture,
+                                          builder: (context, snapshot) {
+                                            final farmerPic = snapshot.data;
+                                            return Container(
+                                              width: 50,
+                                              height: 50,
+                                              decoration: BoxDecoration(
+                                                color: const Color(0xFFF57C00).withAlpha(25),
+                                                shape: BoxShape.circle,
+                                              ),
+                                              child: ClipOval(
+                                                child: farmerPic != null
+                                                    ? Image.file(farmerPic, fit: BoxFit.cover, width: 50, height: 50)
+                                                    : Icon(Icons.person_rounded, color: const Color(0xFFF57C00), size: 28),
+                                              ),
+                                            );
+                                          },
                                         ),
                                         const SizedBox(width: 12),
                                         Expanded(

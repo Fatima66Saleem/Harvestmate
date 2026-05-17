@@ -5,6 +5,37 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/language_manager.dart';
 import '../../main.dart';
 import '../login/role_selection_screen.dart';
+import '../../db/database_instance.dart';
+import '../../db/database.dart';
+import 'package:drift/drift.dart' show Value;
+
+// Add this if not already present in your main.dart or create a separate file
+// For now, add it here or ensure it's imported
+// If dataSyncNotifier is not defined elsewhere, add this:
+
+class DataSyncNotifier extends ChangeNotifier {
+  static final DataSyncNotifier _instance = DataSyncNotifier._internal();
+  factory DataSyncNotifier() => _instance;
+  DataSyncNotifier._internal();
+
+  int _refreshCounter = 0;
+  String? _lastUpdatedScreen;
+
+  int get refreshCounter => _refreshCounter;
+  String? get lastUpdatedScreen => _lastUpdatedScreen;
+
+  void notifyDataChanged({required String screenName}) {
+    _refreshCounter++;
+    _lastUpdatedScreen = screenName;
+    notifyListeners();
+  }
+
+  void refreshScreen(String screenName) {
+    notifyDataChanged(screenName: screenName);
+  }
+}
+
+final dataSyncNotifier = DataSyncNotifier();
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -39,8 +70,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _addressController = TextEditingController();
     _loadData();
     _loadProfilePic();
-    // Listen to language changes
     languageNotifier.addListener(_onLanguageChange);
+    dataSyncNotifier.addListener(_onDataSync);
   }
 
   void _onLanguageChange() {
@@ -51,9 +82,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  void _onDataSync() {
+    if (mounted) {
+      _loadProfilePic();
+      _loadData();
+    }
+  }
+
   @override
   void dispose() {
     languageNotifier.removeListener(_onLanguageChange);
+    dataSyncNotifier.removeListener(_onDataSync);
     _nameController.dispose();
     _addressController.dispose();
     super.dispose();
@@ -76,7 +115,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _loadProfilePic() async {
     final prefs = await SharedPreferences.getInstance();
-    final picPath = prefs.getString('profile_pic');
+    final phone = prefs.getString('phone') ?? '';
+    final role = prefs.getString('role') ?? 'operator';
+
+    // Store with role-specific key so operator pic doesn't mix with farmer pic
+    final picKey = '${role}_profile_pic_$phone';
+    final picPath = prefs.getString(picKey);
     if (picPath != null && File(picPath).existsSync()) {
       if (mounted) setState(() => _profilePic = File(picPath));
     }
@@ -94,10 +138,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _changeLanguage(String lang) async {
     if (_selectedLang == lang) return;
 
-    // Update language notifier (triggers all listeners)
     languageNotifier.value = lang;
 
-    // Save to SharedPreferences
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString('language', lang);
 
@@ -147,8 +189,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final picked = await ImagePicker().pickImage(source: source, imageQuality: 70);
       if (picked != null) {
         final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('profile_pic', picked.path);
+        final phone = prefs.getString('phone') ?? '';
+        final role = prefs.getString('role') ?? 'operator';
+
+        // Save with role-specific key
+        final picKey = '${role}_profile_pic_$phone';
+        await prefs.setString(picKey, picked.path);
+
         if (mounted) setState(() => _profilePic = File(picked.path));
+
+        // Notify all screens about profile picture update
+        dataSyncNotifier.notifyDataChanged(screenName: 'SettingsScreen');
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -190,8 +242,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (confirm == true) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('profile_pic');
+      final phone = prefs.getString('phone') ?? '';
+      final role = prefs.getString('role') ?? 'operator';
+      final picKey = '${role}_profile_pic_$phone';
+      await prefs.remove(picKey);
+
       if (mounted) setState(() => _profilePic = null);
+
+      // Notify all screens about profile picture update
+      dataSyncNotifier.notifyDataChanged(screenName: 'SettingsScreen');
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -223,9 +283,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _isSavingName = true);
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('name', _nameController.text.trim());
-      _name = _nameController.text.trim();
+      final newName = _nameController.text.trim();
+      final phone = prefs.getString('phone') ?? '';
+      final role = prefs.getString('role') ?? 'operator';
+
+      // Save name in SharedPreferences
+      await prefs.setString('name', newName);
+      _name = newName;
+
+      // Also update name in database for all deals
+      if (role == 'operator') {
+        final allDeals = await appDatabase.getAllDeals();
+        for (final deal in allDeals.where((d) => d.operatorPhone == phone)) {
+          String updatedNotes = deal.notes;
+          final nameRegex = RegExp(r'Operator: (.+?)(?:\n|$)');
+          final match = nameRegex.firstMatch(deal.notes);
+          if (match != null) {
+            updatedNotes = deal.notes.replaceFirst(match.group(0)!, 'Operator: $newName\n');
+          } else {
+            updatedNotes = deal.notes + '\nOperator: $newName';
+          }
+
+          await appDatabase.updateDeal(DealsCompanion(
+            id: Value(deal.id),
+            operatorPhone: Value(deal.operatorPhone),
+            farmerPhone: Value(deal.farmerPhone),
+            fasalInfoId: Value(deal.fasalInfoId),
+            status: Value(deal.status),
+            notes: Value(updatedNotes),
+            createdAt: Value(deal.createdAt),
+          ));
+        }
+      }
+
       if (mounted) setState(() => _isEditingName = false);
+
+      // Notify all screens about name update
+      dataSyncNotifier.notifyDataChanged(screenName: 'SettingsScreen');
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -248,6 +343,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await prefs.setString('address', _addressController.text.trim());
       _address = _addressController.text.trim();
       if (mounted) setState(() => _isEditingAddress = false);
+
+      // Notify all screens about address update
+      dataSyncNotifier.notifyDataChanged(screenName: 'SettingsScreen');
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -309,6 +408,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await prefs.remove('name');
       await prefs.remove('address');
       await prefs.remove('language');
+      // Don't remove profile pic on logout, keep it for next login
       if (mounted) {
         Navigator.pushAndRemoveUntil(
           context,
