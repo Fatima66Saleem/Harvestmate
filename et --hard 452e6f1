@@ -1,0 +1,15 @@
+[33m452e6f1[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m farmer side ui update
+[33m234df75[m Update Ui consisteny and language in both sides
+[33mda8133c[m operator side ui update
+[33m6349bfe[m Working code restored
+[33m116f6ea[m intial HarvestMate App with Farmer & Operator modules
+[33m4245c72[m updated ui and logic of farmer home , crop , operators screen
+[33me8389e9[m updated ui and reviews logic in farmer side and operator side
+[33m179a2e3[m farmer side updated with back to home screen and exit app
+[33mbc1adb5[m 2nd draft of famer side almost done
+[33mc3ad6c9[m almost framer side complete
+[33m4d0963f[m Updated all screens and added map screen , deal screen and operator review feature
+[33m752b40e[m Login, OTP, Role Selection, Home Dashboard, Themes, Languages
+[33m0d4e1e5[m updated main.dart
+[33m236ad4e[m updated readme
+[33m593989d[m first commit

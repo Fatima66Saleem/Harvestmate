@@ -33,6 +33,12 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
   late final GeneratedColumn<String> phone = GeneratedColumn<String>(
       'phone', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _whatsappMeta =
+      const VerificationMeta('whatsapp');
+  @override
+  late final GeneratedColumn<String> whatsapp = GeneratedColumn<String>(
+      'whatsapp', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _addressMeta =
       const VerificationMeta('address');
   @override
@@ -84,6 +90,7 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
         userPhone,
         name,
         phone,
+        whatsapp,
         address,
         cnic,
         photoPath,
@@ -121,6 +128,10 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
           _phoneMeta, phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta));
     } else if (isInserting) {
       context.missing(_phoneMeta);
+    }
+    if (data.containsKey('whatsapp')) {
+      context.handle(_whatsappMeta,
+          whatsapp.isAcceptableOrUnknown(data['whatsapp']!, _whatsappMeta));
     }
     if (data.containsKey('address')) {
       context.handle(_addressMeta,
@@ -167,6 +178,8 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       phone: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}phone'])!,
+      whatsapp: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}whatsapp']),
       address: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}address'])!,
       cnic: attachedDatabase.typeMapping
@@ -193,6 +206,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
   final String userPhone;
   final String name;
   final String phone;
+  final String? whatsapp;
   final String address;
   final String cnic;
   final String? photoPath;
@@ -204,6 +218,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       required this.userPhone,
       required this.name,
       required this.phone,
+      this.whatsapp,
       required this.address,
       required this.cnic,
       this.photoPath,
@@ -217,6 +232,9 @@ class Farmer extends DataClass implements Insertable<Farmer> {
     map['user_phone'] = Variable<String>(userPhone);
     map['name'] = Variable<String>(name);
     map['phone'] = Variable<String>(phone);
+    if (!nullToAbsent || whatsapp != null) {
+      map['whatsapp'] = Variable<String>(whatsapp);
+    }
     map['address'] = Variable<String>(address);
     map['cnic'] = Variable<String>(cnic);
     if (!nullToAbsent || photoPath != null) {
@@ -234,6 +252,9 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       userPhone: Value(userPhone),
       name: Value(name),
       phone: Value(phone),
+      whatsapp: whatsapp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(whatsapp),
       address: Value(address),
       cnic: Value(cnic),
       photoPath: photoPath == null && nullToAbsent
@@ -253,6 +274,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       userPhone: serializer.fromJson<String>(json['userPhone']),
       name: serializer.fromJson<String>(json['name']),
       phone: serializer.fromJson<String>(json['phone']),
+      whatsapp: serializer.fromJson<String?>(json['whatsapp']),
       address: serializer.fromJson<String>(json['address']),
       cnic: serializer.fromJson<String>(json['cnic']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
@@ -269,6 +291,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       'userPhone': serializer.toJson<String>(userPhone),
       'name': serializer.toJson<String>(name),
       'phone': serializer.toJson<String>(phone),
+      'whatsapp': serializer.toJson<String?>(whatsapp),
       'address': serializer.toJson<String>(address),
       'cnic': serializer.toJson<String>(cnic),
       'photoPath': serializer.toJson<String?>(photoPath),
@@ -283,6 +306,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
           String? userPhone,
           String? name,
           String? phone,
+          Value<String?> whatsapp = const Value.absent(),
           String? address,
           String? cnic,
           Value<String?> photoPath = const Value.absent(),
@@ -294,6 +318,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
         userPhone: userPhone ?? this.userPhone,
         name: name ?? this.name,
         phone: phone ?? this.phone,
+        whatsapp: whatsapp.present ? whatsapp.value : this.whatsapp,
         address: address ?? this.address,
         cnic: cnic ?? this.cnic,
         photoPath: photoPath.present ? photoPath.value : this.photoPath,
@@ -308,6 +333,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
           ..write('userPhone: $userPhone, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
+          ..write('whatsapp: $whatsapp, ')
           ..write('address: $address, ')
           ..write('cnic: $cnic, ')
           ..write('photoPath: $photoPath, ')
@@ -319,8 +345,8 @@ class Farmer extends DataClass implements Insertable<Farmer> {
   }
 
   @override
-  int get hashCode => Object.hash(id, userPhone, name, phone, address, cnic,
-      photoPath, totalCredit, totalDebit, createdAt);
+  int get hashCode => Object.hash(id, userPhone, name, phone, whatsapp, address,
+      cnic, photoPath, totalCredit, totalDebit, createdAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -329,6 +355,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
           other.userPhone == this.userPhone &&
           other.name == this.name &&
           other.phone == this.phone &&
+          other.whatsapp == this.whatsapp &&
           other.address == this.address &&
           other.cnic == this.cnic &&
           other.photoPath == this.photoPath &&
@@ -342,6 +369,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
   final Value<String> userPhone;
   final Value<String> name;
   final Value<String> phone;
+  final Value<String?> whatsapp;
   final Value<String> address;
   final Value<String> cnic;
   final Value<String?> photoPath;
@@ -353,6 +381,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     this.userPhone = const Value.absent(),
     this.name = const Value.absent(),
     this.phone = const Value.absent(),
+    this.whatsapp = const Value.absent(),
     this.address = const Value.absent(),
     this.cnic = const Value.absent(),
     this.photoPath = const Value.absent(),
@@ -365,6 +394,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     required String userPhone,
     required String name,
     required String phone,
+    this.whatsapp = const Value.absent(),
     this.address = const Value.absent(),
     this.cnic = const Value.absent(),
     this.photoPath = const Value.absent(),
@@ -379,6 +409,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     Expression<String>? userPhone,
     Expression<String>? name,
     Expression<String>? phone,
+    Expression<String>? whatsapp,
     Expression<String>? address,
     Expression<String>? cnic,
     Expression<String>? photoPath,
@@ -391,6 +422,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
       if (userPhone != null) 'user_phone': userPhone,
       if (name != null) 'name': name,
       if (phone != null) 'phone': phone,
+      if (whatsapp != null) 'whatsapp': whatsapp,
       if (address != null) 'address': address,
       if (cnic != null) 'cnic': cnic,
       if (photoPath != null) 'photo_path': photoPath,
@@ -405,6 +437,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
       Value<String>? userPhone,
       Value<String>? name,
       Value<String>? phone,
+      Value<String?>? whatsapp,
       Value<String>? address,
       Value<String>? cnic,
       Value<String?>? photoPath,
@@ -416,6 +449,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
       userPhone: userPhone ?? this.userPhone,
       name: name ?? this.name,
       phone: phone ?? this.phone,
+      whatsapp: whatsapp ?? this.whatsapp,
       address: address ?? this.address,
       cnic: cnic ?? this.cnic,
       photoPath: photoPath ?? this.photoPath,
@@ -439,6 +473,9 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     }
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
+    }
+    if (whatsapp.present) {
+      map['whatsapp'] = Variable<String>(whatsapp.value);
     }
     if (address.present) {
       map['address'] = Variable<String>(address.value);
@@ -468,6 +505,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
           ..write('userPhone: $userPhone, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
+          ..write('whatsapp: $whatsapp, ')
           ..write('address: $address, ')
           ..write('cnic: $cnic, ')
           ..write('photoPath: $photoPath, ')
@@ -509,6 +547,12 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
   late final GeneratedColumn<String> phone = GeneratedColumn<String>(
       'phone', aliasedName, false,
       type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _whatsappMeta =
+      const VerificationMeta('whatsapp');
+  @override
+  late final GeneratedColumn<String> whatsapp = GeneratedColumn<String>(
+      'whatsapp', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _addressMeta =
       const VerificationMeta('address');
   @override
@@ -579,6 +623,7 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
         userPhone,
         name,
         phone,
+        whatsapp,
         address,
         cnic,
         role,
@@ -619,6 +664,10 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
           _phoneMeta, phone.isAcceptableOrUnknown(data['phone']!, _phoneMeta));
     } else if (isInserting) {
       context.missing(_phoneMeta);
+    }
+    if (data.containsKey('whatsapp')) {
+      context.handle(_whatsappMeta,
+          whatsapp.isAcceptableOrUnknown(data['whatsapp']!, _whatsappMeta));
     }
     if (data.containsKey('address')) {
       context.handle(_addressMeta,
@@ -679,6 +728,8 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
           .read(DriftSqlType.string, data['${effectivePrefix}name'])!,
       phone: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}phone'])!,
+      whatsapp: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}whatsapp']),
       address: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}address'])!,
       cnic: attachedDatabase.typeMapping
@@ -711,6 +762,7 @@ class Worker extends DataClass implements Insertable<Worker> {
   final String userPhone;
   final String name;
   final String phone;
+  final String? whatsapp;
   final String address;
   final String cnic;
   final String role;
@@ -725,6 +777,7 @@ class Worker extends DataClass implements Insertable<Worker> {
       required this.userPhone,
       required this.name,
       required this.phone,
+      this.whatsapp,
       required this.address,
       required this.cnic,
       required this.role,
@@ -741,6 +794,9 @@ class Worker extends DataClass implements Insertable<Worker> {
     map['user_phone'] = Variable<String>(userPhone);
     map['name'] = Variable<String>(name);
     map['phone'] = Variable<String>(phone);
+    if (!nullToAbsent || whatsapp != null) {
+      map['whatsapp'] = Variable<String>(whatsapp);
+    }
     map['address'] = Variable<String>(address);
     map['cnic'] = Variable<String>(cnic);
     map['role'] = Variable<String>(role);
@@ -765,6 +821,9 @@ class Worker extends DataClass implements Insertable<Worker> {
       userPhone: Value(userPhone),
       name: Value(name),
       phone: Value(phone),
+      whatsapp: whatsapp == null && nullToAbsent
+          ? const Value.absent()
+          : Value(whatsapp),
       address: Value(address),
       cnic: Value(cnic),
       role: Value(role),
@@ -791,6 +850,7 @@ class Worker extends DataClass implements Insertable<Worker> {
       userPhone: serializer.fromJson<String>(json['userPhone']),
       name: serializer.fromJson<String>(json['name']),
       phone: serializer.fromJson<String>(json['phone']),
+      whatsapp: serializer.fromJson<String?>(json['whatsapp']),
       address: serializer.fromJson<String>(json['address']),
       cnic: serializer.fromJson<String>(json['cnic']),
       role: serializer.fromJson<String>(json['role']),
@@ -810,6 +870,7 @@ class Worker extends DataClass implements Insertable<Worker> {
       'userPhone': serializer.toJson<String>(userPhone),
       'name': serializer.toJson<String>(name),
       'phone': serializer.toJson<String>(phone),
+      'whatsapp': serializer.toJson<String?>(whatsapp),
       'address': serializer.toJson<String>(address),
       'cnic': serializer.toJson<String>(cnic),
       'role': serializer.toJson<String>(role),
@@ -827,6 +888,7 @@ class Worker extends DataClass implements Insertable<Worker> {
           String? userPhone,
           String? name,
           String? phone,
+          Value<String?> whatsapp = const Value.absent(),
           String? address,
           String? cnic,
           String? role,
@@ -841,6 +903,7 @@ class Worker extends DataClass implements Insertable<Worker> {
         userPhone: userPhone ?? this.userPhone,
         name: name ?? this.name,
         phone: phone ?? this.phone,
+        whatsapp: whatsapp.present ? whatsapp.value : this.whatsapp,
         address: address ?? this.address,
         cnic: cnic ?? this.cnic,
         role: role ?? this.role,
@@ -858,6 +921,7 @@ class Worker extends DataClass implements Insertable<Worker> {
           ..write('userPhone: $userPhone, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
+          ..write('whatsapp: $whatsapp, ')
           ..write('address: $address, ')
           ..write('cnic: $cnic, ')
           ..write('role: $role, ')
@@ -877,6 +941,7 @@ class Worker extends DataClass implements Insertable<Worker> {
       userPhone,
       name,
       phone,
+      whatsapp,
       address,
       cnic,
       role,
@@ -894,6 +959,7 @@ class Worker extends DataClass implements Insertable<Worker> {
           other.userPhone == this.userPhone &&
           other.name == this.name &&
           other.phone == this.phone &&
+          other.whatsapp == this.whatsapp &&
           other.address == this.address &&
           other.cnic == this.cnic &&
           other.role == this.role &&
@@ -910,6 +976,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
   final Value<String> userPhone;
   final Value<String> name;
   final Value<String> phone;
+  final Value<String?> whatsapp;
   final Value<String> address;
   final Value<String> cnic;
   final Value<String> role;
@@ -924,6 +991,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     this.userPhone = const Value.absent(),
     this.name = const Value.absent(),
     this.phone = const Value.absent(),
+    this.whatsapp = const Value.absent(),
     this.address = const Value.absent(),
     this.cnic = const Value.absent(),
     this.role = const Value.absent(),
@@ -939,6 +1007,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     required String userPhone,
     required String name,
     required String phone,
+    this.whatsapp = const Value.absent(),
     this.address = const Value.absent(),
     this.cnic = const Value.absent(),
     this.role = const Value.absent(),
@@ -956,6 +1025,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     Expression<String>? userPhone,
     Expression<String>? name,
     Expression<String>? phone,
+    Expression<String>? whatsapp,
     Expression<String>? address,
     Expression<String>? cnic,
     Expression<String>? role,
@@ -971,6 +1041,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
       if (userPhone != null) 'user_phone': userPhone,
       if (name != null) 'name': name,
       if (phone != null) 'phone': phone,
+      if (whatsapp != null) 'whatsapp': whatsapp,
       if (address != null) 'address': address,
       if (cnic != null) 'cnic': cnic,
       if (role != null) 'role': role,
@@ -988,6 +1059,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
       Value<String>? userPhone,
       Value<String>? name,
       Value<String>? phone,
+      Value<String?>? whatsapp,
       Value<String>? address,
       Value<String>? cnic,
       Value<String>? role,
@@ -1002,6 +1074,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
       userPhone: userPhone ?? this.userPhone,
       name: name ?? this.name,
       phone: phone ?? this.phone,
+      whatsapp: whatsapp ?? this.whatsapp,
       address: address ?? this.address,
       cnic: cnic ?? this.cnic,
       role: role ?? this.role,
@@ -1028,6 +1101,9 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     }
     if (phone.present) {
       map['phone'] = Variable<String>(phone.value);
+    }
+    if (whatsapp.present) {
+      map['whatsapp'] = Variable<String>(whatsapp.value);
     }
     if (address.present) {
       map['address'] = Variable<String>(address.value);
@@ -1066,6 +1142,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
           ..write('userPhone: $userPhone, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
+          ..write('whatsapp: $whatsapp, ')
           ..write('address: $address, ')
           ..write('cnic: $cnic, ')
           ..write('role: $role, ')

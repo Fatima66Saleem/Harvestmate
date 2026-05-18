@@ -16,6 +16,7 @@ import '../settings/settings_screen.dart';
 import '../operator/fasal_map_screen.dart';
 import '../operator/operator_deals_screen.dart';
 import 'package:flutter/services.dart';
+import '../operator/qr_generator_screen.dart';
 
 // ============================================================
 // CUSTOM SCAFFOLD WITH DRAWER FOR ALL SCREENS
@@ -93,6 +94,7 @@ class _CustomScaffoldState extends State<CustomScaffold> {
     {'icon': Icons.payments_rounded, 'label': 'Payments', 'labelUr': 'ادائیگیاں', 'labelRoman': 'Adaigiyein'},
     {'icon': Icons.map_rounded, 'label': 'Fasal Map', 'labelUr': 'فصل کا نقشہ', 'labelRoman': 'Fasal Ka Naqsha'},
     {'icon': Icons.handshake_rounded, 'label': 'My Deals', 'labelUr': 'میرے سودے', 'labelRoman': 'Meray Sauday'},
+    {'icon': Icons.qr_code_rounded, 'label': 'Business QR', 'labelUr': 'بزنس کیو آر', 'labelRoman': 'Business QR'},  // <-- ADD THIS
     {'icon': Icons.settings_rounded, 'label': 'Settings', 'labelUr': 'ترتیبات', 'labelRoman': 'Tarteebat'},
   ];
 
@@ -132,6 +134,12 @@ class _CustomScaffoldState extends State<CustomScaffold> {
       screenWidget = const FasalMapScreen();
     } else if (label == 'My Deals') {
       screenWidget = const OperatorDealsScreen();
+    } else if (label == 'Business QR') {  // <-- ADD THIS
+      screenWidget = QRGeneratorScreen(
+        operatorPhone: widget.operatorPhone,
+        operatorName: widget.operatorName,
+        profilePic: widget.profilePic,
+      );
     } else {
       screenWidget = const SettingsScreen();
     }

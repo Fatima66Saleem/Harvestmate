@@ -14,6 +14,7 @@ class Farmers extends Table {
   TextColumn get userPhone => text()();
   TextColumn get name => text()();
   TextColumn get phone => text()();
+  TextColumn get whatsapp => text().nullable()();
   TextColumn get address => text().withDefault(const Constant(''))();
   TextColumn get cnic => text().withDefault(const Constant(''))();
   TextColumn get photoPath => text().nullable()();
@@ -27,6 +28,7 @@ class Workers extends Table {
   TextColumn get userPhone => text()();
   TextColumn get name => text()();
   TextColumn get phone => text()();
+  TextColumn get whatsapp => text().nullable()();// ✅ WHATSAPP FIELD FOR WORKERS
   TextColumn get address => text().withDefault(const Constant(''))();
   TextColumn get cnic => text().withDefault(const Constant(''))();
   TextColumn get role => text().withDefault(const Constant('helper'))();
@@ -171,7 +173,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 12;  // ⬆️ VERSION INCREASED TO 12
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -206,6 +208,16 @@ class AppDatabase extends _$AppDatabase {
       if (from < 10) {
         await m.addColumn(jobs, jobs.jobStartDate);
         await m.addColumn(jobs, jobs.jobEndDate);
+      }
+
+      // Migration for version 11: Add whatsapp column to Farmers
+      if (from < 11) {
+        await m.addColumn(farmers, farmers.whatsapp);
+      }
+
+      // ✅ MIGRATION FOR VERSION 12: Add whatsapp column to Workers
+      if (from < 12) {
+        await m.addColumn(workers, workers.whatsapp);
       }
 
       await m.createAll();
@@ -607,7 +619,7 @@ class AppDatabase extends _$AppDatabase {
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'harvestmate_v10.db'));
+    final file = File(p.join(dbFolder.path, 'harvestmate_v12.db'));  // ⬆️ VERSION 12
     return NativeDatabase.createInBackground(file);
   });
 }
