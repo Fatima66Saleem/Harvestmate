@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../db/database.dart';
+import '../../utils/format_helper.dart';
 import '../../utils/language_manager.dart';
 import '../../db/database_instance.dart';
 
@@ -57,16 +58,7 @@ class _ProfitScreenState extends State<ProfitScreen>
     if (mounted) setState(() {});
   }
 
-  String _formatCurrency(double amount) {
-    if (amount >= 10000000) {
-      return '${(amount / 10000000).toStringAsFixed(1)}Cr';
-    } else if (amount >= 100000) {
-      return '${(amount / 100000).toStringAsFixed(1)}Lac';
-    } else if (amount >= 1000) {
-      return '${(amount / 1000).toStringAsFixed(1)}k';
-    }
-    return amount.toStringAsFixed(0);
-  }
+  String _formatCurrency(double amount) => FormatHelper.money(amount);
 
   String _getDisplayCrop(String englishCrop) {
     final lang = languageNotifier.value;

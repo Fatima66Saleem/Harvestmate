@@ -9,6 +9,9 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
+import '../../utils/farmer_balance_helper.dart';
+import '../../utils/format_helper.dart';
+import '../../utils/data_sync_notifier.dart';
 import '../../main.dart';
 import '../../db/database_instance.dart';
 
@@ -107,23 +110,8 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
 
   Future<Map<String, double>> _getFarmerSummary(int farmerId) async {
     final jobs = await _getFarmerJobs(farmerId);
-
-    double totalDue = 0;
-    for (final job in jobs) {
-      totalDue += job.totalIncome;
-    }
-
-    final payments = await appDatabase.getFarmerPayments(farmerId);
-    double totalPaid = 0;
-    for (final payment in payments) {
-      totalPaid += payment.paidAmount;
-    }
-
-    return {
-      'totalDue': totalDue,
-      'totalPaid': totalPaid,
-      'remaining': totalDue - totalPaid,
-    };
+    final payments = await _getFarmerPayments(farmerId);
+    return FarmerBalanceHelper.calculate(jobs: jobs, payments: payments).toMap();
   }
 
   Future<List<FarmerPayment>> _getFarmerPayments(int farmerId) async {
@@ -131,6 +119,9 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
   }
 
   Future<void> _refreshData() async {
+    if (_userPhone.isNotEmpty) {
+      await FarmerBalanceHelper.syncOperatorLedger(_userPhone);
+    }
     await Future.delayed(const Duration(milliseconds: 500));
     if (mounted) setState(() {});
   }
@@ -183,6 +174,15 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
       textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
+        appBar: AppBar(
+          title: Text(
+            _t('Payments', 'ادائیگیاں', 'Payments'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+          ),
+          centerTitle: true,
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+        ),
         body: _userPhone.isEmpty
             ? const Center(child: CircularProgressIndicator())
             : RefreshIndicator(
@@ -440,9 +440,9 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                                         spacing: 8,
                                         runSpacing: 8,
                                         children: [
-                                          _buildChip(Icons.currency_rupee_rounded, _t('Due', 'کل', 'Due'), 'Rs ${totalDue.toStringAsFixed(0)}', isDark, color: Colors.blue),
-                                          _buildChip(Icons.check_circle, _t('Paid', 'ادا', 'Paid'), 'Rs ${totalPaid.toStringAsFixed(0)}', isDark, color: Colors.green),
-                                          _buildChip(Icons.history, _t('Remaining', 'باقی', 'Baqi'), 'Rs ${remaining.toStringAsFixed(0)}', isDark,
+                                          _buildChip(Icons.currency_rupee_rounded, _t('Due', 'کل', 'Due'), FormatHelper.rupees(totalDue), isDark, color: Colors.blue),
+                                          _buildChip(Icons.check_circle, _t('Paid', 'ادا', 'Paid'), FormatHelper.rupees(totalPaid), isDark, color: Colors.green),
+                                          _buildChip(Icons.history, _t('Remaining', 'باقی', 'Baqi'), FormatHelper.rupees(remaining), isDark,
                                               color: remaining > 0 ? Colors.orange : Colors.green),
                                         ],
                                       ),
@@ -603,7 +603,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                       height: 52,
                       child: ElevatedButton(
                         onPressed: isValid ? () async {
-                          final newTotalDebit = farmer.totalDebit + amount;
+                          final newTotalCredit = farmer.totalCredit + amount;
                           await appDatabase.updateFarmer(
                             FarmersCompanion(
                               id: Value(farmer.id),
@@ -612,8 +612,8 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                               phone: Value(farmer.phone),
                               address: Value(farmer.address),
                               cnic: Value(farmer.cnic),
-                              totalCredit: Value(farmer.totalCredit),
-                              totalDebit: Value(newTotalDebit),
+                              totalCredit: Value(newTotalCredit),
+                              totalDebit: Value(farmer.totalDebit),
                             ),
                           );
                           await appDatabase.insertFarmerPayment(
@@ -629,6 +629,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                           if (mounted) {
                             Navigator.pop(context);
                             _showSnackBar('✅ Rs ${amount.toStringAsFixed(0)} received from ${farmer.name}');
+                            dataSyncNotifier.notifyDataChanged(screenName: 'FarmerPaymentsScreen');
                             _refreshData();
                           }
                         } : null,
@@ -930,7 +931,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 final amount = double.tryParse(amountController.text) ?? 0;
                 if (amount <= 0 || amount > remaining) return;
 
-                final newTotalDebit = widget.farmer.totalDebit + amount;
+                final newTotalCredit = widget.farmer.totalCredit + amount;
                 await appDatabase.updateFarmer(
                   FarmersCompanion(
                     id: Value(widget.farmer.id),
@@ -938,8 +939,8 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                     name: Value(widget.farmer.name),
                     phone: Value(widget.farmer.phone),
                     address: Value(widget.farmer.address),
-                    totalCredit: Value(widget.farmer.totalCredit),
-                    totalDebit: Value(newTotalDebit),
+                    totalCredit: Value(newTotalCredit),
+                    totalDebit: Value(widget.farmer.totalDebit),
                   ),
                 );
                 await appDatabase.insertFarmerPayment(
@@ -954,6 +955,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 );
                 if (mounted) {
                   Navigator.pop(context);
+                  dataSyncNotifier.notifyDataChanged(screenName: 'FarmerPaymentDetailScreen');
                   widget.onRefresh();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -1050,7 +1052,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 if (newAmount <= 0) return;
 
                 final amountDifference = newAmount - originalAmount;
-                final newTotalDebit = widget.farmer.totalDebit + amountDifference;
+                final newTotalCredit = widget.farmer.totalCredit + amountDifference;
                 await appDatabase.updateFarmer(
                   FarmersCompanion(
                     id: Value(widget.farmer.id),
@@ -1058,8 +1060,8 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                     name: Value(widget.farmer.name),
                     phone: Value(widget.farmer.phone),
                     address: Value(widget.farmer.address),
-                    totalCredit: Value(widget.farmer.totalCredit),
-                    totalDebit: Value(newTotalDebit),
+                    totalCredit: Value(newTotalCredit),
+                    totalDebit: Value(widget.farmer.totalDebit),
                   ),
                 );
 
@@ -1078,6 +1080,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
 
                 if (mounted) {
                   Navigator.pop(context);
+                  dataSyncNotifier.notifyDataChanged(screenName: 'FarmerPaymentDetailScreen');
                   widget.onRefresh();
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
@@ -1113,7 +1116,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
       widget.payments.addAll(updatedPayments);
     });
 
-    final newTotalDebit = widget.farmer.totalDebit - payment.paidAmount;
+    final newTotalCredit = widget.farmer.totalCredit - payment.paidAmount;
     await appDatabase.updateFarmer(
       FarmersCompanion(
         id: Value(widget.farmer.id),
@@ -1121,8 +1124,8 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
         name: Value(widget.farmer.name),
         phone: Value(widget.farmer.phone),
         address: Value(widget.farmer.address),
-        totalCredit: Value(widget.farmer.totalCredit),
-        totalDebit: Value(newTotalDebit),
+        totalCredit: Value(newTotalCredit),
+        totalDebit: Value(widget.farmer.totalDebit),
       ),
     );
 
@@ -1154,6 +1157,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
     }
 
     widget.onRefresh();
+    dataSyncNotifier.notifyDataChanged(screenName: 'FarmerPaymentDetailScreen');
   }
 
   Future<void> _undoDelete() async {
@@ -1172,7 +1176,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
         ),
       );
 
-      final newTotalDebit = widget.farmer.totalDebit + _lastDeletedPayment!.paidAmount;
+      final newTotalCredit = widget.farmer.totalCredit + _lastDeletedPayment!.paidAmount;
       await appDatabase.updateFarmer(
         FarmersCompanion(
           id: Value(widget.farmer.id),
@@ -1180,8 +1184,8 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
           name: Value(widget.farmer.name),
           phone: Value(widget.farmer.phone),
           address: Value(widget.farmer.address),
-          totalCredit: Value(widget.farmer.totalCredit),
-          totalDebit: Value(newTotalDebit),
+          totalCredit: Value(newTotalCredit),
+          totalDebit: Value(widget.farmer.totalDebit),
         ),
       );
 
@@ -1202,6 +1206,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
       _lastDeletedPayment = null;
       _lastDeletedIndex = null;
       widget.onRefresh();
+      dataSyncNotifier.notifyDataChanged(screenName: 'FarmerPaymentDetailScreen');
     }
   }
 
@@ -1373,11 +1378,11 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
 
                 Row(
                   children: [
-                    Expanded(child: _buildSummaryCard(_t('Total Due', 'کل واجب', 'Total Due'), 'Rs ${totalDue.toStringAsFixed(0)}', Colors.blue, isDark)),
+                    Expanded(child: _buildSummaryCard(_t('Total Due', 'کل واجب', 'Total Due'), FormatHelper.rupees(totalDue), Colors.blue, isDark)),
                     const SizedBox(width: 12),
-                    Expanded(child: _buildSummaryCard(_t('Total Paid', 'کل ادائیگی', 'Total Paid'), 'Rs ${totalPaid.toStringAsFixed(0)}', Colors.green, isDark)),
+                    Expanded(child: _buildSummaryCard(_t('Total Paid', 'کل ادائیگی', 'Total Paid'), FormatHelper.rupees(totalPaid), Colors.green, isDark)),
                     const SizedBox(width: 12),
-                    Expanded(child: _buildSummaryCard(_t('Remaining', 'باقی', 'Baqi'), 'Rs ${remaining.toStringAsFixed(0)}', remaining > 0 ? Colors.orange : Colors.green, isDark)),
+                    Expanded(child: _buildSummaryCard(_t('Remaining', 'باقی', 'Baqi'), FormatHelper.rupees(remaining), remaining > 0 ? Colors.orange : Colors.green, isDark)),
                   ],
                 ),
                 const SizedBox(height: 24),

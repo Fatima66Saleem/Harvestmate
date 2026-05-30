@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../main.dart';
 import '../home/home_screen.dart';
 import '../farmers/farmer_home_screen.dart';
 
@@ -44,7 +45,7 @@ class _OtpScreenState extends State<OtpScreen> {
       'wrong': 'غلط OTP! ڈیمو OTP: 1234',
       'resent': 'OTP دوبارہ بھیج دیا!',
     },
-    'roman_ur': {
+    'roman': {
       'title': 'OTP Verify Karein',
       'subtitle': '4-digit code bheja gaya',
       'demo': '🔑 Demo OTP: 1234',
@@ -56,7 +57,7 @@ class _OtpScreenState extends State<OtpScreen> {
   };
 
   String _t(String key) {
-    final lang = widget.selectedLang;
+    final lang = widget.selectedLang == 'roman_ur' ? 'roman' : widget.selectedLang;
     return _strings[lang]?[key] ?? _strings['en']![key]!;
   }
 
@@ -77,6 +78,7 @@ class _OtpScreenState extends State<OtpScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('phone', widget.phone);
       await prefs.setString('role', widget.role);
+      updateUserRole(widget.role);
       if (mounted) {
         if (widget.role == 'operator') {
           Navigator.pushAndRemoveUntil(

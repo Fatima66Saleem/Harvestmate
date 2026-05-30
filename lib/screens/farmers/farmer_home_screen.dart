@@ -6,43 +6,14 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 import '../../utils/language_manager.dart';
+import '../../utils/data_sync_notifier.dart';
+import '../../utils/session_helper.dart';
 import '../../main.dart';
 import '../../db/database.dart';
 import '../../screens/login/role_selection_screen.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../db/database_instance.dart';
 import 'package:fl_chart/fl_chart.dart';
-
-// ============================================================
-// SYNC NOTIFIER - For cross-screen data synchronization
-// ============================================================
-
-class DataSyncNotifier extends ChangeNotifier {
-  static final DataSyncNotifier _instance = DataSyncNotifier._internal();
-
-  factory DataSyncNotifier() => _instance;
-
-  DataSyncNotifier._internal();
-
-  int _refreshCounter = 0;
-  String? _lastUpdatedScreen;
-
-  int get refreshCounter => _refreshCounter;
-
-  String? get lastUpdatedScreen => _lastUpdatedScreen;
-
-  void notifyDataChanged({required String screenName}) {
-    _refreshCounter++;
-    _lastUpdatedScreen = screenName;
-    notifyListeners();
-  }
-
-  void refreshScreen(String screenName) {
-    notifyDataChanged(screenName: screenName);
-  }
-}
-
-final dataSyncNotifier = DataSyncNotifier();
 
 // ============================================================
 // CONSTANTS FOR CONSISTENT UI
@@ -300,18 +271,8 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
         ],
       ),
     );
-    if (confirm == true) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('phone');
-      await prefs.remove('role');
-      await prefs.remove('name');
-      if (mounted) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
-          (route) => false,
-        );
-      }
+    if (confirm == true && mounted) {
+      await SessionHelper.logout(context);
     }
   }
 

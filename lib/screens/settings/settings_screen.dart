@@ -4,38 +4,11 @@ import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/language_manager.dart';
 import '../../main.dart';
-import '../login/role_selection_screen.dart';
+import '../../utils/session_helper.dart';
+import '../../utils/data_sync_notifier.dart';
 import '../../db/database_instance.dart';
 import '../../db/database.dart';
 import 'package:drift/drift.dart' show Value;
-
-// Add this if not already present in your main.dart or create a separate file
-// For now, add it here or ensure it's imported
-// If dataSyncNotifier is not defined elsewhere, add this:
-
-class DataSyncNotifier extends ChangeNotifier {
-  static final DataSyncNotifier _instance = DataSyncNotifier._internal();
-  factory DataSyncNotifier() => _instance;
-  DataSyncNotifier._internal();
-
-  int _refreshCounter = 0;
-  String? _lastUpdatedScreen;
-
-  int get refreshCounter => _refreshCounter;
-  String? get lastUpdatedScreen => _lastUpdatedScreen;
-
-  void notifyDataChanged({required String screenName}) {
-    _refreshCounter++;
-    _lastUpdatedScreen = screenName;
-    notifyListeners();
-  }
-
-  void refreshScreen(String screenName) {
-    notifyDataChanged(screenName: screenName);
-  }
-}
-
-final dataSyncNotifier = DataSyncNotifier();
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -401,21 +374,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       },
     );
 
-    if (confirm == true) {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.remove('phone');
-      await prefs.remove('role');
-      await prefs.remove('name');
-      await prefs.remove('address');
-      await prefs.remove('language');
-      // Don't remove profile pic on logout, keep it for next login
-      if (mounted) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(builder: (_) => const RoleSelectionScreen()),
-              (_) => false,
-        );
-      }
+    if (confirm == true && mounted) {
+      await SessionHelper.logout(context);
     }
   }
 
@@ -428,6 +388,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
       textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
+        appBar: AppBar(
+          title: Text(
+            _t('Settings', 'ترتیبات', 'Settings'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+          ),
+          centerTitle: true,
+          backgroundColor: const Color(0xFF2E7D32),
+          foregroundColor: Colors.white,
+        ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
           child: Column(

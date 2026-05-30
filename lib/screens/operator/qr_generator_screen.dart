@@ -227,6 +227,15 @@ class _QRGeneratorScreenState extends State<QRGeneratorScreen> {
       textDirection: _currentLang == 'ur' ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: bg,
+        appBar: AppBar(
+          title: Text(
+            _t('Business QR', 'بزنس کیو آر', 'Business QR'),
+            style: TextStyle(fontFamily: _currentLang == 'ur' ? 'NotoNastaliqUrdu' : null),
+          ),
+          centerTitle: true,
+          backgroundColor: _primaryGreen,
+          foregroundColor: Colors.white,
+        ),
         body: WillPopScope(
           onWillPop: () async {
             Navigator.pop(context);

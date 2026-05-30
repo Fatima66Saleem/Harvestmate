@@ -42,7 +42,8 @@ class _WorkersScreenState extends State<WorkersScreen>
   @override
   void initState() {
     super.initState();
-    _loadLanguage();
+    _selectedLang = languageNotifier.value;
+    languageNotifier.addListener(_onLanguageChange);
     _loadUserPhone();
     _fabController = AnimationController(
       vsync: this,
@@ -52,6 +53,10 @@ class _WorkersScreenState extends State<WorkersScreen>
       CurvedAnimation(parent: _fabController, curve: Curves.easeOut),
     );
     _fabController.forward();
+  }
+
+  void _onLanguageChange() {
+    if (mounted) setState(() => _selectedLang = languageNotifier.value);
   }
 
   Future<void> _loadUserPhone() async {
@@ -324,6 +329,7 @@ class _WorkersScreenState extends State<WorkersScreen>
 
   @override
   void dispose() {
+    languageNotifier.removeListener(_onLanguageChange);
     _fabController.dispose();
     _searchController.dispose();
     _undoTimer?.cancel();
@@ -1351,6 +1357,15 @@ class _WorkersScreenState extends State<WorkersScreen>
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
+      appBar: AppBar(
+        title: Text(
+          _t('Workers', 'مزدور', 'Mazdoor'),
+          style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+        ),
+        centerTitle: true,
+        backgroundColor: primary,
+        foregroundColor: Colors.white,
+      ),
       body: RefreshIndicator(
         onRefresh: _refreshData,
         color: primary,

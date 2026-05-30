@@ -28,7 +28,7 @@ class _LoginScreenState extends State<LoginScreen>
   };
 
   String _t(String key) {
-    if (_selectedLang == 'roman_ur') {
+    if (_selectedLang == 'roman') {
       return _romanUrdu[key] ?? key.tr();
     }
     return key.tr();
@@ -149,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen>
                                 : 'Operator Login'
                                 : _selectedLang == 'ur'
                                 ? 'کسان لاگ ان'
-                                : _selectedLang == 'roman_ur'
+                                : _selectedLang == 'roman'
                                 ? 'Kisan Login'
                                 : 'Farmer Login',
                             style: TextStyle(

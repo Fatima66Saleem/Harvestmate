@@ -1423,6 +1423,15 @@ class _FasalMapScreenState extends State<FasalMapScreen>
       textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
+        appBar: AppBar(
+          title: Text(
+            _t('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+          ),
+          centerTitle: true,
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+        ),
         body: Column(
           children: [
             const SizedBox(height: 8),

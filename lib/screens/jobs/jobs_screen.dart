@@ -10,6 +10,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
+import '../../utils/data_sync_notifier.dart';
 import '../../db/database_instance.dart';
 
 class JobsScreen extends StatefulWidget {
@@ -862,6 +863,24 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
     );
   }
 
+  Future<void> _syncFarmerDebit(int farmerId, double delta) async {
+    if (delta == 0) return;
+    final farmer = await appDatabase.getFarmerById(farmerId);
+    if (farmer == null) return;
+    await appDatabase.updateFarmer(
+      FarmersCompanion(
+        id: Value(farmer.id),
+        userPhone: Value(farmer.userPhone),
+        name: Value(farmer.name),
+        phone: Value(farmer.phone),
+        address: Value(farmer.address),
+        cnic: Value(farmer.cnic),
+        totalCredit: Value(farmer.totalCredit),
+        totalDebit: Value(farmer.totalDebit + delta),
+      ),
+    );
+  }
+
   Future<void> _saveJob(Job? job, String? selectedFarmerId, TextEditingController acresController, TextEditingController rateController, String selectedCrop, TextEditingController fuelLitersController, TextEditingController fuelPriceController, TextEditingController partsCostController, TextEditingController otherExpenseController, List<Map<String, dynamic>> assignedWorkers, String selectedStatus, File? selectedImage, String? selectedPhotoPath, DateTime jobDate, DateTime? jobStartDate, DateTime? jobEndDate, TextEditingController notesController, double totalWorkerWages) async {
     if (selectedFarmerId == null) { _showSnackBar(_t('Select farmer', 'کسان منتخب کریں', 'Kisan select karein'), isError: true); return; }
     if (acresController.text.isEmpty) { _showSnackBar(_t('Enter acres', 'ایکڑ درج کریں', 'Acre darj karein'), isError: true); return; }
@@ -914,6 +933,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
           wagesAmount: Value(w['days'] * w['dailyWage']),
         ));
       }
+      await _syncFarmerDebit(int.parse(selectedFarmerId), totalIncomeVal);
     } else {
       await appDatabase.updateJob(JobsCompanion(
         id: Value(job.id),
@@ -947,8 +967,9 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
           wagesAmount: Value(w['days'] * w['dailyWage']),
         ));
       }
+      await _syncFarmerDebit(int.parse(selectedFarmerId), totalIncomeVal - job.totalIncome);
     }
-    if (mounted) { Navigator.pop(context); _showSnackBar(_t('Job saved!', 'کام محفوظ ہو گیا!', 'Kaam save ho gaya!')); _refreshData(); }
+    if (mounted) { Navigator.pop(context); _showSnackBar(_t('Job saved!', 'کام محفوظ ہو گیا!', 'Kaam save ho gaya!')); _refreshData(); dataSyncNotifier.notifyDataChanged(screenName: 'JobsScreen'); }
   }
 
   void _showWorkerSelectionDialog(BuildContext context, StateSetter setModalState, List<Map<String, dynamic>> currentWorkers, Function(List<Map<String, dynamic>>, double) onWorkersAssigned, bool isDark, Color primary) async {

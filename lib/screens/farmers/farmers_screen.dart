@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
+import '../../utils/data_sync_notifier.dart';
 import '../../main.dart';
 import '../../db/database_instance.dart';
 import 'qr_scanner_screen.dart';
@@ -513,6 +514,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                             if (mounted) {
                               Navigator.pop(context);
                               _showSnackBar(_t('Farmer saved!', 'کسان محفوظ ہو گیا!', 'Kisan save ho gaya!'), Colors.green);
+                              dataSyncNotifier.notifyDataChanged(screenName: 'FarmersScreen');
                               setState(() {});
                             }
                           },

@@ -65,7 +65,7 @@ class HarvestMateApp extends StatelessWidget {
               locale: context.locale,
               theme: selectedTheme,
               darkTheme: selectedTheme,
-              themeMode: ThemeMode.system,
+              themeMode: themeMode,
               home: const RoleSelectionScreen(),
             );
           },

@@ -6,6 +6,7 @@ import '../../db/database_instance.dart';
 import '../../db/database.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../utils/language_manager.dart';
+import '../../utils/data_sync_notifier.dart';
 
 // Phone number extension
 extension StringExtension on String {
@@ -17,31 +18,6 @@ extension StringExtension on String {
     return '+92 $cleaned';
   }
 }
-
-// DataSyncNotifier
-class DataSyncNotifier extends ChangeNotifier {
-  static final DataSyncNotifier _instance = DataSyncNotifier._internal();
-  factory DataSyncNotifier() => _instance;
-  DataSyncNotifier._internal();
-
-  int _refreshCounter = 0;
-  String? _lastUpdatedScreen;
-
-  int get refreshCounter => _refreshCounter;
-  String? get lastUpdatedScreen => _lastUpdatedScreen;
-
-  void notifyDataChanged({required String screenName}) {
-    _refreshCounter++;
-    _lastUpdatedScreen = screenName;
-    notifyListeners();
-  }
-
-  void refreshScreen(String screenName) {
-    notifyDataChanged(screenName: screenName);
-  }
-}
-
-final dataSyncNotifier = DataSyncNotifier();
 
 class OperatorDealsScreen extends StatefulWidget {
   const OperatorDealsScreen({super.key});
@@ -1068,6 +1044,15 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
       textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
+        appBar: AppBar(
+          title: Text(
+            _t('My Deals', 'میرے سودے', 'My Deals'),
+            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+          ),
+          centerTitle: true,
+          backgroundColor: primary,
+          foregroundColor: Colors.white,
+        ),
         body: RefreshIndicator(
           onRefresh: _loadData,
           color: primary,
