@@ -59,6 +59,12 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSContactsUsageDescription</key>
+	<string>Harvestmate needs contacts to pick farmer and worker phone numbers.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Harvestmate needs the camera to add profile photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Harvestmate needs photo access to add profile pictures.</string>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

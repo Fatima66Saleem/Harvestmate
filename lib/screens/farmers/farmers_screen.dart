@@ -8,6 +8,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
 import '../../utils/data_sync_notifier.dart';
+import '../../utils/person_photo_helper.dart';
+import '../../utils/whatsapp_helper.dart';
+import '../../widgets/phone_field_actions.dart';
 import '../../main.dart';
 import '../../db/database_instance.dart';
 import 'qr_scanner_screen.dart';
@@ -119,84 +122,24 @@ class _FarmersScreenState extends State<FarmersScreen>
     );
   }
 
-  // ==================== WHATSAPP LINK DIRECT OPEN (NEW) ====================
+  // ==================== WHATSAPP LINK DIRECT OPEN ====================
   Future<void> _openWhatsAppLinkDirect(String link) async {
-    if (link.isEmpty) {
-      _showSnackBar(_t('No link provided', 'کوئی لنک نہیں', 'Koi link nahi'), Colors.red);
-      return;
-    }
-
-    String finalUrl = link;
-
-    // Check if it's already a WhatsApp link
-    if (link.contains('wa.me') || link.contains('whatsapp.com')) {
-      if (!link.startsWith('http')) {
-        finalUrl = 'https://$link';
-      }
-    }
-    // If it's just a number, convert to WhatsApp link
-    else if (RegExp(r'^[\d\s\+\(\)\-]+$').hasMatch(link)) {
-      String cleanNumber = link.replaceAll(RegExp(r'[^\d]'), '');
-      if (cleanNumber.startsWith('0')) cleanNumber = cleanNumber.substring(1);
-      if (!cleanNumber.startsWith('92')) cleanNumber = '92$cleanNumber';
-      finalUrl = 'https://wa.me/$cleanNumber';
-    }
-    // If it's some text with numbers, extract number
-    else {
-      final match = RegExp(r'\d+').firstMatch(link);
-      if (match != null) {
-        String cleanNumber = match.group(0)!;
-        if (cleanNumber.startsWith('0')) cleanNumber = cleanNumber.substring(1);
-        if (!cleanNumber.startsWith('92')) cleanNumber = '92$cleanNumber';
-        finalUrl = 'https://wa.me/$cleanNumber';
-      }
-    }
-
-    // Open the link directly
-    try {
-      final Uri uri = Uri.parse(finalUrl);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-        _showSnackBar(_t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'), Colors.green);
-      } else {
-        _showSnackBar(_t('Cannot open link', 'لنک نہیں کھل سکا', 'Link nahi khul saka'), Colors.red);
-      }
-    } catch (e) {
-      _showSnackBar(_t('Error opening link', 'لنک کھولنے میں خرابی', 'Link kholne mein kharabi'), Colors.red);
-    }
+    await WhatsAppHelper.openWhatsApp(
+      link,
+      context: context,
+      successMessage: _t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'),
+      errorMessage: _t('Cannot open link', 'لنک نہیں کھل سکا', 'Link nahi khul saka'),
+    );
   }
 
-  // ==================== WHATSAPP OPEN FOR PHONE NUMBER (CALL) ====================
+  // ==================== WHATSAPP OPEN FOR PHONE NUMBER ====================
   Future<void> _openWhatsAppForCall(String phoneNumber) async {
-    if (phoneNumber.isEmpty) {
-      _showSnackBar(_t('No number available', 'کوئی نمبر نہیں', 'Koi number nahi'), Colors.red);
-      return;
-    }
-
-    String cleanNumber = phoneNumber.replaceAll(RegExp(r'[^\d]'), '');
-    if (cleanNumber.isEmpty) {
-      _showSnackBar(_t('Invalid number', 'غلط نمبر', 'Ghalat number'), Colors.red);
-      return;
-    }
-
-    if (cleanNumber.startsWith('0')) {
-      cleanNumber = cleanNumber.substring(1);
-    }
-    if (!cleanNumber.startsWith('92')) {
-      cleanNumber = '92$cleanNumber';
-    }
-
-    final Uri url = Uri.parse('https://wa.me/$cleanNumber');
-    try {
-      if (await canLaunchUrl(url)) {
-        await launchUrl(url, mode: LaunchMode.externalApplication);
-        _showSnackBar(_t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'), Colors.green);
-      } else {
-        _showSnackBar(_t('Cannot open WhatsApp', 'واٹس ایپ نہیں کھل سکا', 'WhatsApp nahi khul saka'), Colors.red);
-      }
-    } catch (e) {
-      _showSnackBar(_t('Error opening WhatsApp', 'واٹس ایپ کھولنے میں خرابی', 'WhatsApp kholne mein kharabi'), Colors.red);
-    }
+    await WhatsAppHelper.openWhatsAppForPhone(
+      phoneNumber,
+      context: context,
+      successMessage: _t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'),
+      errorMessage: _t('Cannot open WhatsApp', 'واٹس ایپ نہیں کھل سکا', 'WhatsApp nahi khul saka'),
+    );
   }
 
   void _showSnackBar(String message, Color color) {
@@ -212,13 +155,18 @@ class _FarmersScreenState extends State<FarmersScreen>
 
   Future<double> _getTotalDue(int farmerId) async {
     final jobs = await appDatabase.getAllJobs(_userPhone);
-    double total = 0;
+    final payments = await appDatabase.getFarmerPayments(farmerId);
+    double totalIncome = 0;
+    double totalPaid = 0;
     for (final job in jobs) {
       if (job.farmerId == farmerId) {
-        total += job.totalIncome;
+        totalIncome += job.totalIncome;
       }
     }
-    return total;
+    for (final payment in payments) {
+      totalPaid += payment.paidAmount;
+    }
+    return totalIncome - totalPaid;
   }
 
   Future<double> _getTotalPaid(int farmerId) async {
@@ -249,6 +197,7 @@ class _FarmersScreenState extends State<FarmersScreen>
     final whatsappController = TextEditingController(text: displayWhatsApp);
 
     final addressController = TextEditingController(text: farmer?.address ?? '');
+    String? selectedPhotoPath = farmer?.photoPath;
 
     showModalBottomSheet(
       context: context,
@@ -302,6 +251,23 @@ class _FarmersScreenState extends State<FarmersScreen>
                       ),
                       const SizedBox(height: 24),
 
+                      PersonPhotoHelper.photoPickerTile(
+                        context: context,
+                        photoPath: selectedPhotoPath,
+                        addLabel: _t('Add Photo', 'تصویر شامل کریں', 'Photo Shamil Karein'),
+                        changeLabel: _t('Change Photo', 'تصویر بدلیں', 'Photo Tabdeel Karein'),
+                        onPick: () async {
+                          final path = await PersonPhotoHelper.pickPersonPhoto(context);
+                          if (path != null) {
+                            setStateBottomSheet(() => selectedPhotoPath = path);
+                          }
+                        },
+                        onRemove: selectedPhotoPath != null
+                            ? () => setStateBottomSheet(() => selectedPhotoPath = null)
+                            : null,
+                      ),
+                      const SizedBox(height: 20),
+
                       // 1. NAME FIELD
                       TextField(
                         controller: nameController,
@@ -320,83 +286,62 @@ class _FarmersScreenState extends State<FarmersScreen>
                       ),
                       const SizedBox(height: 16),
 
-                      // 2. PHONE FIELD with QR
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Directionality(
-                              textDirection: TextDirection.ltr,
-                              child: TextField(
-                                controller: phoneController,
-                                keyboardType: TextInputType.phone,
-                                textAlign: TextAlign.left,
-                                decoration: InputDecoration(
-                                  labelText: _t('Phone Number', 'فون نمبر', 'Phone Number'),
-                                  labelStyle: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
-                                  prefixIcon: const Icon(Icons.phone),
-                                  prefixText: '+92 ',
-                                  prefixStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                                  hintText: '3XX XXXXXXX',
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                                  focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(14),
-                                    borderSide: BorderSide(color: primary, width: 2),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          // QR SCAN BUTTON
-                          Container(
-                            height: 56,
-                            width: 56,
-                            decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(14)),
-                            child: IconButton(
-                              onPressed: () async {
-                                final result = await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (context) => const QRScannerScreen()),
-                                );
+                      PhoneFieldActions(
+                        phoneController: phoneController,
+                        primaryColor: primary,
+                        phoneLabel: _t('Phone Number', 'فون نمبر', 'Phone Number'),
+                        saveContactPhoto: PersonPhotoHelper.savePhotoBytes,
+                        onContactPicked: (result) async {
+                          setStateBottomSheet(() {
+                            if (result.name.isNotEmpty) {
+                              nameController.text = result.name;
+                            }
+                            phoneController.text = _formatPhoneForDisplay(result.phone);
+                            if (result.photoPath != null) {
+                              selectedPhotoPath = result.photoPath;
+                            }
+                            if (whatsappController.text.trim().isEmpty) {
+                              whatsappController.text = result.phone;
+                            }
+                          });
+                        },
+                        onQrScan: () async {
+                          final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const QRScannerScreen()),
+                          );
 
-                                if (result != null && result is Map<String, dynamic>) {
-                                  if (result.containsKey('link') && result['link'] != null) {
-                                    String link = result['link'].toString();
-                                    setStateBottomSheet(() {
-                                      whatsappController.text = link;
-                                    });
-                                    // Directly open the link
-                                    _openWhatsAppLinkDirect(link);
-                                    _showSnackBar(
-                                        _t('Opening WhatsApp link...', 'واٹس ایپ لنک کھل رہا ہے...', 'WhatsApp link khul raha hai...'),
-                                        Colors.green
-                                    );
-                                  } else if (result.containsKey('text')) {
-                                    String scannedText = result['text'].toString();
+                          if (result != null && result is Map<String, dynamic>) {
+                            if (result.containsKey('link') && result['link'] != null) {
+                              final link = result['link'].toString();
+                              setStateBottomSheet(() {
+                                whatsappController.text = link;
+                              });
+                              _openWhatsAppLinkDirect(link);
+                              _showSnackBar(
+                                _t('Opening WhatsApp link...', 'واٹس ایپ لنک کھل رہا ہے...', 'WhatsApp link khul raha hai...'),
+                                Colors.green,
+                              );
+                            } else if (result.containsKey('text')) {
+                              final scannedText = result['text'].toString();
 
-                                    // Check if it contains WhatsApp link or number
-                                    if (scannedText.contains('wa.me') ||
-                                        scannedText.contains('whatsapp') ||
-                                        RegExp(r'^[\d\s\+\(\)\-]{10,}$').hasMatch(scannedText)) {
-                                      setStateBottomSheet(() {
-                                        whatsappController.text = scannedText;
-                                      });
-                                      _openWhatsAppLinkDirect(scannedText);
-                                      _showSnackBar(_t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'), Colors.green);
-                                    } else {
-                                      setStateBottomSheet(() {
-                                        nameController.text = scannedText;
-                                      });
-                                      _showSnackBar(_t('Text added to name field', 'نام میں متن شامل کر دیا گیا', 'Name mein text include kar diya gaya'), Colors.orange);
-                                    }
-                                  }
-                                }
-                              },
-                              icon: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 28),
-                            ),
-                          ),
-                        ],
+                              if (scannedText.contains('wa.me') ||
+                                  scannedText.contains('whatsapp') ||
+                                  RegExp(r'^[\d\s\+\(\)\-]{10,}$').hasMatch(scannedText)) {
+                                setStateBottomSheet(() {
+                                  whatsappController.text = scannedText;
+                                });
+                                _openWhatsAppLinkDirect(scannedText);
+                                _showSnackBar(_t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'), Colors.green);
+                              } else {
+                                setStateBottomSheet(() {
+                                  nameController.text = scannedText;
+                                });
+                                _showSnackBar(_t('Text added to name field', 'نام میں متن شامل کر دیا گیا', 'Name mein text include kar diya gaya'), Colors.orange);
+                              }
+                            }
+                          }
+                        },
                       ),
                       const SizedBox(height: 16),
 
@@ -495,6 +440,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                                   phone: Value(fullPhone),
                                   whatsapp: Value(whatsAppValue),
                                   address: Value(addressController.text.trim()),
+                                  photoPath: Value(selectedPhotoPath),
                                 ),
                               );
                             } else {
@@ -506,6 +452,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                                   phone: Value(fullPhone),
                                   whatsapp: Value(whatsAppValue),
                                   address: Value(addressController.text.trim()),
+                                  photoPath: Value(selectedPhotoPath),
                                   totalCredit: Value(farmer.totalCredit),
                                   totalDebit: Value(farmer.totalDebit),
                                 ),
@@ -571,21 +518,12 @@ class _FarmersScreenState extends State<FarmersScreen>
                 Container(width: 50, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
                 const SizedBox(height: 20),
 
-                // Profile Section
-                Container(
-                  width: 85, height: 85,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [primary, primary.withOpacity(0.7)]),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 3),
-                    boxShadow: [BoxShadow(color: primary.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))],
-                  ),
-                  child: Center(
-                    child: Text(
-                      farmer.name.isNotEmpty ? farmer.name[0].toUpperCase() : '?',
-                      style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: Colors.white),
-                    ),
-                  ),
+                PersonPhotoHelper.avatar(
+                  photoPath: farmer.photoPath,
+                  name: farmer.name,
+                  color: primary,
+                  size: 85,
+                  fontSize: 34,
                 ),
                 const SizedBox(height: 12),
 
@@ -1179,10 +1117,10 @@ class _FarmersScreenState extends State<FarmersScreen>
                                           children: [
                                             Row(
                                               children: [
-                                                Container(
-                                                  width: 55, height: 55,
-                                                  decoration: BoxDecoration(gradient: LinearGradient(colors: [cardColor, cardColor.withOpacity(0.7)]), shape: BoxShape.circle),
-                                                  child: Center(child: Text(farmer.name.isNotEmpty ? farmer.name[0].toUpperCase() : '?', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white))),
+                                                PersonPhotoHelper.avatar(
+                                                  photoPath: farmer.photoPath,
+                                                  name: farmer.name,
+                                                  color: cardColor,
                                                 ),
                                                 const SizedBox(width: 14),
                                                 Expanded(

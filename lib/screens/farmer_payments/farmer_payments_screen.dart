@@ -12,6 +12,7 @@ import '../../utils/language_manager.dart';
 import '../../utils/farmer_balance_helper.dart';
 import '../../utils/format_helper.dart';
 import '../../utils/data_sync_notifier.dart';
+import '../../utils/person_photo_helper.dart';
 import '../../main.dart';
 import '../../db/database_instance.dart';
 
@@ -321,25 +322,10 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                                     children: [
                                       Row(
                                         children: [
-                                          Container(
-                                            width: 55,
-                                            height: 55,
-                                            decoration: BoxDecoration(
-                                              gradient: LinearGradient(
-                                                colors: [cardColor, cardColor.withOpacity(0.7)],
-                                              ),
-                                              shape: BoxShape.circle,
-                                            ),
-                                            child: Center(
-                                              child: Text(
-                                                farmer.name.isNotEmpty ? farmer.name[0].toUpperCase() : '?',
-                                                style: const TextStyle(
-                                                  fontSize: 22,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.white,
-                                                ),
-                                              ),
-                                            ),
+                                          PersonPhotoHelper.avatar(
+                                            photoPath: farmer.photoPath,
+                                            name: farmer.name,
+                                            color: cardColor,
                                           ),
                                           const SizedBox(width: 14),
                                           Expanded(
@@ -512,18 +498,10 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                       ),
                       child: Row(
                         children: [
-                          Container(
-                            width: 55, height: 55,
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(colors: [primary, primary.withOpacity(0.7)]),
-                              shape: BoxShape.circle,
-                            ),
-                            child: Center(
-                              child: Text(
-                                farmer.name.isNotEmpty ? farmer.name[0].toUpperCase() : '?',
-                                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
-                            ),
+                          PersonPhotoHelper.avatar(
+                            photoPath: farmer.photoPath,
+                            name: farmer.name,
+                            color: primary,
                           ),
                           const SizedBox(width: 14),
                           Expanded(
@@ -1295,27 +1273,12 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                   ),
                   child: Row(
                     children: [
-                      Container(
-                        width: 75,
-                        height: 75,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.2),
-                              blurRadius: 10,
-                              offset: const Offset(0, 3),
-                            ),
-                          ],
-                        ),
-                        child: Center(
-                          child: Text(
-                            widget.farmer.name.isNotEmpty ? widget.farmer.name[0].toUpperCase() : '?',
-                            style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, color: Colors.white),
-                          ),
-                        ),
+                      PersonPhotoHelper.avatar(
+                        photoPath: widget.farmer.photoPath,
+                        name: widget.farmer.name,
+                        color: primary,
+                        size: 75,
+                        fontSize: 32,
                       ),
                       const SizedBox(width: 18),
                       Expanded(

@@ -11,6 +11,7 @@ import 'package:pdf/widgets.dart' as pw;
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
 import '../../utils/data_sync_notifier.dart';
+import '../../utils/person_photo_helper.dart';
 import '../../db/database_instance.dart';
 
 class JobsScreen extends StatefulWidget {
@@ -232,7 +233,17 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
               children: [
                 pw.TableRow(children: [pw.Text('Name'), pw.Text('Days'), pw.Text('Wages (Rs)')]),
                 ...jobWorkers.map((jw) {
-                  final worker = allWorkers.firstWhere((w) => w.id == jw.workerId, orElse: () => allWorkers.first);
+                  if (allWorkers.isEmpty) {
+                    return pw.TableRow(children: [
+                      pw.Text('Unknown Worker'),
+                      pw.Text(jw.daysWorked.toString()),
+                      pw.Text(jw.wagesAmount.toStringAsFixed(0)),
+                    ]);
+                  }
+                  final worker = allWorkers.firstWhere(
+                    (w) => w.id == jw.workerId,
+                    orElse: () => allWorkers.first,
+                  );
                   return pw.TableRow(children: [
                     pw.Text(worker.name),
                     pw.Text(jw.daysWorked.toString()),
@@ -334,7 +345,13 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(children: [Icon(Icons.person, size: 18, color: const Color(0xFF2E7D32)), const SizedBox(width: 8), Text(_t('Farmer Information', 'کسان کی معلومات', 'Kisan Ki Malumat'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2E7D32)))]),
+          Row(
+            children: [
+              PersonPhotoHelper.avatar(photoPath: farmer.photoPath, name: farmer.name, color: const Color(0xFF2E7D32), size: 44, fontSize: 18),
+              const SizedBox(width: 12),
+              Expanded(child: Text(_t('Farmer Information', 'کسان کی معلومات', 'Kisan Ki Malumat'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: const Color(0xFF2E7D32)))),
+            ],
+          ),
           const SizedBox(height: 8),
           GestureDetector(
             onTap: () => _copyToClipboard(farmer.name, _t('Name copied', 'نام کاپی ہو گیا', 'Naam copy ho gaya')),
@@ -470,7 +487,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
               decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(12)),
               child: Row(
                 children: [
-                  const Icon(Icons.person, size: 16),
+                  PersonPhotoHelper.avatar(photoPath: worker.photoPath, name: worker.name, color: const Color(0xFF2E7D32), size: 32, fontSize: 14),
                   const SizedBox(width: 10),
                   Expanded(child: Text(worker.name, style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13))),
                   Text('${jw.daysWorked} ${_t('days', 'دن', 'din')}', style: TextStyle(color: Colors.grey[500], fontSize: 11)),

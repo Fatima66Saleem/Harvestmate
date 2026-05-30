@@ -138,44 +138,44 @@ class _MainShellState extends State<MainShell> {
 
     final items = [
       (
-        icon: Icons.engineering_rounded,
-        color: UIConstants.purple,
-        label: tr('Workers', 'مزدور', 'Mazdoor'),
-        screen: const WorkersScreen(),
+      icon: Icons.engineering_rounded,
+      color: UIConstants.purple,
+      label: tr('Workers', 'مزدور', 'Mazdoor'),
+      screen: const WorkersScreen(),
       ),
       (
-        icon: Icons.payments_rounded,
-        color: const Color(0xFF9C27B0),
-        label: tr('Payments', 'ادائیگیاں', 'Payments'),
-        screen: const FarmerPaymentsScreen(),
+      icon: Icons.payments_rounded,
+      color: const Color(0xFF9C27B0),
+      label: tr('Payments', 'ادائیگیاں', 'Payments'),
+      screen: const FarmerPaymentsScreen(),
       ),
       (
-        icon: Icons.map_rounded,
-        color: const Color(0xFF00BCD4),
-        label: tr('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'),
-        screen: const FasalMapScreen(),
+      icon: Icons.map_rounded,
+      color: const Color(0xFF00BCD4),
+      label: tr('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'),
+      screen: const FasalMapScreen(),
       ),
       (
-        icon: Icons.handshake_rounded,
-        color: const Color(0xFF795548),
-        label: tr('My Deals', 'میرے سودے', 'My Deals'),
-        screen: const OperatorDealsScreen(),
+      icon: Icons.handshake_rounded,
+      color: const Color(0xFF795548),
+      label: tr('My Deals', 'میرے سودے', 'My Deals'),
+      screen: const OperatorDealsScreen(),
       ),
       (
-        icon: Icons.qr_code_rounded,
-        color: const Color(0xFF0288D1),
-        label: tr('Business QR', 'بزنس کیو آر', 'Business QR'),
-        screen: QRGeneratorScreen(
-          operatorPhone: widget.operatorPhone,
-          operatorName: widget.operatorName,
-          profilePic: _profilePic,
-        ),
+      icon: Icons.qr_code_rounded,
+      color: const Color(0xFF0288D1),
+      label: tr('Business QR', 'بزنس کیو آر', 'Business QR'),
+      screen: QRGeneratorScreen(
+        operatorPhone: widget.operatorPhone,
+        operatorName: widget.operatorName,
+        profilePic: _profilePic,
+      ),
       ),
       (
-        icon: Icons.settings_rounded,
-        color: const Color(0xFF607D8B),
-        label: tr('Settings', 'ترتیبات', 'Settings'),
-        screen: const SettingsScreen(),
+      icon: Icons.settings_rounded,
+      color: const Color(0xFF607D8B),
+      label: tr('Settings', 'ترتیبات', 'Settings'),
+      screen: const SettingsScreen(),
       ),
     ];
 
@@ -341,26 +341,26 @@ class _MainShellState extends State<MainShell> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return NavigationBar(
       selectedIndex: _currentIndex,
-        onDestinationSelected: (index) {
-          HapticHelper.select();
-          if (index == 4) {
-            _showMoreSheet();
-            return;
-          }
-          setState(() => _currentIndex = index);
-          if (index == 0) _dashboardKey.currentState?.refresh();
-        },
+      onDestinationSelected: (index) {
+        HapticHelper.select();
+        if (index == 4) {
+          _showMoreSheet();
+          return;
+        }
+        setState(() => _currentIndex = index);
+        if (index == 0) _dashboardKey.currentState?.refresh();
+      },
       backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
       indicatorColor: UIConstants.green.withValues(alpha: 0.15),
       labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
       destinations: _navItems
           .map(
             (item) => NavigationDestination(
-              icon: Icon(item.icon),
-              selectedIcon: Icon(item.icon, color: UIConstants.green),
-              label: tr(item.label, item.ur, item.ro),
-            ),
-          )
+          icon: Icon(item.icon),
+          selectedIcon: Icon(item.icon, color: UIConstants.green),
+          label: tr(item.label, item.ur, item.ro),
+        ),
+      )
           .toList(),
     );
   }
@@ -456,26 +456,26 @@ class _MainShellState extends State<MainShell> {
 
   Future<bool> _showExitDialog() async {
     return await showDialog<bool>(
-          context: context,
-          builder: (_) => AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-            title: Text(tr('Exit', 'بند کریں', 'Band Karein')),
-            content: Text(
-              tr('Exit HarvestMate?', 'HarvestMate بند کریں؟', 'HarvestMate band karein?'),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(tr('Cancel', 'منسوخ', 'Cancel')),
-              ),
-              ElevatedButton(
-                onPressed: () => Navigator.pop(context, true),
-                style: ElevatedButton.styleFrom(backgroundColor: UIConstants.red),
-                child: Text(tr('Exit', 'بند کریں', 'Band Karein')),
-              ),
-            ],
+      context: context,
+      builder: (_) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+        title: Text(tr('Exit', 'بند کریں', 'Band Karein')),
+        content: Text(
+          tr('Exit HarvestMate?', 'HarvestMate بند کریں؟', 'HarvestMate band karein?'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('Cancel', 'منسوخ', 'Cancel')),
           ),
-        ) ??
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(backgroundColor: UIConstants.red),
+            child: Text(tr('Exit', 'بند کریں', 'Band Karein')),
+          ),
+        ],
+      ),
+    ) ??
         false;
   }
 
@@ -1084,7 +1084,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 radius: 34,
                 backgroundColor: Colors.white.withValues(alpha: 0.2),
                 backgroundImage:
-                    widget.profilePic != null ? FileImage(widget.profilePic!) : null,
+                widget.profilePic != null ? FileImage(widget.profilePic!) : null,
                 child: widget.profilePic == null
                     ? const Icon(Icons.person, size: 34, color: Colors.white)
                     : null,
@@ -1213,7 +1213,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               ),
             ),
             ..._pendingJobs.map(
-              (job) => _ListRow(
+                  (job) => _ListRow(
                 isDark: isDark,
                 icon: Icons.access_time_rounded,
                 iconColor: UIConstants.primaryOrange,
@@ -1241,7 +1241,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               ),
             ),
             ..._paymentDue.map(
-              (payment) => _ListRow(
+                  (payment) => _ListRow(
                 isDark: isDark,
                 icon: Icons.payments_rounded,
                 iconColor: UIConstants.red,
@@ -1447,28 +1447,28 @@ class _HomeDashboardState extends State<HomeDashboard> {
   Widget _buildQuickActions(bool isDark) {
     final actions = [
       (
-        icon: Icons.add_circle_outline_rounded,
-        color: UIConstants.green,
-        label: tr('Add Job', 'کام شامل', 'Add Job'),
-        onTap: () => _navigate(2),
+      icon: Icons.add_circle_outline_rounded,
+      color: UIConstants.green,
+      label: tr('Add Job', 'کام شامل', 'Add Job'),
+      onTap: () => _navigate(2),
       ),
       (
-        icon: Icons.person_add_alt_1_rounded,
-        color: UIConstants.blue,
-        label: tr('Farmers', 'کسان', 'Kisan'),
-        onTap: () => _navigate(1),
+      icon: Icons.person_add_alt_1_rounded,
+      color: UIConstants.blue,
+      label: tr('Farmers', 'کسان', 'Kisan'),
+      onTap: () => _navigate(1),
       ),
       (
-        icon: Icons.payments_rounded,
-        color: const Color(0xFF9C27B0),
-        label: tr('Payments', 'ادائیگیاں', 'Payments'),
-        onTap: _openPayments,
+      icon: Icons.payments_rounded,
+      color: const Color(0xFF9C27B0),
+      label: tr('Payments', 'ادائیگیاں', 'Payments'),
+      onTap: _openPayments,
       ),
       (
-        icon: Icons.qr_code_rounded,
-        color: const Color(0xFF0288D1),
-        label: tr('QR Code', 'کیو آر', 'QR Code'),
-        onTap: _openQr,
+      icon: Icons.qr_code_rounded,
+      color: const Color(0xFF0288D1),
+      label: tr('QR Code', 'کیو آر', 'QR Code'),
+      onTap: _openQr,
       ),
     ];
 
@@ -1540,72 +1540,72 @@ class _HomeDashboardState extends State<HomeDashboard> {
       title: tr('Recent Jobs', 'حالیہ کام', 'Recent Jobs'),
       trailing: _recentJobs.isNotEmpty
           ? TextButton(
-              onPressed: () => _navigate(2),
-              child: Text(tr('See all', 'سب دیکھیں', 'See all')),
-            )
+        onPressed: () => _navigate(2),
+        child: Text(tr('See all', 'سب دیکھیں', 'See all')),
+      )
           : null,
       child: _recentJobs.isEmpty
           ? Padding(
-              padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
-              child: Column(
-                children: [
-                  Icon(Icons.inbox_outlined, size: 52, color: Colors.grey.withValues(alpha: 0.4)),
-                  const SizedBox(height: 12),
-                  Text(
-                    tr('No jobs yet', 'ابھی کوئی کام نہیں', 'Abhi koi kaam nahi'),
-                    style: TextStyle(fontSize: UIConstants.fontSizeBody, color: Colors.grey[500]),
-                  ),
-                  const SizedBox(height: 16),
-                  ElevatedButton.icon(
-                    onPressed: () => _navigate(2),
-                    icon: const Icon(Icons.add, size: 18),
-                    label: Text(tr('Add Job', 'کام شامل کریں', 'Kaam add karein')),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: UIConstants.green,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-                    ),
-                  ),
-                ],
-              ),
-            )
-          : Column(
-              children: [
-                for (var i = 0; i < _recentJobs.length; i++) ...[
-                  _ListRow(
-                    isDark: isDark,
-                    icon: Icons.agriculture_rounded,
-                    iconColor: UIConstants.green,
-                    title: _recentJobs[i]['crop'] as String,
-                    subtitle:
-                        '${_recentJobs[i]['farmer']} · ${FormatHelper.date(_recentJobs[i]['date'] as DateTime)}',
-                    subtitleColor: Colors.grey[500]!,
-                    onTap: () => _navigate(2),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: (_recentJobs[i]['isPositive'] as bool
-                                ? UIConstants.green
-                                : UIConstants.red)
-                            .withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        _recentJobs[i]['profitFormatted'] as String,
-                        style: TextStyle(
-                          color: (_recentJobs[i]['isPositive'] as bool
-                              ? UIConstants.green
-                              : UIConstants.red),
-                          fontWeight: FontWeight.w600,
-                          fontSize: UIConstants.fontSizeSmall,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (i < _recentJobs.length - 1) const Divider(height: 1, indent: 16),
-                ],
-              ],
+        padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
+        child: Column(
+          children: [
+            Icon(Icons.inbox_outlined, size: 52, color: Colors.grey.withValues(alpha: 0.4)),
+            const SizedBox(height: 12),
+            Text(
+              tr('No jobs yet', 'ابھی کوئی کام نہیں', 'Abhi koi kaam nahi'),
+              style: TextStyle(fontSize: UIConstants.fontSizeBody, color: Colors.grey[500]),
             ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () => _navigate(2),
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(tr('Add Job', 'کام شامل کریں', 'Kaam add karein')),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: UIConstants.green,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+              ),
+            ),
+          ],
+        ),
+      )
+          : Column(
+        children: [
+          for (var i = 0; i < _recentJobs.length; i++) ...[
+            _ListRow(
+              isDark: isDark,
+              icon: Icons.agriculture_rounded,
+              iconColor: UIConstants.green,
+              title: _recentJobs[i]['crop'] as String,
+              subtitle:
+              '${_recentJobs[i]['farmer']} · ${FormatHelper.date(_recentJobs[i]['date'] as DateTime)}',
+              subtitleColor: Colors.grey[500]!,
+              onTap: () => _navigate(2),
+              trailing: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: (_recentJobs[i]['isPositive'] as bool
+                      ? UIConstants.green
+                      : UIConstants.red)
+                      .withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _recentJobs[i]['profitFormatted'] as String,
+                  style: TextStyle(
+                    color: (_recentJobs[i]['isPositive'] as bool
+                        ? UIConstants.green
+                        : UIConstants.red),
+                    fontWeight: FontWeight.w600,
+                    fontSize: UIConstants.fontSizeSmall,
+                  ),
+                ),
+              ),
+            ),
+            if (i < _recentJobs.length - 1) const Divider(height: 1, indent: 16),
+          ],
+        ],
+      ),
     );
   }
 }

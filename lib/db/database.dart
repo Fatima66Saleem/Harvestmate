@@ -173,7 +173,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 12;  // ⬆️ VERSION INCREASED TO 12
+  int get schemaVersion => 13;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -218,6 +218,10 @@ class AppDatabase extends _$AppDatabase {
       // ✅ MIGRATION FOR VERSION 12: Add whatsapp column to Workers
       if (from < 12) {
         await m.addColumn(workers, workers.whatsapp);
+      }
+
+      if (from < 13) {
+        await m.addColumn(workers, workers.photoPath);
       }
 
       await m.createAll();

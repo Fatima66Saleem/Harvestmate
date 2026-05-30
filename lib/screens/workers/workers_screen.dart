@@ -8,6 +8,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
+import '../../utils/whatsapp_helper.dart';
+import '../../utils/person_photo_helper.dart';
+import '../../widgets/phone_field_actions.dart';
 import '../../db/database_instance.dart';
 import 'worker_qr_scanner_screen.dart';
 
@@ -107,6 +110,20 @@ class _WorkersScreenState extends State<WorkersScreen>
     return cleaned.isEmpty ? phone : cleaned;
   }
 
+  String _whatsappContact(Worker worker) {
+    if (worker.whatsapp != null && worker.whatsapp!.trim().isNotEmpty) {
+      return worker.whatsapp!.trim();
+    }
+    return worker.phone;
+  }
+
+  String _whatsappValueForSave(String raw, String fallbackPhone) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return fallbackPhone;
+    if (WhatsAppHelper.isWhatsAppLink(trimmed)) return trimmed;
+    return _getFullPhoneNumber(trimmed);
+  }
+
   String _getFullPhoneNumber(String phoneWithoutCode) {
     String cleaned = phoneWithoutCode.replaceAll(RegExp(r'[^\d]'), '');
     if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
@@ -155,88 +172,30 @@ class _WorkersScreenState extends State<WorkersScreen>
     );
   }
 
-  // ==================== WHATSAPP LINK DIRECT OPEN (EXACT SAME AS FARMERS SCREEN) ====================
+  // ==================== WHATSAPP LINK DIRECT OPEN ====================
   Future<void> _openWhatsAppLinkDirect(String link) async {
-    if (link.isEmpty) {
-      _showSnackBar(_t('No link provided', 'کوئی لنک نہیں', 'Koi link nahi'), Colors.red);
-      return;
-    }
-
-    String finalUrl = link;
-
-    if (link.contains('wa.me') || link.contains('whatsapp.com')) {
-      if (!link.startsWith('http')) {
-        finalUrl = 'https://$link';
-      }
-    } else if (RegExp(r'^[\d\s\+\(\)\-]+$').hasMatch(link)) {
-      String cleanNumber = link.replaceAll(RegExp(r'[^\d]'), '');
-      if (cleanNumber.startsWith('0')) cleanNumber = cleanNumber.substring(1);
-      if (!cleanNumber.startsWith('92')) cleanNumber = '92$cleanNumber';
-      finalUrl = 'https://api.whatsapp.com/send?phone=$cleanNumber';
-
-    } else {
-      final match = RegExp(r'\d+').firstMatch(link);
-      if (match != null) {
-        String cleanNumber = match.group(0)!;
-        if (cleanNumber.startsWith('0')) cleanNumber = cleanNumber.substring(1);
-        if (!cleanNumber.startsWith('92')) cleanNumber = '92$cleanNumber';
-        finalUrl = 'https://wa.me/$cleanNumber';
-      }
-    }
-
-    try {
-      final Uri uri = Uri.parse(finalUrl);
-      if (await canLaunchUrl(uri)) {
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
-      } else {
-        _showSnackBar(_t('Cannot open link', 'لنک نہیں کھل سکا', 'Link nahi khul saka'), Colors.red);
-      }
-    } catch (e) {
-      _showSnackBar(_t('Error opening link', 'لنک کھولنے میں خرابی', 'Link kholne mein kharabi'), Colors.red);
-    }
+    await WhatsAppHelper.openWhatsApp(
+      link,
+      context: context,
+      successMessage: _t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'),
+      errorMessage: _t('Cannot open link', 'لنک نہیں کھل سکا', 'Link nahi khul saka'),
+    );
   }
 
   // ==================== WHATSAPP OPEN FOR PHONE NUMBER ====================
   Future<void> _openWhatsAppForCall(String phoneNumber) async {
-    if (phoneNumber.isEmpty) {
-      _showSnackBar(_t('No number available', 'کوئی نمبر نہیں', 'Koi number nahi'), Colors.red);
-      return;
-    }
-
-    String cleanNumber = phoneNumber.replaceAll(RegExp(r'[^\d]'), '');
-    if (cleanNumber.isEmpty) {
-      _showSnackBar(_t('Invalid number', 'غلط نمبر', 'Ghalat number'), Colors.red);
-      return;
-    }
-
-    if (cleanNumber.startsWith('0')) {
-      cleanNumber = cleanNumber.substring(1);
-    }
-    if (!cleanNumber.startsWith('92')) {
-      cleanNumber = '92$cleanNumber';
-    }
-
-    final Uri url = Uri.parse('https://api.whatsapp.com/send?phone=$cleanNumber');
-    try {
-      if (await canLaunchUrl(url)) {
-        await launchUrl(url, mode: LaunchMode.externalApplication);
-      } else {
-        _showSnackBar(_t('Cannot open WhatsApp', 'واٹس ایپ نہیں کھل سکا', 'WhatsApp nahi khul saka'), Colors.red);
-      }
-    } catch (e) {
-      _showSnackBar(_t('Error opening WhatsApp', 'واٹس ایپ کھولنے میں خرابی', 'WhatsApp kholne mein kharabi'), Colors.red);
-    }
+    await WhatsAppHelper.openWhatsAppForPhone(
+      phoneNumber,
+      context: context,
+      successMessage: _t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'),
+      errorMessage: _t('Cannot open WhatsApp', 'واٹس ایپ نہیں کھل سکا', 'WhatsApp nahi khul saka'),
+    );
   }
 
   // ==================== QR CODE DIALOG ====================
   void _showQRCodeDialog(Worker worker, String displayPhone, bool isDark) {
-    String cleanNumber = worker.whatsapp != null && worker.whatsapp!.isNotEmpty
-        ? worker.whatsapp!
-        : worker.phone;
-    cleanNumber = cleanNumber.replaceAll(RegExp(r'[^\d]'), '');
-    if (cleanNumber.startsWith('0')) cleanNumber = cleanNumber.substring(1);
-    if (!cleanNumber.startsWith('92')) cleanNumber = '92$cleanNumber';
-    final whatsappLink = 'https://wa.me/$cleanNumber';
+    final contact = _whatsappContact(worker);
+    final waUrl = WhatsAppHelper.resolveWaMeUrl(contact) ?? 'https://wa.me/${WhatsAppHelper.normalizePakistanPhone(contact)}';
 
     showDialog(
       context: context,
@@ -263,7 +222,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: QrImageView(
-                  data: whatsappLink,
+                  data: waUrl,
                   version: QrVersions.auto,
                   size: 184,
                   gapless: false,
@@ -294,7 +253,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                   const SizedBox(width: 8),
                   ElevatedButton(
                     onPressed: () {
-                      Clipboard.setData(ClipboardData(text: whatsappLink));
+                      Clipboard.setData(ClipboardData(text: waUrl));
                       _showSnackBar(_t('Copied!', 'کاپی ہو گیا!', 'Copy ho gaya!'), Colors.green);
                       Navigator.pop(context);
                     },
@@ -308,7 +267,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                   const SizedBox(width: 8),
                   ElevatedButton(
                     onPressed: () {
-                      Share.share('${_t('Worker', 'مزدور', 'Worker')}: ${worker.name}\nWhatsApp: $whatsappLink');
+                      Share.share('${_t('Worker', 'مزدور', 'Worker')}: ${worker.name}\nWhatsApp: $waUrl');
                       Navigator.pop(context);
                     },
                     style: ElevatedButton.styleFrom(
@@ -361,9 +320,7 @@ class _WorkersScreenState extends State<WorkersScreen>
     final primary = const Color(0xFF2E7D32);
     final roleDisplay = _getRoleDisplayName(worker.role);
     final displayPhone = _formatPhoneForDisplay(worker.phone);
-    String displayWhatsApp = worker.whatsapp != null && worker.whatsapp!.isNotEmpty
-        ? worker.whatsapp!
-        : displayPhone;
+    final whatsappContact = _whatsappContact(worker);
     final pending = worker.seasonalWageTotal - totalPaid;
     final seasonDays = _getSeasonDays(worker);
     final dailyWage = _calculateDailyWage(worker);
@@ -394,21 +351,12 @@ class _WorkersScreenState extends State<WorkersScreen>
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Container(
-                    width: 85,
-                    height: 85,
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: [cardColor, cardColor.withOpacity(0.7)]),
-                      shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 3),
-                      boxShadow: [BoxShadow(color: cardColor.withOpacity(0.3), blurRadius: 12, offset: const Offset(0, 4))],
-                    ),
-                    child: Center(
-                      child: Text(
-                        worker.name.isNotEmpty ? worker.name[0].toUpperCase() : '?',
-                        style: const TextStyle(fontSize: 34, fontWeight: FontWeight.bold, color: Colors.white),
-                      ),
-                    ),
+                  PersonPhotoHelper.avatar(
+                    photoPath: worker.photoPath,
+                    name: worker.name,
+                    color: cardColor,
+                    size: 85,
+                    fontSize: 34,
                   ),
                   const SizedBox(height: 12),
                   GestureDetector(
@@ -434,7 +382,8 @@ class _WorkersScreenState extends State<WorkersScreen>
                   ),
                   const SizedBox(height: 8),
                   GestureDetector(
-                    onTap: () => _openWhatsAppLinkDirect(displayWhatsApp),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _openWhatsAppLinkDirect(whatsappContact),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                       decoration: BoxDecoration(
@@ -459,7 +408,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                   ),
                   const SizedBox(height: 8),
                   GestureDetector(
-                    onTap: () => _openWhatsAppForCall(displayPhone),
+                    onTap: () => _openWhatsAppForCall(worker.phone),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                       decoration: BoxDecoration(
@@ -856,6 +805,7 @@ class _WorkersScreenState extends State<WorkersScreen>
 
     DateTime? selectedStartDate = worker?.seasonStart;
     DateTime? selectedEndDate = worker?.seasonEnd;
+    String? selectedPhotoPath = worker?.photoPath;
 
     showModalBottomSheet(
       context: context,
@@ -885,6 +835,23 @@ class _WorkersScreenState extends State<WorkersScreen>
                       ),
                       const SizedBox(height: 24),
 
+                      PersonPhotoHelper.photoPickerTile(
+                        context: context,
+                        photoPath: selectedPhotoPath,
+                        addLabel: _t('Add Photo', 'تصویر شامل کریں', 'Photo Shamil Karein'),
+                        changeLabel: _t('Change Photo', 'تصویر بدلیں', 'Photo Tabdeel Karein'),
+                        onPick: () async {
+                          final path = await PersonPhotoHelper.pickPersonPhoto(context);
+                          if (path != null) {
+                            setModalState(() => selectedPhotoPath = path);
+                          }
+                        },
+                        onRemove: selectedPhotoPath != null
+                            ? () => setModalState(() => selectedPhotoPath = null)
+                            : null,
+                      ),
+                      const SizedBox(height: 20),
+
                       TextField(
                         controller: nameController,
                         textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -898,54 +865,41 @@ class _WorkersScreenState extends State<WorkersScreen>
                       ),
                       const SizedBox(height: 16),
 
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Directionality(
-                              textDirection: TextDirection.ltr,
-                              child: TextField(
-                                controller: phoneController,
-                                keyboardType: TextInputType.phone,
-                                textAlign: TextAlign.left,
-                                decoration: InputDecoration(
-                                  labelText: _t('Phone Number', 'فون نمبر', 'Phone Number'),
-                                  prefixIcon: const Icon(Icons.phone),
-                                  prefixText: '+92 ',
-                                  prefixStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
-                                  hintText: '3XX XXXXXXX',
-                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide(color: primary, width: 2)),
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Container(
-                            height: 56,
-                            width: 56,
-                            decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(14)),
-                            child: IconButton(
-                              onPressed: () async {
-                                final result = await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(builder: (context) => const WorkerQRScannerScreen()),
-                                );
+                      PhoneFieldActions(
+                        phoneController: phoneController,
+                        primaryColor: primary,
+                        phoneLabel: _t('Phone Number', 'فون نمبر', 'Phone Number'),
+                        saveContactPhoto: PersonPhotoHelper.savePhotoBytes,
+                        onContactPicked: (result) async {
+                          setModalState(() {
+                            if (result.name.isNotEmpty) {
+                              nameController.text = result.name;
+                            }
+                            phoneController.text = _formatPhoneForDisplay(result.phone);
+                            if (result.photoPath != null) {
+                              selectedPhotoPath = result.photoPath;
+                            }
+                            if (whatsappController.text.trim().isEmpty) {
+                              whatsappController.text = result.phone;
+                            }
+                          });
+                        },
+                        onQrScan: () async {
+                          final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (context) => const WorkerQRScannerScreen()),
+                          );
 
-                                if (result != null && result is Map<String, dynamic>) {
-                                  if (result.containsKey('link') && result['link'] != null) {
-                                    String link = result['link'].toString();
-                                    setModalState(() {
-                                      whatsappController.text = link;
-                                    });
-                                    _openWhatsAppLinkDirect(link);
-                                  }
-                                }
-                              },
-                              icon: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 28),
-                            ),
-                          ),
-                        ],
+                          if (result != null && result is Map<String, dynamic>) {
+                            if (result.containsKey('link') && result['link'] != null) {
+                              final link = result['link'].toString();
+                              setModalState(() {
+                                whatsappController.text = link;
+                              });
+                              _openWhatsAppLinkDirect(link);
+                            }
+                          }
+                        },
                       ),
                       const SizedBox(height: 16),
 
@@ -1152,11 +1106,10 @@ class _WorkersScreenState extends State<WorkersScreen>
                             }
 
                             String fullPhone = _getFullPhoneNumber(phoneController.text.trim());
-                            String fullWhatsApp = _getFullPhoneNumber(whatsappController.text.trim());
-
-                            if (fullWhatsApp.isEmpty) {
-                              fullWhatsApp = fullPhone;
-                            }
+                            String fullWhatsApp = _whatsappValueForSave(
+                              whatsappController.text,
+                              fullPhone,
+                            );
 
                             final seasonTotal = double.tryParse(seasonTotalController.text) ?? 0;
                             if (seasonTotal <= 0) {
@@ -1176,6 +1129,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                                   seasonalWageTotal: Value(seasonTotal),
                                   seasonStart: Value(selectedStartDate),
                                   seasonEnd: Value(selectedEndDate),
+                                  photoPath: Value(selectedPhotoPath),
                                 ),
                               );
                             } else {
@@ -1192,6 +1146,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                                   seasonalWagePaid: Value(worker.seasonalWagePaid),
                                   seasonStart: Value(selectedStartDate),
                                   seasonEnd: Value(selectedEndDate),
+                                  photoPath: Value(selectedPhotoPath),
                                 ),
                               );
                             }
@@ -1443,9 +1398,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                         final cardColor = colors[index % colors.length];
                         final roleDisplay = _getRoleDisplayName(worker.role);
                         final displayPhone = _formatPhoneForDisplay(worker.phone);
-                        String displayWhatsApp = worker.whatsapp != null && worker.whatsapp!.isNotEmpty
-                            ? worker.whatsapp!
-                            : displayPhone;
+                        final whatsappContact = _whatsappContact(worker);
                         final totalPaid = worker.seasonalWagePaid;
                         final total = worker.seasonalWageTotal;
                         final pending = total - totalPaid;
@@ -1492,10 +1445,10 @@ class _WorkersScreenState extends State<WorkersScreen>
                                   children: [
                                     Row(
                                       children: [
-                                        Container(
-                                          width: 55, height: 55,
-                                          decoration: BoxDecoration(gradient: LinearGradient(colors: [cardColor, cardColor.withOpacity(0.7)]), shape: BoxShape.circle),
-                                          child: Center(child: Text(worker.name.isNotEmpty ? worker.name[0].toUpperCase() : '?', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.white))),
+                                        PersonPhotoHelper.avatar(
+                                          photoPath: worker.photoPath,
+                                          name: worker.name,
+                                          color: cardColor,
                                         ),
                                         const SizedBox(width: 14),
                                         Expanded(
@@ -1505,7 +1458,8 @@ class _WorkersScreenState extends State<WorkersScreen>
                                               Text(worker.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: isDark ? Colors.white : const Color(0xFF1A1A1A), fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null), overflow: TextOverflow.ellipsis),
                                               const SizedBox(height: 4),
                                               GestureDetector(
-                                                onTap: () => _openWhatsAppLinkDirect(displayWhatsApp),
+                                                behavior: HitTestBehavior.opaque,
+                                                onTap: () => _openWhatsAppLinkDirect(whatsappContact),
                                                 child: Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                                   decoration: BoxDecoration(
@@ -1527,7 +1481,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                                               ),
                                               const SizedBox(height: 4),
                                               GestureDetector(
-                                                onTap: () => _openWhatsAppForCall(displayPhone),
+                                                onTap: () => _openWhatsAppForCall(worker.phone),
                                                 child: Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                   decoration: BoxDecoration(
