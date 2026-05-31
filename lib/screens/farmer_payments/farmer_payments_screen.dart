@@ -9,11 +9,12 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
+import '../../widgets/voice_text_field.dart';
+import '../../utils/auth_session.dart';
 import '../../utils/farmer_balance_helper.dart';
 import '../../utils/format_helper.dart';
 import '../../utils/data_sync_notifier.dart';
 import '../../utils/person_photo_helper.dart';
-import '../../main.dart';
 import '../../db/database_instance.dart';
 
 class FarmerPaymentsScreen extends StatefulWidget {
@@ -28,6 +29,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
   String _selectedLang = 'en';
   String _userPhone = '';
   String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -42,8 +44,8 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
   }
 
   Future<void> _loadUserPhone() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) setState(() => _userPhone = prefs.getString('phone') ?? '');
+    final phone = await AuthSession.operatorPhoneKey();
+    if (mounted) setState(() => _userPhone = phone);
   }
 
   Future<void> _loadLanguage() async {
@@ -100,6 +102,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
 
   @override
   void dispose() {
+    _searchController.dispose();
     languageNotifier.removeListener(_onLanguageChange);
     super.dispose();
   }
@@ -203,7 +206,8 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                       ),
                     ],
                   ),
-                  child: TextField(
+                  child: VoiceTextField(
+                    controller: _searchController,
                     onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
                     textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                     decoration: InputDecoration(
@@ -215,7 +219,10 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                           : (_searchQuery.isNotEmpty
                           ? IconButton(
                           icon: const Icon(Icons.clear_rounded),
-                          onPressed: () => setState(() => _searchQuery = '')
+                          onPressed: () => setState(() {
+                            _searchQuery = '';
+                            _searchController.clear();
+                          })
                       )
                           : null),
                       filled: true,
@@ -543,7 +550,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                       ),
                     ),
                     const SizedBox(height: 20),
-                    TextField(
+                    VoiceTextField(
                       controller: amountController,
                       keyboardType: TextInputType.number,
                       textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -560,7 +567,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                       onChanged: (_) => setModalState(() {}),
                     ),
                     const SizedBox(height: 12),
-                    TextField(
+                    VoiceTextField(
                       controller: noteController,
                       textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                       decoration: InputDecoration(
@@ -581,19 +588,6 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                       height: 52,
                       child: ElevatedButton(
                         onPressed: isValid ? () async {
-                          final newTotalCredit = farmer.totalCredit + amount;
-                          await appDatabase.updateFarmer(
-                            FarmersCompanion(
-                              id: Value(farmer.id),
-                              userPhone: Value(_userPhone),
-                              name: Value(farmer.name),
-                              phone: Value(farmer.phone),
-                              address: Value(farmer.address),
-                              cnic: Value(farmer.cnic),
-                              totalCredit: Value(newTotalCredit),
-                              totalDebit: Value(farmer.totalDebit),
-                            ),
-                          );
                           await appDatabase.insertFarmerPayment(
                             FarmerPaymentsCompanion(
                               userPhone: Value(_userPhone),
@@ -877,7 +871,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              TextField(
+              VoiceTextField(
                 controller: amountController,
                 keyboardType: TextInputType.number,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -889,7 +883,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
+              VoiceTextField(
                 controller: noteController,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                 decoration: InputDecoration(
@@ -997,7 +991,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 ),
               ),
               const SizedBox(height: 16),
-              TextField(
+              VoiceTextField(
                 controller: amountController,
                 keyboardType: TextInputType.number,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -1009,7 +1003,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
+              VoiceTextField(
                 controller: noteController,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                 decoration: InputDecoration(

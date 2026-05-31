@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../../utils/app_info.dart';
+import '../../utils/auth_session.dart';
 import '../../utils/language_manager.dart';
 import '../../main.dart';
 import '../home/home_screen.dart';
@@ -66,11 +68,15 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
   }
 
   Future<void> _checkExistingLogin() async {
+    final valid = await AuthSession.hasValidSession();
+    if (!valid) return;
+
     final prefs = await SharedPreferences.getInstance();
     final phone = prefs.getString('phone');
     final role = prefs.getString('role');
 
     if (phone != null && role != null && mounted) {
+      updateUserRole(role);
       if (role == 'operator') {
         Navigator.pushReplacement(
           context,
@@ -115,7 +121,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = const Color(0xFF2E7D32);
+    final primary = Theme.of(context).colorScheme.primary;
     final isUrdu = _selectedLang == 'ur';
     final isRoman = _selectedLang == 'roman';
 
@@ -226,7 +232,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                 const Spacer(),
 
                 Text(
-                  '🌾 HarvestMate v2.0',
+                  AppInfo.footer,
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.grey[400],

@@ -5,6 +5,7 @@ import '../../db/database.dart';
 import '../../utils/format_helper.dart';
 import '../../utils/language_manager.dart';
 import '../../db/database_instance.dart';
+import '../../utils/auth_session.dart';
 
 class ProfitScreen extends StatefulWidget {
   const ProfitScreen({super.key});
@@ -41,7 +42,8 @@ class _ProfitScreenState extends State<ProfitScreen>
 
   Future<void> _loadUserPhone() async {
     final prefs = await SharedPreferences.getInstance();
-    if (mounted) setState(() => _userPhone = prefs.getString('phone') ?? '');
+    final phone = await AuthSession.operatorPhoneKey();
+    if (mounted) setState(() => _userPhone = phone);
   }
 
   String _t(String en, String ur, String roman) {

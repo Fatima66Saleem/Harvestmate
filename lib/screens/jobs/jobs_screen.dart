@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, InsertMode;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:printing/printing.dart';
@@ -10,9 +10,11 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
+import '../../widgets/voice_text_field.dart';
 import '../../utils/data_sync_notifier.dart';
 import '../../utils/person_photo_helper.dart';
 import '../../db/database_instance.dart';
+import '../../utils/auth_session.dart';
 
 class JobsScreen extends StatefulWidget {
   const JobsScreen({super.key});
@@ -58,8 +60,8 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _loadUserPhone() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) setState(() => _userPhone = prefs.getString('phone') ?? '');
+    final phone = await AuthSession.operatorPhoneKey();
+    if (mounted) setState(() => _userPhone = phone);
   }
 
   Future<void> _loadLanguage() async {
@@ -821,7 +823,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
                           const SizedBox(height: 20),
 
                           // Notes Field
-                          TextField(
+                          VoiceTextField(
                             controller: notesController,
                             maxLines: 3,
                             textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -1141,6 +1143,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
     }
 
     double days = 1;
+    final daysController = TextEditingController(text: '1');
     Worker? selectedWorker;
     double dailyWage = 0;
     double seasonTotal = 0;
@@ -1254,7 +1257,8 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
 
                             const SizedBox(height: 16),
 
-                            TextField(
+                            VoiceTextField(
+                              controller: daysController,
                               keyboardType: TextInputType.number,
                               decoration: InputDecoration(
                                 labelText: _t('Number of Days Worked', 'کام کے دن', 'Kaam Ke Din'),
@@ -1317,7 +1321,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
           },
         );
       },
-    );
+    ).whenComplete(daysController.dispose);
   }
 
   Future<List<Map<String, dynamic>>> _loadJobWorkers(int jobId) async {
@@ -1358,6 +1362,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
       try {
         _lastDeletedJob = job;
         _lastDeletedJobWorkers = await appDatabase.getJobWorkers(job.id);
+        await _syncFarmerDebit(job.farmerId, -job.totalIncome);
         await appDatabase.deleteJob(job.id);
         if (mounted) {
           _refreshData();
@@ -1373,12 +1378,50 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
   void _undoJobDelete() async {
     if (_lastDeletedJob == null) return;
     try {
-      final newJobId = await appDatabase.insertJob(JobsCompanion(
-        userPhone: Value(_userPhone), farmerId: Value(_lastDeletedJob!.farmerId), cropType: Value(_lastDeletedJob!.cropType), acres: Value(_lastDeletedJob!.acres), ratePerAcre: Value(_lastDeletedJob!.ratePerAcre), totalIncome: Value(_lastDeletedJob!.totalIncome), fuelLiters: Value(_lastDeletedJob!.fuelLiters), fuelPricePerLiter: Value(_lastDeletedJob!.fuelPricePerLiter), fuelCost: Value(_lastDeletedJob!.fuelCost), workerWages: Value(_lastDeletedJob!.workerWages), partsCost: Value(_lastDeletedJob!.partsCost), otherExpenses: Value(_lastDeletedJob!.otherExpenses), totalExpense: Value(_lastDeletedJob!.totalExpense), netProfit: Value(_lastDeletedJob!.netProfit), status: Value(_lastDeletedJob!.status), photoPath: Value(_lastDeletedJob!.photoPath), notes: Value(_lastDeletedJob!.notes), jobDate: Value(_lastDeletedJob!.jobDate), jobStartDate: Value(_lastDeletedJob!.jobStartDate), jobEndDate: Value(_lastDeletedJob!.jobEndDate),
-      ));
+      await appDatabase.into(appDatabase.jobs).insert(
+        JobsCompanion(
+          id: Value(_lastDeletedJob!.id),
+          userPhone: Value(_userPhone),
+          farmerId: Value(_lastDeletedJob!.farmerId),
+          cropType: Value(_lastDeletedJob!.cropType),
+          acres: Value(_lastDeletedJob!.acres),
+          ratePerAcre: Value(_lastDeletedJob!.ratePerAcre),
+          totalIncome: Value(_lastDeletedJob!.totalIncome),
+          fuelLiters: Value(_lastDeletedJob!.fuelLiters),
+          fuelPricePerLiter: Value(_lastDeletedJob!.fuelPricePerLiter),
+          fuelCost: Value(_lastDeletedJob!.fuelCost),
+          workerWages: Value(_lastDeletedJob!.workerWages),
+          partsCost: Value(_lastDeletedJob!.partsCost),
+          otherExpenses: Value(_lastDeletedJob!.otherExpenses),
+          totalExpense: Value(_lastDeletedJob!.totalExpense),
+          netProfit: Value(_lastDeletedJob!.netProfit),
+          status: Value(_lastDeletedJob!.status),
+          photoPath: Value(_lastDeletedJob!.photoPath),
+          notes: Value(_lastDeletedJob!.notes),
+          jobDate: Value(_lastDeletedJob!.jobDate),
+          jobStartDate: Value(_lastDeletedJob!.jobStartDate),
+          jobEndDate: Value(_lastDeletedJob!.jobEndDate),
+          dealId: Value(_lastDeletedJob!.dealId),
+        ),
+        mode: InsertMode.insertOrReplace,
+      );
+      await _syncFarmerDebit(
+        _lastDeletedJob!.farmerId,
+        _lastDeletedJob!.totalIncome,
+      );
       if (_lastDeletedJobWorkers != null) {
         for (final jw in _lastDeletedJobWorkers!) {
-          await appDatabase.insertJobWorker(JobWorkersCompanion(jobId: Value(newJobId), workerId: Value(jw.workerId), daysWorked: Value(jw.daysWorked), wagesAmount: Value(jw.wagesAmount)));
+          await appDatabase.into(appDatabase.jobWorkers).insert(
+            JobWorkersCompanion(
+              id: Value(jw.id),
+              jobId: Value(_lastDeletedJob!.id),
+              workerId: Value(jw.workerId),
+              daysWorked: Value(jw.daysWorked),
+              wagesAmount: Value(jw.wagesAmount),
+              isPaid: Value(jw.isPaid),
+            ),
+            mode: InsertMode.insertOrReplace,
+          );
         }
       }
       _showSnackBar(_t('Job restored!', 'کام واپس آ گیا!', 'Kaam wapas aa gaya!'));
@@ -1397,7 +1440,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
       children: [
         Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: isDark ? Colors.white70 : Colors.grey[600], fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
         const SizedBox(height: 6),
-        TextField(
+        VoiceTextField(
           controller: controller,
           keyboardType: isNumber ? TextInputType.number : TextInputType.text,
           onChanged: onChanged,
@@ -1439,7 +1482,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
             child: Container(
               decoration: BoxDecoration(boxShadow: [BoxShadow(color: Colors.black.withAlpha(13), blurRadius: 8, offset: const Offset(0, 2))]),
-              child: TextField(
+              child: VoiceTextField(
                 controller: _searchController,
                 onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,

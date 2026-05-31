@@ -5,6 +5,8 @@ import 'package:drift/native.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
+import '../utils/phone_normalize.dart';
+
 part 'database.g.dart';
 
 // ─── TABLES ───────────────────────────────────────────────────────────────────
@@ -71,6 +73,7 @@ class Jobs extends Table {
   // Job season dates
   DateTimeColumn get jobStartDate => dateTime().nullable()();
   DateTimeColumn get jobEndDate => dateTime().nullable()();
+  IntColumn get dealId => integer().nullable().references(Deals, #id, onDelete: KeyAction.setNull)();
 }
 
 class JobWorkers extends Table {
@@ -142,6 +145,13 @@ class Deals extends Table {
   IntColumn get fasalInfoId => integer().references(FasalInfo, #id, onDelete: KeyAction.setNull)();
   TextColumn get status => text().withDefault(const Constant('pending'))();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get cropType => text().withDefault(const Constant(''))();
+  RealColumn get acres => real().withDefault(const Constant(0.0))();
+  TextColumn get location => text().withDefault(const Constant(''))();
+  RealColumn get readyPercent => real().withDefault(const Constant(0.0))();
+  RealColumn get offerPrice => real().withDefault(const Constant(0.0))();
+  TextColumn get farmerName => text().withDefault(const Constant(''))();
+  TextColumn get message => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -173,7 +183,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -224,7 +234,16 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(workers, workers.photoPath);
       }
 
-      await m.createAll();
+      if (from < 14) {
+        await m.addColumn(deals, deals.cropType);
+        await m.addColumn(deals, deals.acres);
+        await m.addColumn(deals, deals.location);
+        await m.addColumn(deals, deals.readyPercent);
+        await m.addColumn(deals, deals.offerPrice);
+        await m.addColumn(deals, deals.farmerName);
+        await m.addColumn(deals, deals.message);
+        await m.addColumn(jobs, jobs.dealId);
+      }
     },
   );
 
@@ -301,6 +320,11 @@ class AppDatabase extends _$AppDatabase {
 
   Future<bool> updateJob(JobsCompanion job) =>
       update(jobs).replace(job);
+
+  Future<Job?> getJobByDealId(int dealId) async {
+    return await (select(jobs)..where((t) => t.dealId.equals(dealId)))
+        .getSingleOrNull();
+  }
 
   Future<int> deleteJob(int id) =>
       (delete(jobs)..where((t) => t.id.equals(id))).go();
@@ -482,10 +506,13 @@ class AppDatabase extends _$AppDatabase {
       (delete(fasalInfo)..where((t) => t.id.equals(id))).go();
 
   Future<List<FasalInfoData>> getFasalInfoByFarmer(String farmerPhone) async {
-    return await (select(fasalInfo)
-      ..where((t) => t.farmerPhone.equals(farmerPhone))
-      ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+    final target = normalizePhone(farmerPhone);
+    final rows = await (select(fasalInfo)
+          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
         .get();
+    return rows
+        .where((r) => normalizePhone(r.farmerPhone) == target)
+        .toList();
   }
 
   Future<List<FasalInfoData>> getAvailableFasalInfoByFarmer(String farmerPhone) async {
@@ -493,6 +520,11 @@ class AppDatabase extends _$AppDatabase {
       ..where((t) => t.farmerPhone.equals(farmerPhone) & t.isDeleted.equals(false))
       ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
         .get();
+  }
+
+  Future<FasalInfoData?> getFasalInfoById(int id) async {
+    return await (select(fasalInfo)..where((t) => t.id.equals(id)))
+        .getSingleOrNull();
   }
 
   Future<int> deleteFasalInfo(int id) =>
@@ -512,11 +544,21 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<List<Deal>> getDealsByFarmer(String farmerPhone) async {
-    return await (select(deals)..where((t) => t.farmerPhone.equals(farmerPhone))).get();
+    final target = normalizePhone(farmerPhone);
+    final rows = await select(deals).get();
+    return rows
+        .where((d) => normalizePhone(d.farmerPhone) == target)
+        .toList();
   }
 
   Future<List<Deal>> getAcceptedDealsByFarmer(String farmerPhone) async {
-    return await (select(deals)..where((t) => t.farmerPhone.equals(farmerPhone) & t.status.equals('accepted'))).get();
+    final target = normalizePhone(farmerPhone);
+    final rows = await (select(deals)
+          ..where((t) => t.status.equals('accepted')))
+        .get();
+    return rows
+        .where((d) => normalizePhone(d.farmerPhone) == target)
+        .toList();
   }
 
   Future<List<Deal>> getDealsByFasalId(int fasalInfoId) async {
@@ -528,18 +570,9 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<bool> updateDealStatus(int dealId, String newStatus) async {
-    final deal = await (select(deals)..where((t) => t.id.equals(dealId))).getSingle();
-    return await update(deals).replace(
-      DealsCompanion(
-        id: Value(deal.id),
-        operatorPhone: Value(deal.operatorPhone),
-        farmerPhone: Value(deal.farmerPhone),
-        fasalInfoId: Value(deal.fasalInfoId),
-        status: Value(newStatus),
-        notes: Value(deal.notes),
-        createdAt: Value(deal.createdAt),
-      ),
-    );
+    final count = await (update(deals)..where((t) => t.id.equals(dealId)))
+        .write(DealsCompanion(status: Value(newStatus)));
+    return count > 0;
   }
 
   Future<int> insertDeal(DealsCompanion deal) =>
@@ -555,9 +588,35 @@ class AppDatabase extends _$AppDatabase {
   // REVIEWS
   // ═══════════════════════════════════════════════════════════════════════════
 
-  Future<List<Review>> getReviewsFor(String toPhone) =>
-      (select(reviews)..where((t) => t.toPhone.equals(toPhone)))
+  Future<List<Review>> getReviewsFor(String toPhone) async {
+    final target = normalizePhone(toPhone);
+    final rows = await select(reviews).get();
+    return rows.where((r) => normalizePhone(r.toPhone) == target).toList();
+  }
+
+  Future<List<JobWorker>> getJobWorkersForOperator(String userPhone) async {
+    final jobs = await getAllJobs(userPhone);
+    if (jobs.isEmpty) return [];
+    final jobIds = jobs.map((j) => j.id).toSet();
+    final rows = await select(jobWorkers).get();
+    return rows.where((jw) => jobIds.contains(jw.jobId)).toList();
+  }
+
+  Future<List<MachinePart>> getAllMachineParts(String userPhone) =>
+      (select(machineParts)..where((t) => t.userPhone.equals(userPhone)))
           .get();
+
+  Future<List<FasalInfoData>> getFasalForOperatorFarmers(
+    String operatorPhone,
+  ) async {
+    final farmers = await getAllFarmers(operatorPhone);
+    final phones = farmers.map((f) => normalizePhone(f.phone)).toSet();
+    if (phones.isEmpty) return [];
+    final rows = await getAvailableFasalInfo();
+    return rows
+        .where((f) => phones.contains(normalizePhone(f.farmerPhone)))
+        .toList();
+  }
 
   Future<List<Review>> getAllReviews() async {
     return await select(reviews).get();

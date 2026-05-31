@@ -1,20 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'db/database.dart';
+import 'services/firebase_bootstrap.dart';
 import 'utils/app_themes.dart';
 import 'utils/language_manager.dart';
+import 'utils/voice_input_helper.dart';
 import 'screens/login/role_selection_screen.dart';
-
-final AppDatabase database = AppDatabase();
 
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 final ValueNotifier<String> userRoleNotifier = ValueNotifier('');
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await FirebaseBootstrap.initialize();
   await EasyLocalization.ensureInitialized();
   await LanguageManager.init();
+  await VoiceInputHelper.initialize();
 
   final prefs = await SharedPreferences.getInstance();
   final savedLang = prefs.getString('language') ?? 'en';

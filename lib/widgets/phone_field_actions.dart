@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../utils/contact_picker_helper.dart';
+import '../widgets/voice_text_field.dart';
 
 /// Phone row: text field + contacts + optional QR scan.
 class PhoneFieldActions extends StatelessWidget {
@@ -31,7 +32,7 @@ class PhoneFieldActions extends StatelessWidget {
         Expanded(
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: TextField(
+            child: VoiceTextField(
               controller: phoneController,
               keyboardType: TextInputType.phone,
               textAlign: TextAlign.left,
@@ -66,7 +67,12 @@ class PhoneFieldActions extends StatelessWidget {
         ),
         if (onQrScan != null) ...[
           const SizedBox(width: 8),
-_ActionButton(color: primaryColor, icon: Icons.qr_code_scanner, onPressed: onQrScan ?? () {}),        ],
+          _ActionButton(
+            color: primaryColor,
+            icon: Icons.qr_code_scanner,
+            onPressed: onQrScan ?? () {},
+          ),
+        ],
       ],
     );
   }

@@ -6,50 +6,23 @@ import 'dart:io';
 import 'dart:async';
 import 'dart:convert';
 import '../../utils/language_manager.dart';
+import '../../widgets/voice_text_field.dart';
 import '../../utils/data_sync_notifier.dart';
+import '../../utils/profile_pic_manager.dart';
 import '../../utils/session_helper.dart';
+import '../../utils/ui_constants.dart';
 import '../../main.dart';
 import '../../db/database.dart';
-import '../../screens/login/role_selection_screen.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../db/database_instance.dart';
+import '../../utils/deal_helper.dart';
+import '../../widgets/language_menu_button.dart';
+import '../shared/profile_qr_screen.dart';
+import '../shared/harvestmate_qr_scanner_screen.dart';
+import '../../widgets/worker_qr_sheet.dart';
+import '../../utils/harvestmate_qr.dart';
 import 'package:fl_chart/fl_chart.dart';
-
-// ============================================================
-// CONSTANTS FOR CONSISTENT UI
-// ============================================================
-
-class UIConstants {
-  static const Color primaryOrange = Color(0xFFF57C00);
-  static const Color green = Color(0xFF2E7D32);
-  static const Color amber = Color(0xFFF9A825);
-  static const Color blue = Color(0xFF1976D2);
-  static const Color purple = Color(0xFF7B1FA2);
-  static const Color red = Color(0xFFD32F2F);
-
-  static const double borderRadiusMedium = 20.0;
-  static const double borderRadiusSmall = 12.0;
-  static const double borderRadiusLarge = 24.0;
-
-  static const double paddingMedium = 16.0;
-  static const double paddingLarge = 20.0;
-  static const double paddingSmall = 12.0;
-  static const double paddingExtraSmall = 8.0;
-
-  static const double fontSizeTitle = 18.0;
-  static const double fontSizeHeading = 16.0;
-  static const double fontSizeBody = 14.0;
-  static const double fontSizeSmall = 12.0;
-  static const double fontSizeCaption = 11.0;
-  static const double fontSizeExtraSmall = 10.0;
-
-  static const double iconSizeMedium = 22.0;
-  static const double iconSizeSmall = 18.0;
-  static const double iconSizeLarge = 30.0;
-  static const double iconSizeExtraLarge = 48.0;
-
-  static const Duration animationDuration = Duration(milliseconds: 300);
-}
+import 'farmer_dashboard_tab.dart';
 
 // ============================================================
 // UTILITY EXTENSIONS
@@ -76,30 +49,6 @@ extension StringExtension on String {
 }
 
 // ============================================================
-// PROFILE PICTURE UTILITY
-// ============================================================
-
-class ProfilePicManager {
-  static Future<File?> getProfilePic(String phone) async {
-    final prefs = await SharedPreferences.getInstance();
-    final picPath = prefs.getString('profile_pic_$phone');
-    if (picPath != null && File(picPath).existsSync()) {
-      return File(picPath);
-    }
-    return null;
-  }
-
-  static Future<void> saveProfilePic(String phone, String path) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('profile_pic_$phone', path);
-  }
-
-  static Future<void> deleteProfilePic(String phone) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('profile_pic_$phone');
-  }
-}
-// ============================================================
 // FARMER HOME SCREEN (MAIN CONTAINER)
 // ============================================================
 
@@ -110,30 +59,26 @@ class FarmerHomeScreen extends StatefulWidget {
   State<FarmerHomeScreen> createState() => _FarmerHomeScreenState();
 }
 
-class _FarmerHomeScreenState extends State<FarmerHomeScreen>
-    with TickerProviderStateMixin {
+class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
   int _currentIndex = 0;
   String _selectedLang = 'en';
   String _farmerPhone = '';
   String _farmerName = '';
   File? _profilePic;
-  late AnimationController _fadeController;
-  late Animation<double> _fadeAnim;
   bool _isLoading = true;
   String? _error;
 
-  List<String> _getNavTitles() {
-    if (_selectedLang == 'ur') {
-      return ['ہوم', 'میری فصل', 'آپریٹرز', 'سودے', 'پروفائل'];
-    } else if (_selectedLang == 'roman') {
-      return ['Ghar', 'Meri Fasal', 'Operators', 'Saude', 'Profile'];
-    }
-    return ['Home', 'My Crop', 'Operators', 'Deals', 'Profile'];
-  }
+  static const _navItems = [
+    (icon: Icons.home_rounded, label: 'Home', ur: 'ہوم', ro: 'Home'),
+    (icon: Icons.eco_rounded, label: 'My Crop', ur: 'میری فصل', ro: 'Meri Fasal'),
+    (icon: Icons.agriculture_rounded, label: 'Operators', ur: 'آپریٹرز', ro: 'Operators'),
+    (icon: Icons.handshake_rounded, label: 'Deals', ur: 'سودے', ro: 'Saude'),
+    (icon: Icons.person_rounded, label: 'Profile', ur: 'پروفائل', ro: 'Profile'),
+  ];
 
   String _getScreenTitle() {
-    final titles = _getNavTitles();
-    return titles[_currentIndex];
+    final item = _navItems[_currentIndex];
+    return _t(item.label, item.ur, item.ro);
   }
 
   String _t(String en, String ur, String roman) {
@@ -149,15 +94,6 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
     _loadProfilePic();
     languageNotifier.addListener(_onLangChange);
     dataSyncNotifier.addListener(_onDataSync);
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 300),
-    );
-    _fadeAnim = Tween<double>(
-      begin: 0,
-      end: 1,
-    ).animate(CurvedAnimation(parent: _fadeController, curve: Curves.easeIn));
-    _fadeController.forward();
   }
 
   void _onLangChange() {
@@ -172,17 +108,14 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
   }
 
   Future<void> _loadProfilePic() async {
-    final pic = await ProfilePicManager.getProfilePic(_farmerPhone);
-    if (mounted && pic != null) {
-      setState(() => _profilePic = pic);
-    }
+    final pic = await ProfilePicManager.loadForRole('farmer', _farmerPhone);
+    if (mounted) setState(() => _profilePic = pic);
   }
 
   @override
   void dispose() {
     languageNotifier.removeListener(_onLangChange);
     dataSyncNotifier.removeListener(_onDataSync);
-    _fadeController.dispose();
     super.dispose();
   }
 
@@ -196,7 +129,8 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
       if (mounted) {
         setState(() {
           _selectedLang = prefs.getString('language') ?? 'en';
-          _farmerPhone = prefs.getString('phone') ?? '';
+          _farmerPhone =
+              prefs.getString('phone_canonical') ?? prefs.getString('phone') ?? '';
           _farmerName = prefs.getString('name') ?? 'Farmer';
           _isLoading = false;
         });
@@ -247,198 +181,108 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
   }
 
   Future<void> _logout() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(_t('Logout', 'لاگ آؤٹ', 'Logout')),
-        content: Text(
-          _t('Are you sure?', 'کیا آپ یقین رکھتے ہیں؟', 'Sure hain?'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(_t('Cancel', 'منسوخ', 'Cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: Text(_t('Logout', 'لاگ آؤٹ', 'Logout')),
-          ),
-        ],
+    await SessionHelper.confirmLogout(
+      context,
+      title: _t('Logout', 'لاگ آؤٹ', 'Logout'),
+      message: _t(
+        'Are you sure?',
+        'کیا آپ یقین رکھتے ہیں؟',
+        'Kya aap yaqeen rakhte hain?',
       ),
+      confirmLabel: _t('Logout', 'لاگ آؤٹ', 'Logout'),
+      cancelLabel: _t('Cancel', 'منسوخ', 'Cancel'),
     );
-    if (confirm == true && mounted) {
-      await SessionHelper.logout(context);
-    }
   }
 
   void _navigate(int index) {
     if (_currentIndex == index) return;
     setState(() => _currentIndex = index);
-    _fadeController.reset();
-    _fadeController.forward();
   }
 
-  List<Widget> get _screens => [
-    FarmerDashboard(
-      selectedLang: _selectedLang,
-      t: _t,
-      isUrdu: isUrdu,
-      isRoman: isRoman,
-      farmerName: _farmerName,
-      farmerPhone: _farmerPhone,
-      profilePic: _profilePic,
-      onNavigate: _navigate,
-    ),
-    FasalStatusScreen(
-      selectedLang: _selectedLang,
-      t: _t,
-      isUrdu: isUrdu,
-      isRoman: isRoman,
-      farmerPhone: _farmerPhone,
-      farmerName: _farmerName,
-      profilePic: _profilePic,
-    ),
-    OperatorsScreen(
-      selectedLang: _selectedLang,
-      t: _t,
-      isUrdu: isUrdu,
-      isRoman: isRoman,
-      farmerPhone: _farmerPhone,
-      profilePic: _profilePic,
-    ),
-    MyDealsScreen(
-      selectedLang: _selectedLang,
-      t: _t,
-      isUrdu: isUrdu,
-      isRoman: isRoman,
-      farmerPhone: _farmerPhone,
-      profilePic: _profilePic,
-    ),
-    FarmerProfileScreen(
-      selectedLang: _selectedLang,
-      t: _t,
-      isUrdu: isUrdu,
-      isRoman: isRoman,
-      farmerPhone: _farmerPhone,
-      farmerName: _farmerName,
-      profilePic: _profilePic,
-      onLogout: _logout,
-      onNameUpdated: (name) => setState(() => _farmerName = name),
-      onProfilePicUpdated: (pic) => setState(() => _profilePic = pic),
-    ),
-  ];
+  List<Widget> get _screens {
+    final lk = _selectedLang;
+    return [
+      FarmerDashboard(
+        farmerName: _farmerName,
+        farmerPhone: _farmerPhone,
+        profilePic: _profilePic,
+        onNavigate: _navigate,
+      ),
+      FasalStatusScreen(
+        key: ValueKey('fasal-$lk'),
+        selectedLang: _selectedLang,
+        t: _t,
+        isUrdu: isUrdu,
+        isRoman: isRoman,
+        farmerPhone: _farmerPhone,
+        farmerName: _farmerName,
+        profilePic: _profilePic,
+      ),
+      OperatorsScreen(
+        key: ValueKey('ops-$lk'),
+        selectedLang: _selectedLang,
+        t: _t,
+        isUrdu: isUrdu,
+        isRoman: isRoman,
+        farmerPhone: _farmerPhone,
+        profilePic: _profilePic,
+      ),
+      MyDealsScreen(
+        key: ValueKey('deals-$lk'),
+        selectedLang: _selectedLang,
+        t: _t,
+        isUrdu: isUrdu,
+        isRoman: isRoman,
+        farmerPhone: _farmerPhone,
+        profilePic: _profilePic,
+      ),
+      FarmerProfileScreen(
+        key: ValueKey('profile-$lk'),
+        selectedLang: _selectedLang,
+        t: _t,
+        isUrdu: isUrdu,
+        isRoman: isRoman,
+        farmerPhone: _farmerPhone,
+        farmerName: _farmerName,
+        profilePic: _profilePic,
+        onLogout: _logout,
+        onNameUpdated: (name) => setState(() => _farmerName = name),
+        onProfilePicUpdated: (pic) => setState(() => _profilePic = pic),
+      ),
+    ];
+  }
 
-  Widget _buildLanguageToggle() {
+  Widget _bottomNav(Color primary) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const orange = Color(0xFFE87722);
-
-    return Container(
-      margin: const EdgeInsets.only(right: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.15),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: PopupMenuButton<String>(
-        offset: const Offset(0, 45),
-        color: isDark ? const Color(0xFF2A2A2A) : Colors.white,
-        elevation: 4,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        padding: EdgeInsets.zero,
-        icon: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _selectedLang == 'en'
-                    ? '🇬🇧'
-                    : (_selectedLang == 'ur' ? '🇵🇰' : '🇮🇳'),
-                style: const TextStyle(fontSize: 16),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                _selectedLang == 'en'
-                    ? 'EN'
-                    : (_selectedLang == 'ur' ? 'اردو' : 'ROM'),
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                ),
-              ),
-              const Icon(Icons.arrow_drop_down, color: Colors.white, size: 20),
-            ],
-          ),
-        ),
-        onSelected: (String value) {
-          languageNotifier.value = value;
-          SharedPreferences.getInstance().then((prefs) {
-            prefs.setString('language', value);
-          });
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                value == 'ur'
-                    ? '✅ زبان تبدیل ہو گئی! اردو'
-                    : value == 'roman'
-                    ? '✅ Language changed to Roman Urdu!'
-                    : '✅ Language changed to English!',
-              ),
-              backgroundColor: const Color(0xFF2E7D32),
-              duration: const Duration(seconds: 1),
-              behavior: SnackBarBehavior.floating,
+    return NavigationBar(
+      selectedIndex: _currentIndex,
+      onDestinationSelected: (index) {
+        HapticFeedback.selectionClick();
+        _navigate(index);
+      },
+      backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+      indicatorColor: primary.withValues(alpha: 0.15),
+      labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
+      destinations: _navItems
+          .map(
+            (item) => NavigationDestination(
+              icon: Icon(item.icon),
+              selectedIcon: Icon(item.icon, color: primary),
+              label: _t(item.label, item.ur, item.ro),
             ),
-          );
-        },
-        itemBuilder: (context) => [
-          const PopupMenuItem(
-            value: 'en',
-            child: Row(
-              children: [Text('🇬🇧'), SizedBox(width: 12), Text('English')],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'ur',
-            child: Row(
-              children: [Text('🇵🇰'), SizedBox(width: 12), Text('اردو')],
-            ),
-          ),
-          const PopupMenuItem(
-            value: 'roman',
-            child: Row(
-              children: [Text('🇮🇳'), SizedBox(width: 12), Text('Roman Urdu')],
-            ),
-          ),
-        ],
-      ),
+          )
+          .toList(),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    const orange = Color(0xFFE87722);
+    final primary = Theme.of(context).colorScheme.primary;
 
     if (_isLoading) {
       return Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(
-                _t('Loading...', 'لوڈ ہو رہا ہے...', 'Loading...'),
-                style: const TextStyle(fontSize: 15),
-              ),
-            ],
-          ),
-        ),
+        body: Center(child: CircularProgressIndicator(color: primary)),
       );
     }
     if (_error != null) {
@@ -447,16 +291,9 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const Icon(Icons.error_outline, size: 48, color: UIConstants.red),
               const SizedBox(height: 16),
-              Text(
-                _t(
-                  'Error loading data',
-                  'ڈیٹا لوڈ کرنے میں خرابی',
-                  'Error loading data',
-                ),
-                style: const TextStyle(fontSize: 15),
-              ),
+              Text(_t('Error loading data', 'ڈیٹا لوڈ کرنے میں خرابی', 'Error')),
               const SizedBox(height: 16),
               ElevatedButton(
                 onPressed: _loadData,
@@ -470,1043 +307,39 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen>
 
     return PopScope(
       canPop: false,
-      onPopInvokedWithResult: (didPop, result) async {
-        if (!didPop) {
-          final shouldExit = await _onWillPop();
-          if (shouldExit) SystemNavigator.pop();
-        }
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final shouldExit = await _onWillPop();
+        if (shouldExit) SystemNavigator.pop();
       },
       child: Directionality(
         textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(
+          backgroundColor:
+              isDark ? const Color(0xFF121212) : const Color(0xFFF5F8F5),
           appBar: AppBar(
             title: Text(
               _getScreenTitle(),
-              style: const TextStyle(
-                fontSize: 20,
+              style: TextStyle(
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
-                color: Colors.white,
+                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
               ),
             ),
             centerTitle: true,
-            elevation: 0,
-            backgroundColor: orange,
-            foregroundColor: Colors.white,
-            actions: [_buildLanguageToggle()],
+            actions: const [LanguageMenuButton()],
           ),
-          drawer: Drawer(
-            backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-            width: 280,
-            child: Column(
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.fromLTRB(20, 50, 20, 24),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [orange, orange.withOpacity(0.8)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Hero(
-                        tag: 'profileHero',
-                        child: CircleAvatar(
-                          radius: 40,
-                          backgroundColor: Colors.white.withOpacity(0.2),
-                          backgroundImage: _profilePic != null
-                              ? FileImage(_profilePic!)
-                              : null,
-                          child: _profilePic == null
-                              ? Icon(
-                                  Icons.agriculture_rounded,
-                                  size: 40,
-                                  color: Colors.white,
-                                )
-                              : null,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        child: Text(
-                          _farmerName,
-                          style: const TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Container(
-                          child: Text(
-                            '+92 ${_farmerPhone}',
-                            style: TextStyle(
-                              fontSize: 14,
-                              color: Colors.white.withOpacity(0.8),
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          _t('Farmer', 'کسان', 'Kisan'),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: ListView(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    children: [
-                      ...List.generate(5, (i) {
-                        final icons = [
-                          Icons.home_outlined,
-                          Icons.grass_outlined,
-                          Icons.people_outline,
-                          Icons.handshake_outlined,
-                          Icons.person_outline,
-                        ];
-                        final selIcons = [
-                          Icons.home_rounded,
-                          Icons.grass_rounded,
-                          Icons.people_rounded,
-                          Icons.handshake_rounded,
-                          Icons.person_rounded,
-                        ];
-                        final navTitles = _getNavTitles();
-                        final isSelected = _currentIndex == i;
-                        return AnimatedContainer(
-                          duration: const Duration(milliseconds: 200),
-                          margin: const EdgeInsets.symmetric(vertical: 2),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? orange.withOpacity(0.1)
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: ListTile(
-                            leading: Icon(
-                              isSelected ? selIcons[i] : icons[i],
-                              color: isSelected
-                                  ? orange
-                                  : (isDark
-                                        ? Colors.white70
-                                        : Colors.grey[700]),
-                              size: 24,
-                            ),
-                            title: Text(
-                              navTitles[i],
-                              style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: isSelected
-                                    ? FontWeight.w600
-                                    : FontWeight.w500,
-                                color: isSelected
-                                    ? orange
-                                    : (isDark
-                                          ? Colors.white70
-                                          : Colors.grey[800]),
-                                fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            onTap: () {
-                              _navigate(i);
-                              Navigator.pop(context);
-                            },
-                          ),
-                        );
-                      }),
-                      const Divider(height: 24, thickness: 1),
-                      ListTile(
-                        leading: Icon(
-                          Icons.logout_rounded,
-                          color: Colors.red.withOpacity(0.8),
-                          size: 24,
-                        ),
-                        title: Text(
-                          _t('Logout', 'لاگ آؤٹ', 'Logout'),
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w500,
-                            color: Colors.red.withOpacity(0.8),
-                            fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                          ),
-                        ),
-                        onTap: () {
-                          Navigator.pop(context);
-                          _logout();
-                        },
-                      ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Icon(
-                            Icons.agriculture_rounded,
-                            size: 14,
-                            color: Color(0xFFE87722),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'HarvestMate 🌾',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: const Color(0xFFE87722),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'v1.0 | Riphah International University',
-                        style: TextStyle(fontSize: 10, color: Colors.grey[500]),
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          body: IndexedStack(
+            index: _currentIndex,
+            children: _screens,
           ),
-          body: FadeTransition(
-            opacity: _fadeAnim,
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              transitionBuilder: (child, animation) =>
-                  FadeTransition(opacity: animation, child: child),
-              child: KeyedSubtree(
-                key: ValueKey(_currentIndex),
-                child: _screens[_currentIndex],
-              ),
-            ),
-          ),
+          bottomNavigationBar: _bottomNav(primary),
         ),
       ),
     );
   }
 }
-// ============================================================
-// FARMER DASHBOARD (NO OVERFLOW - FULLY RESPONSIVE)
-// ============================================================
 
-class FarmerDashboard extends StatefulWidget {
-  final String selectedLang;
-  final String Function(String, String, String) t;
-  final bool isUrdu;
-  final bool isRoman;
-  final String farmerName;
-  final String farmerPhone;
-  final File? profilePic;
-  final Function(int) onNavigate;
-
-  const FarmerDashboard({
-    super.key,
-    required this.selectedLang,
-    required this.t,
-    required this.isUrdu,
-    required this.isRoman,
-    required this.farmerName,
-    required this.farmerPhone,
-    this.profilePic,
-    required this.onNavigate,
-  });
-
-  @override
-  State<FarmerDashboard> createState() => _FarmerDashboardState();
-}
-
-class _FarmerDashboardState extends State<FarmerDashboard>
-    with SingleTickerProviderStateMixin {
-  int _activeCrops = 0;
-  int _activeDeals = 0;
-  int _totalReviews = 0;
-  bool _isLoading = true;
-  late AnimationController _fadeController;
-  late Animation<double> _fadeAnimation;
-
-  static const Color _orange = Color(0xFFE87722);
-  static const Color _green = Color(0xFF2D7A45);
-  static const Color _amber = Color(0xFFD4870F);
-  static const Color _blue = Color(0xFF1976D2);
-  static const Color _purple = Color(0xFF7B1FA2);
-
-  bool get isUrdu => widget.isUrdu;
-
-  bool get isRoman => widget.isRoman;
-
-  String _t(String en, String ur, String roman) {
-    if (widget.isUrdu) return ur;
-    if (widget.isRoman) return roman;
-    return en;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _fadeController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    );
-    _fadeAnimation = CurvedAnimation(
-      parent: _fadeController,
-      curve: Curves.easeInOutCubic,
-    );
-    _fadeController.forward();
-    _loadStats();
-    dataSyncNotifier.addListener(_onDataSync);
-  }
-
-  void _onDataSync() {
-    if (mounted) _loadStats();
-  }
-
-  @override
-  void dispose() {
-    dataSyncNotifier.removeListener(_onDataSync);
-    _fadeController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadStats() async {
-    if (!mounted) return;
-    setState(() => _isLoading = true);
-    try {
-      final crops = await database.getFasalInfoByFarmer(widget.farmerPhone);
-      final deals = await database.getDealsByFarmer(widget.farmerPhone);
-      final acceptedDeals = deals.where((d) => d.status == 'accepted').length;
-      final reviews = await database.getReviewsByFarmer(widget.farmerPhone);
-
-      if (mounted) {
-        setState(() {
-          _activeCrops = crops.length;
-          _activeDeals = acceptedDeals;
-          _totalReviews = reviews.length;
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF6F3EE);
-    final cardBg = isDark ? const Color(0xFF2A2A2D) : Colors.white;
-
-    return Directionality(
-      textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
-      child: Scaffold(
-        backgroundColor: bg,
-        body: FadeTransition(
-          opacity: _fadeAnimation,
-          child: RefreshIndicator(
-            onRefresh: _loadStats,
-            color: _orange,
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Profile Card
-                  TweenAnimationBuilder(
-                    tween: Tween<double>(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 600),
-                    builder: (context, double value, child) {
-                      return Transform.scale(
-                        scale: value.clamp(0.0, 1.0),
-                        child: Opacity(
-                          opacity: value.clamp(0.0, 1.0),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [_orange, _orange.withOpacity(0.85)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(28),
-                        boxShadow: [
-                          BoxShadow(
-                            color: _orange.withOpacity(0.4),
-                            blurRadius: 20,
-                            offset: const Offset(0, 8),
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 75,
-                            height: 75,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withOpacity(0.2),
-                              shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 3),
-                            ),
-                            child: ClipOval(
-                              child: widget.profilePic != null
-                                  ? Image.file(
-                                      widget.profilePic!,
-                                      fit: BoxFit.cover,
-                                    )
-                                  : Icon(
-                                      Icons.person_rounded,
-                                      size: 42,
-                                      color: Colors.white,
-                                    ),
-                            ),
-                          ),
-                          const SizedBox(width: 18),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Icon(
-                                      Icons.waving_hand,
-                                      color: Colors.white.withOpacity(0.9),
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Expanded(
-                                      child: Text(
-                                        _t(
-                                          'Welcome back!',
-                                          'خوش آمدید!',
-                                          'Welcome back!',
-                                        ),
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: Colors.white.withOpacity(0.9),
-                                          fontFamily: isUrdu
-                                              ? 'NotoNastaliqUrdu'
-                                              : null,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  widget.farmerName,
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.white,
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                const SizedBox(height: 6),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white.withOpacity(0.2),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Directionality(
-                                    textDirection: TextDirection.ltr,
-                                    child: Row(
-                                      mainAxisSize: MainAxisSize.min,
-                                      children: [
-                                        Icon(
-                                          Icons.phone,
-                                          size: 12,
-                                          color: Colors.white.withOpacity(0.8),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Flexible(
-                                          child: Text(
-                                            widget.farmerPhone
-                                                .getDisplayPhone(),
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              color: Colors.white,
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Statistics Section (Horizontal Scroll - No Overflow)
-                  TweenAnimationBuilder(
-                    tween: Tween<double>(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 700),
-                    builder: (context, double value, child) {
-                      return Transform.translate(
-                        offset: Offset(0, 20 * (1 - value.clamp(0.0, 1.0))),
-                        child: Opacity(
-                          opacity: value.clamp(0.0, 1.0),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: cardBg,
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: _orange.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Icon(
-                                  Icons.analytics_rounded,
-                                  color: _orange,
-                                  size: 22,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                _t('Statistics', 'اعدادوشمار', 'Statistics'),
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                  fontFamily: isUrdu
-                                      ? 'NotoNastaliqUrdu'
-                                      : null,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          if (_isLoading)
-                            const Center(child: CircularProgressIndicator())
-                          else
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              physics: const BouncingScrollPhysics(),
-                              child: Row(
-                                children: [
-                                  _buildStatCard(
-                                    Icons.grass_rounded,
-                                    _activeCrops.toString(),
-                                    _t('Crops', 'فصلیں', 'Fasalein'),
-                                    _green,
-                                    isDark,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  _buildStatCard(
-                                    Icons.handshake_rounded,
-                                    _activeDeals.toString(),
-                                    _t(
-                                      'Active Deals',
-                                      'فعال سودے',
-                                      'Active Saude',
-                                    ),
-                                    _orange,
-                                    isDark,
-                                  ),
-                                  const SizedBox(width: 12),
-                                  _buildStatCard(
-                                    Icons.star_rounded,
-                                    _totalReviews.toString(),
-                                    _t('Reviews', 'جائزے', 'Reviews'),
-                                    _amber,
-                                    isDark,
-                                  ),
-                                ],
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Quick Actions Section (Responsive Grid - No Overflow)
-                  TweenAnimationBuilder(
-                    tween: Tween<double>(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 800),
-                    builder: (context, double value, child) {
-                      return Transform.scale(
-                        scale: value.clamp(0.0, 1.0),
-                        child: Opacity(
-                          opacity: value.clamp(0.0, 1.0),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: cardBg,
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: _orange.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Icon(
-                                  Icons.flash_on_rounded,
-                                  color: _orange,
-                                  size: 22,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                _t(
-                                  'Quick Actions',
-                                  'فوری اقدامات',
-                                  'Quick Actions',
-                                ),
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                  fontFamily: isUrdu
-                                      ? 'NotoNastaliqUrdu'
-                                      : null,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          LayoutBuilder(
-                            builder: (context, constraints) {
-                              // Responsive columns
-                              int crossAxisCount = constraints.maxWidth > 550 ? 4 : 2;
-
-                              // URDU CHECK: Agar Urdu hai toh aspect ratio kam (matlab card ki height zyada) karni padegi
-                              double childAspectRatio = constraints.maxWidth > 550
-                                  ? 1.1
-                                  : (isUrdu ? 0.85 : 1.0); // Urdu ke liye height barha di (0.85 kiya)
-
-                              return GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: crossAxisCount,
-                                  crossAxisSpacing: 12,
-                                  mainAxisSpacing: 12,
-                                  childAspectRatio: childAspectRatio,
-                                ),
-                                itemCount: 4,
-                                itemBuilder: (context, index) {
-                                  final actions = [
-                                    {'icon': Icons.grass_rounded, 'color': _green, 'title': _t('My Crop', 'میری فصل', 'Meri Fasal'), 'subtitle': _t('Upload & edit', 'اپ لوڈ اور ترمیم', 'Upload & edit'), 'onTap': () => widget.onNavigate(1)},
-                                    {'icon': Icons.people_rounded, 'color': _blue, 'title': _t('Operators', 'آپریٹرز', 'Operators'), 'subtitle': _t('Find operators', 'آپریٹرز ڈھونڈیں', 'Operators dhundein'), 'onTap': () => widget.onNavigate(2)},
-                                    {'icon': Icons.handshake_rounded, 'color': _orange, 'title': _t('My Deals', 'میرے سودے', 'Mere Saude'), 'subtitle': _t('View deals', 'سودے دیکھیں', 'Saude dekhein'), 'onTap': () => widget.onNavigate(3)},
-                                    {'icon': Icons.person_rounded, 'color': _purple, 'title': _t('Profile', 'پروفائل', 'Profile'), 'subtitle': _t('My account', 'میرا اکاؤنٹ', 'Mera account'), 'onTap': () => widget.onNavigate(4)},
-                                  ];
-                                  final action = actions[index];
-                                  return TweenAnimationBuilder(
-                                    tween: Tween<double>(begin: 0, end: 1),
-                                    duration: Duration(milliseconds: 300 + (index * 80)),
-                                    curve: Curves.easeOutBack,
-                                    builder: (context, double value, child) {
-                                      return Transform.scale(
-                                        scale: value.clamp(0.0, 1.0),
-                                        child: Opacity(opacity: value.clamp(0.0, 1.0), child: child),
-                                      );
-                                    },
-                                    child: GestureDetector(
-                                      onTap: action['onTap'] as VoidCallback,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6), // Padding thodi optimize ki
-                                        decoration: BoxDecoration(
-                                          gradient: LinearGradient(
-                                            colors: isDark
-                                                ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)]
-                                                : [Colors.white, const Color(0xFFF8F9FA)],
-                                            begin: Alignment.topLeft,
-                                            end: Alignment.bottomRight,
-                                          ),
-                                          borderRadius: BorderRadius.circular(20),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: (action['color'] as Color).withOpacity(0.15),
-                                              blurRadius: 10,
-                                              offset: const Offset(0, 4),
-                                            ),
-                                          ],
-                                          border: Border.all(color: (action['color'] as Color).withOpacity(0.2)),
-                                        ),
-                                        child: Column(
-                                          mainAxisAlignment: MainAxisAlignment.center,
-                                          children: [
-                                            Container(
-                                              padding: const EdgeInsets.all(10), // Safe icon padding
-                                              decoration: BoxDecoration(
-                                                gradient: LinearGradient(
-                                                  colors: [(action['color'] as Color).withOpacity(0.15), (action['color'] as Color).withOpacity(0.05)],
-                                                  begin: Alignment.topLeft,
-                                                  end: Alignment.bottomRight,
-                                                ),
-                                                borderRadius: BorderRadius.circular(18),
-                                              ),
-                                              child: Icon(action['icon'] as IconData, color: action['color'] as Color, size: 28), // Icon size thoda responsive kiya
-                                            ),
-                                            const SizedBox(height: 8),
-                                            Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 4), // Text spacing safety
-                                              child: Text(
-                                                action['title'] as String,
-                                                style: TextStyle(
-                                                  fontSize: isUrdu ? 13 : 14, // Urdu font size thoda chota kiya taake wrap na ho
-                                                  fontWeight: FontWeight.w700,
-                                                  color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-                                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                                                ),
-                                                textAlign: TextAlign.center,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                            const SizedBox(height: 2),
-                                            Padding(
-                                              padding: const EdgeInsets.symmetric(horizontal: 4),
-                                              child: Text(
-                                                action['subtitle'] as String,
-                                                style: TextStyle(
-                                                  fontSize: 10,
-                                                  color: Colors.grey[500],
-                                                  fontWeight: FontWeight.w500,
-                                                  fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                                                ),
-                                                textAlign: TextAlign.center,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-
-                  // Tips Section
-                  TweenAnimationBuilder(
-                    tween: Tween<double>(begin: 0, end: 1),
-                    duration: const Duration(milliseconds: 900),
-                    builder: (context, double value, child) {
-                      return Transform.translate(
-                        offset: Offset(0, 30 * (1 - value.clamp(0.0, 1.0))),
-                        child: Opacity(
-                          opacity: value.clamp(0.0, 1.0),
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        color: cardBg,
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
-                            blurRadius: 12,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(8),
-                                decoration: BoxDecoration(
-                                  color: _orange.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Icon(
-                                  Icons.lightbulb_rounded,
-                                  color: _orange,
-                                  size: 22,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Text(
-                                _t(
-                                  'Tips & Insights',
-                                  'نکات اور بصیرت',
-                                  'Tips aur Baseerat',
-                                ),
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: isDark ? Colors.white : Colors.black87,
-                                  fontFamily: isUrdu
-                                      ? 'NotoNastaliqUrdu'
-                                      : null,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 16),
-                          _buildTipCard(
-                            icon: Icons.photo_camera,
-                            title: _t(
-                              'Clear Photos',
-                              'واضح تصاویر',
-                              'Wazeh Tasaveer',
-                            ),
-                            description: _t(
-                              'Upload clear crop photos for better matching',
-                              'بہتر میچنگ کے لیے واضح تصاویر اپ لوڈ کریں',
-                              'Behtar matching ke liye wazeh tasaveer upload karein',
-                            ),
-                            isDark: isDark,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildTipCard(
-                            icon: Icons.star_rate,
-                            title: _t(
-                              'Rate Operators',
-                              'آپریٹرز کو ریٹ کریں',
-                              'Operators Ko Rate Karein',
-                            ),
-                            description: _t(
-                              'Rate operators after harvest for better service',
-                              'کٹائی کے بعد آپریٹر کو ریٹ کریں',
-                              'Katai ke baad operator ko rate karein',
-                            ),
-                            isDark: isDark,
-                          ),
-                          const SizedBox(height: 12),
-                          _buildTipCard(
-                            icon: Icons.notifications_active,
-                            title: _t(
-                              'Stay Updated',
-                              'اپ ڈیٹ رہیں',
-                              'Update Rahein',
-                            ),
-                            description: _t(
-                              'Enable notifications for new deals',
-                              'نئے سودوں کے لیے اطلاعات کو فعال کریں',
-                              'Naye saudon ke liye ittilaat ko faaal karein',
-                            ),
-                            isDark: isDark,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildStatCard(
-    IconData icon,
-    String value,
-    String label,
-    Color color,
-    bool isDark,
-  ) {
-    return Container(
-      width: 115,
-      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      decoration: BoxDecoration(
-        color: isDark ? color.withOpacity(0.12) : color.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.2), width: 1),
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: color.withOpacity(isDark ? 0.25 : 0.15),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              color: Colors.grey[500],
-              fontWeight: FontWeight.w500,
-              fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-            ),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTipCard({
-    required IconData icon,
-    required String title,
-    required String description,
-    required bool isDark,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: isDark
-              ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)]
-              : [Colors.white, const Color(0xFFF8F9FA)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: _orange.withOpacity(0.2)),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: _orange.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Icon(icon, color: _orange, size: 24),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black,
-                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  description,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.grey[500],
-                    height: 1.4,
-                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-// ============================================================
 // FASAL STATUS SCREEN (COMPLETE FIXED VERSION)
 // ============================================================
 
@@ -1736,7 +569,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
   }
 
   Future<void> _loadProfilePic() async {
-    final pic = await ProfilePicManager.getProfilePic(widget.farmerPhone);
+    final pic = await ProfilePicManager.loadForRole('farmer', widget.farmerPhone);
     if (mounted && pic != null) {
       setState(() => _profilePic = pic);
     } else if (widget.profilePic != null) {
@@ -1746,7 +579,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
 
   Future<void> _loadFarmerProfilePicsForCrops() async {
     for (final crop in _myFasals) {
-      final pic = await ProfilePicManager.getProfilePic(crop.farmerPhone);
+      final pic = await ProfilePicManager.loadForRole('farmer', crop.farmerPhone);
       if (pic != null) {
         _cropFarmerProfilePics[crop.id] = pic;
       }
@@ -1769,7 +602,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       await prefs.setString('address', _addressCtrl.text.trim());
 
       for (final crop in _myFasals) {
-        await database.updateFasalInfo(
+        await appDatabase.updateFasalInfo(
           FasalInfoCompanion(
             id: Value(crop.id),
             farmerPhone: Value(crop.farmerPhone),
@@ -1905,7 +738,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
     if (!mounted) return;
     setState(() => _isLoading = true);
     try {
-      final data = await database.getFasalInfoByFarmer(widget.farmerPhone);
+      final data = await appDatabase.getFasalInfoByFarmer(widget.farmerPhone);
       if (mounted) {
         setState(() => _myFasals = data);
         await _loadFarmerProfilePicsForCrops();
@@ -2038,7 +871,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
     if (confirm == true) {
       try {
         _lastDeletedCrop = fasal;
-        await database.deleteFasalInfo(fasal.id);
+        await appDatabase.deleteFasalInfo(fasal.id);
         await _loadFasals();
         dataSyncNotifier.notifyDataChanged(screenName: 'FasalStatusScreen');
 
@@ -2076,7 +909,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
   Future<void> _undoDeleteCrop() async {
     if (_lastDeletedCrop == null) return;
     try {
-      await database.insertFasalInfo(
+      await appDatabase.insertFasalInfo(
         FasalInfoCompanion(
           farmerPhone: Value(_lastDeletedCrop!.farmerPhone),
           farmerName: Value(_lastDeletedCrop!.farmerName),
@@ -2765,7 +1598,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       final now = DateTime.now();
 
       if (_editingFasal != null) {
-        await database.updateFasalInfo(
+        await appDatabase.updateFasalInfo(
           FasalInfoCompanion(
             id: Value(_editingFasal!.id),
             farmerPhone: Value(widget.farmerPhone),
@@ -2786,7 +1619,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           const Color(0xFF2D7A45),
         );
       } else {
-        await database.insertFasalInfo(
+        await appDatabase.insertFasalInfo(
           FasalInfoCompanion(
             farmerPhone: Value(widget.farmerPhone),
             farmerName: Value(_nameCtrl.text.trim()),
@@ -2884,7 +1717,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           ],
         ),
         const SizedBox(height: 10),
-        TextField(
+        VoiceTextField(
           controller: controller,
           focusNode: focusNode,
           keyboardType: keyboardType,
@@ -3502,7 +2335,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                       if (v == cropsList.last) _isCustom = true;
                                     }),
                                   )
-                                : TextField(
+                                : VoiceTextField(
                                     controller: _customCtrl,
                                     style: const TextStyle(
                                       fontSize: 15,
@@ -3600,7 +2433,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                           ),
                         ),
                         const SizedBox(height: 10),
-                        TextField(
+                        VoiceTextField(
                           controller: _notesCtrl,
                           focusNode: _notesFocus,
                           maxLines: 2,
@@ -4203,9 +3036,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     if (!mounted) return;
     setState(() => _isLoading = true);
     try {
-      _allDeals   = await database.getAllDeals();
-      _allFasals  = await database.getAllFasalInfo();
-      _allReviews = await database.getAllReviews();
+      _allDeals   = await appDatabase.getAllDeals();
+      _allFasals  = await appDatabase.getAllFasalInfo();
+      _allReviews = await appDatabase.getAllReviews();
 
       for (final fasal in _allFasals) {
         if (fasal.farmerPhone.isNotEmpty) {
@@ -4225,10 +3058,18 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
         }
       }
 
-      final allOpPhones = _allReviews
-          .where((r) => r.fromRole == 'farmer')
-          .map((r) => r.toPhone)
-          .toSet();
+      final allOpPhones = <String>{};
+      for (final r in _allReviews.where((r) => r.fromRole == 'farmer')) {
+        if (r.fromPhone == widget.farmerPhone || r.toPhone.isNotEmpty) {
+          allOpPhones.add(r.toPhone);
+        }
+      }
+      for (final deal in _allDeals) {
+        if (deal.farmerPhone == widget.farmerPhone &&
+            deal.operatorPhone.isNotEmpty) {
+          allOpPhones.add(deal.operatorPhone);
+        }
+      }
 
       for (final phone in allOpPhones) {
         _operatorNames[phone] = _getOperatorNameFromDeals(phone);
@@ -4239,21 +3080,25 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
       final List<Map<String, dynamic>> ops = [];
       for (final phone in allOpPhones) {
         final reviews = _allReviews
-            .where((r) => r.toPhone == phone && r.fromRole == 'farmer')
+            .where((r) =>
+                r.toPhone == phone &&
+                r.fromRole == 'farmer' &&
+                r.fromPhone == widget.farmerPhone)
             .toList();
-        if (reviews.isEmpty) continue;
 
-        final avg         = reviews.fold(0.0, (s, r) => s + r.rating) / reviews.length;
-        final opName      = _operatorNames[phone] ?? _getOperatorNameFromDeals(phone);
-        final enriched    = await _enrichReviewsWithInfo(reviews);
+        final avg = reviews.isEmpty
+            ? 0.0
+            : reviews.fold(0.0, (s, r) => s + r.rating) / reviews.length;
+        final opName = _operatorNames[phone] ?? _getOperatorNameFromDeals(phone);
+        final enriched = await _enrichReviewsWithInfo(reviews);
 
         ops.add({
-          'phone':       phone,
-          'name':        opName,
-          'rating':      avg,
+          'phone': phone,
+          'name': opName,
+          'rating': avg,
           'reviewCount': reviews.length,
-          'allReviews':  enriched,
-          'profilePic':  _operatorProfilePics[phone],
+          'allReviews': enriched,
+          'profilePic': _operatorProfilePics[phone],
         });
       }
 
@@ -4278,7 +3123,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   Future<void> _loadFarmerProfilePics() async {
     final phones = _allFasals.map((f) => f.farmerPhone).toSet();
     for (final phone in phones) {
-      final pic = await ProfilePicManager.getProfilePic(phone);
+      final pic = await ProfilePicManager.loadForRole('farmer', phone);
       if (pic != null) _farmerProfilePics[phone] = pic;
     }
   }
@@ -4287,7 +3132,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     final deal = _allDeals.firstWhere(
           (d) => d.operatorPhone == operatorPhone,
       orElse: () => Deal(id: 0, operatorPhone: '', farmerPhone: '',
-          fasalInfoId: 0, status: '', notes: '', createdAt: DateTime.now()),
+          fasalInfoId: 0, status: '', notes: '', cropType: '', acres: 0,
+          location: '', readyPercent: 0, offerPrice: 0, farmerName: '',
+          message: '', createdAt: DateTime.now()),
     );
     if (deal.notes.isNotEmpty) {
       final match = RegExp(r'Operator: (.+)').firstMatch(deal.notes);
@@ -4309,7 +3156,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     final deal = _allDeals.firstWhere(
           (d) => d.farmerPhone == farmerPhone && d.operatorPhone == operatorPhone,
       orElse: () => Deal(id: 0, operatorPhone: '', farmerPhone: '',
-          fasalInfoId: 0, status: '', notes: '', createdAt: DateTime.now()),
+          fasalInfoId: 0, status: '', notes: '', cropType: '', acres: 0,
+          location: '', readyPercent: 0, offerPrice: 0, farmerName: '',
+          message: '', createdAt: DateTime.now()),
     );
     if (deal.id != 0) {
       try {
@@ -4327,7 +3176,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
       final deal = _allDeals.firstWhere(
             (d) => d.farmerPhone == rev.fromPhone && d.operatorPhone == rev.toPhone,
         orElse: () => Deal(id: 0, operatorPhone: '', farmerPhone: '',
-            fasalInfoId: 0, status: '', notes: '', createdAt: DateTime.now()),
+            fasalInfoId: 0, status: '', notes: '', cropType: '', acres: 0,
+            location: '', readyPercent: 0, offerPrice: 0, farmerName: '',
+            message: '', createdAt: DateTime.now()),
       );
       bool isCropDeleted = false;
       if (deal.id != 0) {
@@ -5057,17 +3908,20 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
           textDirection: _dir,
           child: Column(
             children: [
-              // ── Search bar ─────────────────────────────
+              // ── Search + scan ─────────────────────────────
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
-                child: Container(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Container(
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF2A2A2D) : Colors.white,
                     borderRadius: BorderRadius.circular(30),
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05),
                         blurRadius: 8, offset: const Offset(0, 2))],
                   ),
-                  child: TextField(
+                  child: VoiceTextField(
                     controller: _searchController,
                     onChanged: (v) { _searchQuery = v; _filterOperators(); },
                     textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
@@ -5099,6 +3953,26 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                           horizontal: 20, vertical: 14),
                     ),
                   ),
+                ),
+                    ),
+                    const SizedBox(width: 10),
+                    Material(
+                      color: _orange,
+                      borderRadius: BorderRadius.circular(16),
+                      child: InkWell(
+                        onTap: () {
+                          openHarvestMateQrScanFlow(context);
+                        },
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox(
+                          width: 52,
+                          height: 52,
+                          child: Icon(Icons.qr_code_scanner_rounded,
+                              color: Colors.white, size: 26),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -5560,9 +4434,9 @@ class _MyDealsScreenState extends State<MyDealsScreen>
     if (!mounted) return;
     setState(() => _isLoading = true);
     try {
-      final data = await database.getDealsByFarmer(widget.farmerPhone);
-      final reviews = await database.getAllReviews();
-      final fasals = await database.getAllFasalInfo();
+      final data = await appDatabase.getDealsByFarmer(widget.farmerPhone);
+      final reviews = await appDatabase.getAllReviews();
+      final fasals = await appDatabase.getAllFasalInfo();
 
       for (final fasal in fasals) {
         if (fasal.farmerPhone.isNotEmpty && fasal.farmerName.isNotEmpty) {
@@ -6905,9 +5779,9 @@ class _MyDealsScreenState extends State<MyDealsScreen>
         _lastDeletedReviews = relatedReviews;
 
         for (final review in relatedReviews) {
-          await database.deleteReview(review.id);
+          await appDatabase.deleteReview(review.id);
         }
-        await database.deleteDeal(deal.id);
+        await appDatabase.deleteDeal(deal.id);
         await _load();
         dataSyncNotifier.notifyDataChanged(screenName: 'MyDealsScreen');
 
@@ -6945,18 +5819,26 @@ class _MyDealsScreenState extends State<MyDealsScreen>
   Future<void> _undoDelete() async {
     if (_lastDeletedDeal == null) return;
     try {
-      await database.insertDeal(
+      await appDatabase.insertDeal(
         DealsCompanion(
           operatorPhone: Value(_lastDeletedDeal!.operatorPhone),
           farmerPhone: Value(_lastDeletedDeal!.farmerPhone),
           fasalInfoId: Value(_lastDeletedDeal!.fasalInfoId),
           status: Value(_lastDeletedDeal!.status),
           notes: Value(_lastDeletedDeal!.notes),
+          cropType: Value(_lastDeletedDeal!.cropType),
+          acres: Value(_lastDeletedDeal!.acres),
+          location: Value(_lastDeletedDeal!.location),
+          readyPercent: Value(_lastDeletedDeal!.readyPercent),
+          offerPrice: Value(_lastDeletedDeal!.offerPrice),
+          farmerName: Value(_lastDeletedDeal!.farmerName),
+          message: Value(_lastDeletedDeal!.message),
+          createdAt: Value(_lastDeletedDeal!.createdAt),
         ),
       );
       if (_lastDeletedReviews != null) {
         for (final review in _lastDeletedReviews!) {
-          await database.insertReview(
+          await appDatabase.insertReview(
             ReviewsCompanion(
               fromPhone: Value(review.fromPhone),
               toPhone: Value(review.toPhone),
@@ -7081,7 +5963,7 @@ class _MyDealsScreenState extends State<MyDealsScreen>
                   ),
                 ),
                 const SizedBox(height: 16),
-                TextField(
+                VoiceTextField(
                   onChanged: (v) => comment = v,
                   maxLines: 3,
                   textAlign: _isUrdu ? TextAlign.right : TextAlign.left,
@@ -7110,7 +5992,7 @@ class _MyDealsScreenState extends State<MyDealsScreen>
                 onPressed: () async {
                   Navigator.pop(context);
                   if (isEditing && existingReviewId != null) {
-                    await database.updateReview(ReviewsCompanion(
+                    await appDatabase.updateReview(ReviewsCompanion(
                       id: Value(existingReviewId),
                       fromPhone: Value(widget.farmerPhone),
                       toPhone: Value(deal.operatorPhone),
@@ -7120,7 +6002,7 @@ class _MyDealsScreenState extends State<MyDealsScreen>
                       createdAt: Value(DateTime.now()),
                     ));
                   } else {
-                    await database.insertReview(ReviewsCompanion(
+                    await appDatabase.insertReview(ReviewsCompanion(
                       fromPhone: Value(widget.farmerPhone),
                       toPhone: Value(deal.operatorPhone),
                       fromRole: const Value('farmer'),
@@ -7156,19 +6038,31 @@ class _MyDealsScreenState extends State<MyDealsScreen>
 
   Future<void> _update(int id, String status) async {
     final deal = _deals.firstWhere((d) => d.id == id);
-    await database.updateDeal(DealsCompanion(
+    await appDatabase.updateDeal(DealsCompanion(
       id: Value(deal.id),
       operatorPhone: Value(deal.operatorPhone),
       farmerPhone: Value(deal.farmerPhone),
       fasalInfoId: Value(deal.fasalInfoId),
       status: Value(status),
       notes: Value(deal.notes),
+      cropType: Value(deal.cropType),
+      acres: Value(deal.acres),
+      location: Value(deal.location),
+      readyPercent: Value(deal.readyPercent),
+      offerPrice: Value(deal.offerPrice),
+      farmerName: Value(deal.farmerName),
+      message: Value(deal.message),
     ));
+
+    if (status == 'accepted') {
+      await DealHelper.createJobFromDeal(deal.copyWith(status: status));
+    }
+
     await _load();
     dataSyncNotifier.notifyDataChanged(screenName: 'MyDealsScreen');
     _showSnackBar(
       status == 'accepted'
-          ? _t('Deal accepted!', 'سودا قبول!', 'Deal qabool!')
+          ? _t('Deal accepted! Job created for operator.', 'سودا قبول! آپریٹر کے لیے کام بن گیا۔', 'Deal qabool! Operator ke liye kaam ban gaya.')
           : _t('Deal rejected', 'سودا مسترد', 'Deal reject'),
       status == 'accepted' ? _green : _red,
     );
@@ -7221,7 +6115,7 @@ class _MyDealsScreenState extends State<MyDealsScreen>
                           offset: const Offset(0, 2)),
                     ],
                   ),
-                  child: TextField(
+                  child: VoiceTextField(
                     controller: _searchController,
                     onChanged: (value) {
                       _searchQuery = value;
@@ -8489,7 +7383,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
   }
 
   Future<void> _loadProfilePic() async {
-    final pic = await ProfilePicManager.getProfilePic(widget.farmerPhone);
+    final pic = await ProfilePicManager.loadForRole('farmer', widget.farmerPhone);
     if (mounted && pic != null) {
       setState(() => _profilePic = pic);
       widget.onProfilePicUpdated(pic);
@@ -8510,10 +7404,10 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
     if (!mounted) return;
     setState(() => _isLoadingStats = true);
     try {
-      final crops = await database.getFasalInfoByFarmer(widget.farmerPhone);
-      final deals = await database.getDealsByFarmer(widget.farmerPhone);
+      final crops = await appDatabase.getFasalInfoByFarmer(widget.farmerPhone);
+      final deals = await appDatabase.getDealsByFarmer(widget.farmerPhone);
       final acceptedDeals = deals.where((d) => d.status == 'accepted').length;
-      final reviews = await database.getReviewsByFarmer(widget.farmerPhone);
+      final reviews = await appDatabase.getReviewsByFarmer(widget.farmerPhone);
       if (mounted) {
         setState(() {
           _totalCrops = crops.length;
@@ -8531,8 +7425,8 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
     if (!mounted) return;
     setState(() => _isLoadingCharts = true);
     try {
-      final deals = await database.getDealsByFarmer(widget.farmerPhone);
-      final crops = await database.getFasalInfoByFarmer(widget.farmerPhone);
+      final deals = await appDatabase.getDealsByFarmer(widget.farmerPhone);
+      final crops = await appDatabase.getFasalInfoByFarmer(widget.farmerPhone);
 
       int accepted = 0, pending = 0, rejected = 0;
       for (final d in deals) {
@@ -8794,6 +7688,28 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
     if (confirm == true) widget.onLogout();
   }
 
+  void _openFarmerQr() {
+    showFarmerQrSheet(
+      context: context,
+      farmerPhone: widget.farmerPhone,
+      farmerName: _name.isNotEmpty ? _name : widget.farmerName,
+      profilePhoto: _profilePic,
+      onEditCard: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ProfileQrScreen(
+              role: ProfileQrRole.farmer,
+              phone: widget.farmerPhone,
+              name: _name.isNotEmpty ? _name : widget.farmerName,
+              profilePic: _profilePic,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   // ═══════════════════════════════════════════════════════════
   // BUILD
   // ═══════════════════════════════════════════════════════════
@@ -8824,6 +7740,66 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
                 slivers: [
                   // Profile Header
                   SliverToBoxAdapter(child: _buildProfileHeader(isDark)),
+
+                  // QR card — tap to show scannable code (like worker screen)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Material(
+                        color: cardBg,
+                        borderRadius: BorderRadius.circular(16),
+                        child: InkWell(
+                          onTap: _openFarmerQr,
+                          borderRadius: BorderRadius.circular(16),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: _orange.withOpacity(0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: const Icon(
+                                    Icons.qr_code_2_rounded,
+                                    color: _orange,
+                                    size: 28,
+                                  ),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        _t('My Farmer QR', 'میرا کسان QR', 'Mera Kisan QR'),
+                                        style: _ts(size: 15, weight: FontWeight.w700),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _t(
+                                          'Tap to view & share your QR card',
+                                          'QR کارڈ دیکھیں اور شیئر کریں',
+                                          'QR card dekhein aur share karein',
+                                        ),
+                                        style: _ts(size: 12, color: Colors.grey[600]),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(Icons.chevron_right_rounded,
+                                    color: Colors.grey[400]),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
 
                   // Statistics
                   SliverToBoxAdapter(
@@ -8860,6 +7836,18 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
                       cardBg: cardBg,
                       child: Column(
                         children: [
+                          _buildSettingTile(
+                            icon: Icons.qr_code_2_rounded,
+                            title: _t('My Farmer QR', 'میرا کسان QR', 'Mera Kisan QR'),
+                            subtitle: _t(
+                              'Share your farm card with operators',
+                              'آپریٹرز کے ساتھ فارم کارڈ شیئر کریں',
+                              'Operators ke sath farm card share karein',
+                            ),
+                            isDark: isDark,
+                            onTap: _openFarmerQr,
+                          ),
+                          _buildDivider(isDark),
                           _buildSettingTile(
                             icon: Icons.language_rounded,
                             title: _t('Language', 'زبان', 'Zaban'),
@@ -9029,7 +8017,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
                                 focusColor: Colors.transparent,
                                 hoverColor: Colors.transparent,
                               ),
-                              child: TextField(
+                              child: VoiceTextField(
                                 controller: nameCtrl,
                                 onChanged: (v) => _name = v,
                                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -9138,7 +8126,7 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
                       focusColor: Colors.transparent,
                       hoverColor: Colors.transparent,
                     ),
-                    child: TextField(
+                    child: VoiceTextField(
                       controller: addrCtrl,
                       onChanged: (v) => _address = v,
                       textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -9650,10 +8638,12 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
   Widget _buildSettingTile({
     required IconData icon,
     required String title,
-    required Widget trailing,
+    Widget? trailing,
+    String? subtitle,
+    VoidCallback? onTap,
     required bool isDark,
   }) {
-    return Padding(
+    final content = Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
@@ -9667,17 +8657,46 @@ class _FarmerProfileScreenState extends State<FarmerProfileScreen>
           ),
           const SizedBox(width: 14),
           Expanded(
-            child: Text(
-              title,
-              style: _ts(
-                size: 14,
-                weight: FontWeight.w500,
-                color: isDark ? Colors.white : const Color(0xFF1A1A1A),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: _ts(
+                    size: 14,
+                    weight: FontWeight.w500,
+                    color: isDark ? Colors.white : const Color(0xFF1A1A1A),
+                  ),
+                ),
+                if (subtitle != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: _ts(
+                      size: 11,
+                      color: isDark ? Colors.white54 : Colors.grey[600],
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          trailing,
+          trailing ??
+              (onTap != null
+                  ? Icon(Icons.chevron_right_rounded,
+                      color: isDark ? Colors.white38 : Colors.grey[400])
+                  : const SizedBox.shrink()),
         ],
+      ),
+    );
+
+    if (onTap == null) return content;
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: content,
       ),
     );
   }

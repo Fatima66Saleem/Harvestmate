@@ -1,4 +1,4 @@
-import 'dart:io';
+﻿import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +11,7 @@ import '../../utils/profile_pic_manager.dart';
 import '../../utils/ui_constants.dart';
 import '../../utils/format_helper.dart';
 import '../../utils/farmer_balance_helper.dart';
+import '../../utils/auth_session.dart';
 import '../../utils/session_helper.dart';
 import '../farmer_payments/farmer_payments_screen.dart';
 import '../farmers/farmers_screen.dart';
@@ -19,8 +20,10 @@ import '../operator/fasal_map_screen.dart';
 import '../operator/operator_deals_screen.dart';
 import '../operator/qr_generator_screen.dart';
 import '../profit/profit_screen.dart';
+import '../shared/harvestmate_qr_scanner_screen.dart';
 import '../settings/settings_screen.dart';
 import '../workers/workers_screen.dart';
+import '../../widgets/language_menu_button.dart';
 
 // ============================================================
 // HELPERS
@@ -100,7 +103,10 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _loadProfilePic() async {
-    final pic = await ProfilePicManager.loadForRole('operator', widget.operatorPhone);
+    final pic = await ProfilePicManager.loadForRole(
+      'operator',
+      widget.operatorPhone,
+    );
     if (mounted) setState(() => _profilePic = pic);
   }
 
@@ -112,7 +118,12 @@ class _MainShellState extends State<MainShell> {
     (icon: Icons.home_rounded, label: 'Home', ur: 'ہوم', ro: 'Home'),
     (icon: Icons.people_rounded, label: 'Farmers', ur: 'کسان', ro: 'Kisan'),
     (icon: Icons.agriculture_rounded, label: 'Jobs', ur: 'کام', ro: 'Kaam'),
-    (icon: Icons.bar_chart_rounded, label: 'Profit', ur: 'منافع', ro: 'Munaafa'),
+    (
+      icon: Icons.bar_chart_rounded,
+      label: 'Profit',
+      ur: 'منافع',
+      ro: 'Munaafa',
+    ),
     (icon: Icons.apps_rounded, label: 'More', ur: 'مزید', ro: 'Mazeed'),
   ];
 
@@ -127,10 +138,7 @@ class _MainShellState extends State<MainShell> {
   }
 
   void _openScreen(Widget screen) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => screen),
-    );
+    Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
 
   void _showMoreSheet() {
@@ -138,44 +146,50 @@ class _MainShellState extends State<MainShell> {
 
     final items = [
       (
-      icon: Icons.engineering_rounded,
-      color: UIConstants.purple,
-      label: tr('Workers', 'مزدور', 'Mazdoor'),
-      screen: const WorkersScreen(),
+        icon: Icons.engineering_rounded,
+        color: UIConstants.purple,
+        label: tr('Workers', 'مزدور', 'Mazdoor'),
+        screen: const WorkersScreen(),
       ),
       (
-      icon: Icons.payments_rounded,
-      color: const Color(0xFF9C27B0),
-      label: tr('Payments', 'ادائیگیاں', 'Payments'),
-      screen: const FarmerPaymentsScreen(),
+        icon: Icons.payments_rounded,
+        color: const Color(0xFF9C27B0),
+        label: tr('Payments', 'ادائیگیاں', 'Payments'),
+        screen: const FarmerPaymentsScreen(),
       ),
       (
-      icon: Icons.map_rounded,
-      color: const Color(0xFF00BCD4),
-      label: tr('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'),
-      screen: const FasalMapScreen(),
+        icon: Icons.map_rounded,
+        color: const Color(0xFF00BCD4),
+        label: tr('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'),
+        screen: const FasalMapScreen(),
       ),
       (
-      icon: Icons.handshake_rounded,
-      color: const Color(0xFF795548),
-      label: tr('My Deals', 'میرے سودے', 'My Deals'),
-      screen: const OperatorDealsScreen(),
+        icon: Icons.handshake_rounded,
+        color: const Color(0xFF795548),
+        label: tr('My Deals', 'میرے سودے', 'My Deals'),
+        screen: const OperatorDealsScreen(),
       ),
       (
-      icon: Icons.qr_code_rounded,
-      color: const Color(0xFF0288D1),
-      label: tr('Business QR', 'بزنس کیو آر', 'Business QR'),
-      screen: QRGeneratorScreen(
-        operatorPhone: widget.operatorPhone,
-        operatorName: widget.operatorName,
-        profilePic: _profilePic,
-      ),
+        icon: Icons.qr_code_scanner_rounded,
+        color: const Color(0xFF00897B),
+        label: tr('Scan QR', 'QR سکین', 'QR Scan'),
+        screen: HarvestMateQrScannerScreen(operatorPhone: widget.operatorPhone),
       ),
       (
-      icon: Icons.settings_rounded,
-      color: const Color(0xFF607D8B),
-      label: tr('Settings', 'ترتیبات', 'Settings'),
-      screen: const SettingsScreen(),
+        icon: Icons.qr_code_rounded,
+        color: const Color(0xFF0288D1),
+        label: tr('Business QR', 'بزنس کیو آر', 'Business QR'),
+        screen: QRGeneratorScreen(
+          operatorPhone: widget.operatorPhone,
+          operatorName: widget.operatorName,
+          profilePic: _profilePic,
+        ),
+      ),
+      (
+        icon: Icons.settings_rounded,
+        color: const Color(0xFF607D8B),
+        label: tr('Settings', 'ترتیبات', 'Settings'),
+        screen: const SettingsScreen(),
       ),
     ];
 
@@ -240,12 +254,13 @@ class _MainShellState extends State<MainShell> {
                   GridView.builder(
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 0.9,
-                    ),
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          crossAxisSpacing: 12,
+                          mainAxisSpacing: 12,
+                          childAspectRatio: 0.9,
+                        ),
                     itemCount: items.length,
                     itemBuilder: (_, i) {
                       final item = items[i];
@@ -255,7 +270,14 @@ class _MainShellState extends State<MainShell> {
                           onTap: () {
                             HapticHelper.light();
                             Navigator.pop(ctx);
-                            _openScreen(item.screen);
+                            if (item.icon == Icons.qr_code_scanner_rounded) {
+                              openHarvestMateQrScanFlow(
+                                context,
+                                operatorPhone: widget.operatorPhone,
+                              );
+                            } else {
+                              _openScreen(item.screen);
+                            }
                           },
                           borderRadius: BorderRadius.circular(20),
                           child: Ink(
@@ -277,17 +299,25 @@ class _MainShellState extends State<MainShell> {
                                     color: item.color.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(14),
                                   ),
-                                  child: Icon(item.icon, color: item.color, size: 28),
+                                  child: Icon(
+                                    item.icon,
+                                    color: item.color,
+                                    size: 28,
+                                  ),
                                 ),
                                 const SizedBox(height: 10),
                                 Padding(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                  ),
                                   child: Text(
                                     item.label,
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: isDark ? Colors.white70 : Colors.black87,
+                                      color: isDark
+                                          ? Colors.white70
+                                          : Colors.black87,
                                     ),
                                     textAlign: TextAlign.center,
                                     maxLines: 2,
@@ -321,7 +351,9 @@ class _MainShellState extends State<MainShell> {
                       ),
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 14),
-                        side: BorderSide(color: UIConstants.red.withValues(alpha: 0.35)),
+                        side: BorderSide(
+                          color: UIConstants.red.withValues(alpha: 0.35),
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
@@ -356,48 +388,12 @@ class _MainShellState extends State<MainShell> {
       destinations: _navItems
           .map(
             (item) => NavigationDestination(
-          icon: Icon(item.icon),
-          selectedIcon: Icon(item.icon, color: UIConstants.green),
-          label: tr(item.label, item.ur, item.ro),
-        ),
-      )
+              icon: Icon(item.icon),
+              selectedIcon: Icon(item.icon, color: UIConstants.green),
+              label: tr(item.label, item.ur, item.ro),
+            ),
+          )
           .toList(),
-    );
-  }
-
-  Widget _langToggle() {
-    final flag = _lang == 'ur' ? '🇵🇰' : (_lang == 'roman' ? '🗣️' : '🇬🇧');
-    final label = _lang == 'ur' ? 'اردو' : (_lang == 'roman' ? 'ROM' : 'EN');
-
-    return Container(
-      margin: const EdgeInsets.only(right: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(30),
-      ),
-      child: PopupMenuButton<String>(
-        tooltip: tr('Language', 'زبان', 'Language'),
-        onSelected: (value) {
-          languageNotifier.value = value;
-          SharedPreferences.getInstance().then((p) => p.setString('language', value));
-        },
-        icon: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(flag),
-              const SizedBox(width: 6),
-              Text(label, style: const TextStyle(color: Colors.white)),
-            ],
-          ),
-        ),
-        itemBuilder: (_) => const [
-          PopupMenuItem(value: 'en', child: Text('🇬🇧 English')),
-          PopupMenuItem(value: 'ur', child: Text('🇵🇰 اردو')),
-          PopupMenuItem(value: 'roman', child: Text('🗣️ Roman Urdu')),
-        ],
-      ),
     );
   }
 
@@ -420,17 +416,19 @@ class _MainShellState extends State<MainShell> {
       child: Directionality(
         textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
         child: Scaffold(
-          backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF5F8F5),
+          backgroundColor: isDark
+              ? const Color(0xFF121212)
+              : const Color(0xFFF5F8F5),
           appBar: AppBar(
             title: Text(
               _title,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             centerTitle: true,
-            backgroundColor: UIConstants.green,
+            backgroundColor: Theme.of(context).colorScheme.primary,
             foregroundColor: Colors.white,
             elevation: 0,
-            actions: [_langToggle()],
+            actions: const [LanguageMenuButton()],
           ),
           body: IndexedStack(
             index: _currentIndex.clamp(0, 3),
@@ -456,26 +454,34 @@ class _MainShellState extends State<MainShell> {
 
   Future<bool> _showExitDialog() async {
     return await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
-        title: Text(tr('Exit', 'بند کریں', 'Band Karein')),
-        content: Text(
-          tr('Exit HarvestMate?', 'HarvestMate بند کریں؟', 'HarvestMate band karein?'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('Cancel', 'منسوخ', 'Cancel')),
+          context: context,
+          builder: (_) => AlertDialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(28),
+            ),
+            title: Text(tr('Exit', 'بند کریں', 'Band Karein')),
+            content: Text(
+              tr(
+                'Exit HarvestMate?',
+                'HarvestMate بند کریں؟',
+                'HarvestMate band karein?',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(tr('Cancel', 'منسوخ', 'Cancel')),
+              ),
+              ElevatedButton(
+                onPressed: () => Navigator.pop(context, true),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: UIConstants.red,
+                ),
+                child: Text(tr('Exit', 'بند کریں', 'Band Karein')),
+              ),
+            ],
           ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: UIConstants.red),
-            child: Text(tr('Exit', 'بند کریں', 'Band Karein')),
-          ),
-        ],
-      ),
-    ) ??
+        ) ??
         false;
   }
 
@@ -486,7 +492,11 @@ class _MainShellState extends State<MainShell> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         title: Text(tr('Logout', 'لاگ آؤٹ', 'Logout')),
         content: Text(
-          tr('Are you sure?', 'کیا آپ یقین رکھتے ہیں؟', 'Kya aap yaqeen rakhte hain?'),
+          tr(
+            'Are you sure?',
+            'کیا آپ یقین رکھتے ہیں؟',
+            'Kya aap yaqeen rakhte hain?',
+          ),
         ),
         actions: [
           TextButton(
@@ -533,7 +543,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    final phone = prefs.getString('phone') ?? '';
+    final phone = await AuthSession.operatorPhoneKey();
     final pic = await ProfilePicManager.loadForRole('operator', phone);
     if (!mounted) return;
     setState(() {
@@ -548,7 +558,9 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     if (_loading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: UIConstants.green)),
+        body: Center(
+          child: CircularProgressIndicator(color: UIConstants.green),
+        ),
       );
     }
     return MainShell(
@@ -607,7 +619,11 @@ class _SectionCard extends StatelessWidget {
                     color: iconColor.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(14),
                   ),
-                  child: Icon(icon, color: iconColor, size: UIConstants.iconSizeMedium),
+                  child: Icon(
+                    icon,
+                    color: iconColor,
+                    size: UIConstants.iconSizeMedium,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -677,7 +693,10 @@ class _StatTile extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             label,
-            style: TextStyle(fontSize: UIConstants.fontSizeCaption, color: Colors.grey[500]),
+            style: TextStyle(
+              fontSize: UIConstants.fontSizeCaption,
+              color: Colors.grey[500],
+            ),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
@@ -689,7 +708,11 @@ class _StatTile extends StatelessWidget {
     if (onTap == null) return tile;
     return Material(
       color: Colors.transparent,
-      child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16), child: tile),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: tile,
+      ),
     );
   }
 }
@@ -753,7 +776,10 @@ class _ListRow extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(
                       subtitle,
-                      style: TextStyle(fontSize: UIConstants.fontSizeSmall, color: subtitleColor),
+                      style: TextStyle(
+                        fontSize: UIConstants.fontSizeSmall,
+                        color: subtitleColor,
+                      ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -873,7 +899,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
       final farmers = await appDatabase.getAllFarmers(widget.operatorPhone);
       final workers = await appDatabase.getAllWorkers(widget.operatorPhone);
       final jobs = await appDatabase.getAllJobs(widget.operatorPhone);
-      final allPayments = await appDatabase.getAllFarmerPayments(widget.operatorPhone);
+      final allPayments = await appDatabase.getAllFarmerPayments(
+        widget.operatorPhone,
+      );
 
       double profit = 0;
       double income = 0;
@@ -892,7 +920,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
         expense += job.totalExpense;
         if (job.status == 'completed') completed++;
 
-        final farmerName = farmerMap[job.farmerId]?.name ?? tr('Unknown', 'نامعلوم', 'Unknown');
+        final farmerName =
+            farmerMap[job.farmerId]?.name ??
+            tr('Unknown', 'نامعلوم', 'Unknown');
 
         recent.add({
           'crop': _cropName(job.cropType),
@@ -929,9 +959,13 @@ class _HomeDashboardState extends State<HomeDashboard> {
         }
       }
 
-      recent.sort((a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime));
+      recent.sort(
+        (a, b) => (b['date'] as DateTime).compareTo(a['date'] as DateTime),
+      );
       pending.sort((a, b) => (b['days'] as int).compareTo(a['days'] as int));
-      payments.sort((a, b) => (b['due'] as double).compareTo(a['due'] as double));
+      payments.sort(
+        (a, b) => (b['due'] as double).compareTo(a['due'] as double),
+      );
 
       if (!mounted) return;
       setState(() {
@@ -1002,11 +1036,11 @@ class _HomeDashboardState extends State<HomeDashboard> {
           if (_error) _buildErrorBanner(isDark),
           _buildProfileCard(isDark),
           const SizedBox(height: 16),
-          if (!_loading && (_pendingJobs.isNotEmpty || _paymentDue.isNotEmpty))
-            ...[
-              _buildAlertsSection(isDark),
-              const SizedBox(height: 16),
-            ],
+          if (!_loading &&
+              (_pendingJobs.isNotEmpty || _paymentDue.isNotEmpty)) ...[
+            _buildAlertsSection(isDark),
+            const SizedBox(height: 16),
+          ],
           _buildFinancialSummary(isDark),
           const SizedBox(height: 16),
           _buildStatsSection(isDark),
@@ -1036,7 +1070,11 @@ class _HomeDashboardState extends State<HomeDashboard> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                tr('Could not refresh data', 'ڈیٹا ریفریش نہیں ہوا', 'Data refresh nahi hua'),
+                tr(
+                  'Could not refresh data',
+                  'ڈیٹا ریفریش نہیں ہوا',
+                  'Data refresh nahi hua',
+                ),
                 style: TextStyle(
                   color: isDark ? Colors.white : Colors.black87,
                   fontSize: UIConstants.fontSizeBody,
@@ -1083,8 +1121,9 @@ class _HomeDashboardState extends State<HomeDashboard> {
               CircleAvatar(
                 radius: 34,
                 backgroundColor: Colors.white.withValues(alpha: 0.2),
-                backgroundImage:
-                widget.profilePic != null ? FileImage(widget.profilePic!) : null,
+                backgroundImage: widget.profilePic != null
+                    ? FileImage(widget.profilePic!)
+                    : null,
                 child: widget.profilePic == null
                     ? const Icon(Icons.person, size: 34, color: Colors.white)
                     : null,
@@ -1096,7 +1135,10 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   children: [
                     Text(
                       greeting,
-                      style: const TextStyle(fontSize: 13, color: Colors.white70),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Colors.white70,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -1112,12 +1154,19 @@ class _HomeDashboardState extends State<HomeDashboard> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.phone, size: 13, color: Colors.white70),
+                        const Icon(
+                          Icons.phone,
+                          size: 13,
+                          color: Colors.white70,
+                        ),
                         const SizedBox(width: 5),
                         Flexible(
                           child: Text(
                             FormatHelper.phone(widget.operatorPhone),
-                            style: const TextStyle(fontSize: 12, color: Colors.white70),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.white70,
+                            ),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -1134,12 +1183,15 @@ class _HomeDashboardState extends State<HomeDashboard> {
               const Icon(Icons.calendar_today, size: 14, color: Colors.white70),
               const SizedBox(width: 8),
               Text(
-                FormatHelper.date(DateTime.now()),
+                FormatHelper.date(DateTime.now(), lang: languageNotifier.value),
                 style: const TextStyle(color: Colors.white, fontSize: 13),
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(10),
@@ -1213,7 +1265,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               ),
             ),
             ..._pendingJobs.map(
-                  (job) => _ListRow(
+              (job) => _ListRow(
                 isDark: isDark,
                 icon: Icons.access_time_rounded,
                 iconColor: UIConstants.primaryOrange,
@@ -1241,7 +1293,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               ),
             ),
             ..._paymentDue.map(
-                  (payment) => _ListRow(
+              (payment) => _ListRow(
                 isDark: isDark,
                 icon: Icons.payments_rounded,
                 iconColor: UIConstants.red,
@@ -1268,7 +1320,11 @@ class _HomeDashboardState extends State<HomeDashboard> {
     if (days == 1) {
       return tr('1 day pending', '1 دن سے زیر التواء', '1 din se pending');
     }
-    return tr('$days days pending', '$days دن سے زیر التواء', '$days din se pending');
+    return tr(
+      '$days days pending',
+      '$days دن سے زیر التواء',
+      '$days din se pending',
+    );
   }
 
   Widget _buildFinancialSummary(bool isDark) {
@@ -1334,12 +1390,16 @@ class _HomeDashboardState extends State<HomeDashboard> {
                 decoration: BoxDecoration(
                   color: profitColor.withValues(alpha: isDark ? 0.18 : 0.08),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: profitColor.withValues(alpha: 0.25)),
+                  border: Border.all(
+                    color: profitColor.withValues(alpha: 0.25),
+                  ),
                 ),
                 child: Row(
                   children: [
                     Icon(
-                      _profit >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded,
+                      _profit >= 0
+                          ? Icons.trending_up_rounded
+                          : Icons.trending_down_rounded,
                       color: profitColor,
                     ),
                     const SizedBox(width: 12),
@@ -1447,28 +1507,28 @@ class _HomeDashboardState extends State<HomeDashboard> {
   Widget _buildQuickActions(bool isDark) {
     final actions = [
       (
-      icon: Icons.add_circle_outline_rounded,
-      color: UIConstants.green,
-      label: tr('Add Job', 'کام شامل', 'Add Job'),
-      onTap: () => _navigate(2),
+        icon: Icons.add_circle_outline_rounded,
+        color: UIConstants.green,
+        label: tr('Add Job', 'کام شامل', 'Add Job'),
+        onTap: () => _navigate(2),
       ),
       (
-      icon: Icons.person_add_alt_1_rounded,
-      color: UIConstants.blue,
-      label: tr('Farmers', 'کسان', 'Kisan'),
-      onTap: () => _navigate(1),
+        icon: Icons.person_add_alt_1_rounded,
+        color: UIConstants.blue,
+        label: tr('Farmers', 'کسان', 'Kisan'),
+        onTap: () => _navigate(1),
       ),
       (
-      icon: Icons.payments_rounded,
-      color: const Color(0xFF9C27B0),
-      label: tr('Payments', 'ادائیگیاں', 'Payments'),
-      onTap: _openPayments,
+        icon: Icons.payments_rounded,
+        color: const Color(0xFF9C27B0),
+        label: tr('Payments', 'ادائیگیاں', 'Payments'),
+        onTap: _openPayments,
       ),
       (
-      icon: Icons.qr_code_rounded,
-      color: const Color(0xFF0288D1),
-      label: tr('QR Code', 'کیو آر', 'QR Code'),
-      onTap: _openQr,
+        icon: Icons.qr_code_rounded,
+        color: const Color(0xFF0288D1),
+        label: tr('QR Code', 'کیو آر', 'QR Code'),
+        onTap: _openQr,
       ),
     ];
 
@@ -1492,7 +1552,10 @@ class _HomeDashboardState extends State<HomeDashboard> {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(minHeight: 88),
                       child: Ink(
-                        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                          horizontal: 6,
+                        ),
                         decoration: BoxDecoration(
                           color: isDark
                               ? const Color(0xFF2A2A2A)
@@ -1505,7 +1568,11 @@ class _HomeDashboardState extends State<HomeDashboard> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(actions[i].icon, color: actions[i].color, size: 28),
+                            Icon(
+                              actions[i].icon,
+                              color: actions[i].color,
+                              size: 28,
+                            ),
                             const SizedBox(height: 8),
                             Text(
                               actions[i].label,
@@ -1540,72 +1607,93 @@ class _HomeDashboardState extends State<HomeDashboard> {
       title: tr('Recent Jobs', 'حالیہ کام', 'Recent Jobs'),
       trailing: _recentJobs.isNotEmpty
           ? TextButton(
-        onPressed: () => _navigate(2),
-        child: Text(tr('See all', 'سب دیکھیں', 'See all')),
-      )
+              onPressed: () => _navigate(2),
+              child: Text(tr('See all', 'سب دیکھیں', 'See all')),
+            )
           : null,
       child: _recentJobs.isEmpty
           ? Padding(
-        padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
-        child: Column(
-          children: [
-            Icon(Icons.inbox_outlined, size: 52, color: Colors.grey.withValues(alpha: 0.4)),
-            const SizedBox(height: 12),
-            Text(
-              tr('No jobs yet', 'ابھی کوئی کام نہیں', 'Abhi koi kaam nahi'),
-              style: TextStyle(fontSize: UIConstants.fontSizeBody, color: Colors.grey[500]),
-            ),
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: () => _navigate(2),
-              icon: const Icon(Icons.add, size: 18),
-              label: Text(tr('Add Job', 'کام شامل کریں', 'Kaam add karein')),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: UIConstants.green,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-              ),
-            ),
-          ],
-        ),
-      )
-          : Column(
-        children: [
-          for (var i = 0; i < _recentJobs.length; i++) ...[
-            _ListRow(
-              isDark: isDark,
-              icon: Icons.agriculture_rounded,
-              iconColor: UIConstants.green,
-              title: _recentJobs[i]['crop'] as String,
-              subtitle:
-              '${_recentJobs[i]['farmer']} · ${FormatHelper.date(_recentJobs[i]['date'] as DateTime)}',
-              subtitleColor: Colors.grey[500]!,
-              onTap: () => _navigate(2),
-              trailing: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: (_recentJobs[i]['isPositive'] as bool
-                      ? UIConstants.green
-                      : UIConstants.red)
-                      .withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  _recentJobs[i]['profitFormatted'] as String,
-                  style: TextStyle(
-                    color: (_recentJobs[i]['isPositive'] as bool
-                        ? UIConstants.green
-                        : UIConstants.red),
-                    fontWeight: FontWeight.w600,
-                    fontSize: UIConstants.fontSizeSmall,
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 28),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.inbox_outlined,
+                    size: 52,
+                    color: Colors.grey.withValues(alpha: 0.4),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Text(
+                    tr(
+                      'No jobs yet',
+                      'ابھی کوئی کام نہیں',
+                      'Abhi koi kaam nahi',
+                    ),
+                    style: TextStyle(
+                      fontSize: UIConstants.fontSizeBody,
+                      color: Colors.grey[500],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  ElevatedButton.icon(
+                    onPressed: () => _navigate(2),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(
+                      tr('Add Job', 'کام شامل کریں', 'Kaam add karein'),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ],
               ),
+            )
+          : Column(
+              children: [
+                for (var i = 0; i < _recentJobs.length; i++) ...[
+                  _ListRow(
+                    isDark: isDark,
+                    icon: Icons.agriculture_rounded,
+                    iconColor: UIConstants.green,
+                    title: _recentJobs[i]['crop'] as String,
+                    subtitle:
+                        '${_recentJobs[i]['farmer']} · ${FormatHelper.date(_recentJobs[i]['date'] as DateTime)}',
+                    subtitleColor: Colors.grey[500]!,
+                    onTap: () => _navigate(2),
+                    trailing: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color:
+                            (_recentJobs[i]['isPositive'] as bool
+                                    ? UIConstants.green
+                                    : UIConstants.red)
+                                .withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        _recentJobs[i]['profitFormatted'] as String,
+                        style: TextStyle(
+                          color: (_recentJobs[i]['isPositive'] as bool
+                              ? UIConstants.green
+                              : UIConstants.red),
+                          fontWeight: FontWeight.w600,
+                          fontSize: UIConstants.fontSizeSmall,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (i < _recentJobs.length - 1)
+                    const Divider(height: 1, indent: 16),
+                ],
+              ],
             ),
-            if (i < _recentJobs.length - 1) const Divider(height: 1, indent: 16),
-          ],
-        ],
-      ),
     );
   }
 }
@@ -1635,7 +1723,9 @@ class _FinancialChip extends StatelessWidget {
         child: Ink(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF2A2A2A) : color.withValues(alpha: 0.08),
+            color: isDark
+                ? const Color(0xFF2A2A2A)
+                : color.withValues(alpha: 0.08),
             borderRadius: BorderRadius.circular(14),
             border: Border.all(color: color.withValues(alpha: 0.18)),
           ),
@@ -1644,7 +1734,10 @@ class _FinancialChip extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: TextStyle(fontSize: UIConstants.fontSizeSmall, color: Colors.grey[500]),
+                style: TextStyle(
+                  fontSize: UIConstants.fontSizeSmall,
+                  color: Colors.grey[500],
+                ),
               ),
               const SizedBox(height: 6),
               Text(

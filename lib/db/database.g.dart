@@ -1157,6 +1157,1256 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
   }
 }
 
+class $FasalInfoTable extends FasalInfo
+    with TableInfo<$FasalInfoTable, FasalInfoData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FasalInfoTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _farmerPhoneMeta =
+      const VerificationMeta('farmerPhone');
+  @override
+  late final GeneratedColumn<String> farmerPhone = GeneratedColumn<String>(
+      'farmer_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _farmerNameMeta =
+      const VerificationMeta('farmerName');
+  @override
+  late final GeneratedColumn<String> farmerName = GeneratedColumn<String>(
+      'farmer_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _cropTypeMeta =
+      const VerificationMeta('cropType');
+  @override
+  late final GeneratedColumn<String> cropType = GeneratedColumn<String>(
+      'crop_type', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _acresMeta = const VerificationMeta('acres');
+  @override
+  late final GeneratedColumn<double> acres = GeneratedColumn<double>(
+      'acres', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _readyPercentMeta =
+      const VerificationMeta('readyPercent');
+  @override
+  late final GeneratedColumn<double> readyPercent = GeneratedColumn<double>(
+      'ready_percent', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _locationMeta =
+      const VerificationMeta('location');
+  @override
+  late final GeneratedColumn<String> location = GeneratedColumn<String>(
+      'location', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _photoPathMeta =
+      const VerificationMeta('photoPath');
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+      'photo_path', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _isAvailableMeta =
+      const VerificationMeta('isAvailable');
+  @override
+  late final GeneratedColumn<bool> isAvailable = GeneratedColumn<bool>(
+      'is_available', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("is_available" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  static const VerificationMeta _isDeletedMeta =
+      const VerificationMeta('isDeleted');
+  @override
+  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
+      'is_deleted', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _deletedAtMeta =
+      const VerificationMeta('deletedAt');
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+      'deleted_at', aliasedName, true,
+      type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        farmerPhone,
+        farmerName,
+        cropType,
+        acres,
+        readyPercent,
+        location,
+        photoPath,
+        notes,
+        isAvailable,
+        isDeleted,
+        deletedAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'fasal_info';
+  @override
+  VerificationContext validateIntegrity(Insertable<FasalInfoData> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('farmer_phone')) {
+      context.handle(
+          _farmerPhoneMeta,
+          farmerPhone.isAcceptableOrUnknown(
+              data['farmer_phone']!, _farmerPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_farmerPhoneMeta);
+    }
+    if (data.containsKey('farmer_name')) {
+      context.handle(
+          _farmerNameMeta,
+          farmerName.isAcceptableOrUnknown(
+              data['farmer_name']!, _farmerNameMeta));
+    } else if (isInserting) {
+      context.missing(_farmerNameMeta);
+    }
+    if (data.containsKey('crop_type')) {
+      context.handle(_cropTypeMeta,
+          cropType.isAcceptableOrUnknown(data['crop_type']!, _cropTypeMeta));
+    } else if (isInserting) {
+      context.missing(_cropTypeMeta);
+    }
+    if (data.containsKey('acres')) {
+      context.handle(
+          _acresMeta, acres.isAcceptableOrUnknown(data['acres']!, _acresMeta));
+    }
+    if (data.containsKey('ready_percent')) {
+      context.handle(
+          _readyPercentMeta,
+          readyPercent.isAcceptableOrUnknown(
+              data['ready_percent']!, _readyPercentMeta));
+    }
+    if (data.containsKey('location')) {
+      context.handle(_locationMeta,
+          location.isAcceptableOrUnknown(data['location']!, _locationMeta));
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(_photoPathMeta,
+          photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('is_available')) {
+      context.handle(
+          _isAvailableMeta,
+          isAvailable.isAcceptableOrUnknown(
+              data['is_available']!, _isAvailableMeta));
+    }
+    if (data.containsKey('is_deleted')) {
+      context.handle(_isDeletedMeta,
+          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(_deletedAtMeta,
+          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FasalInfoData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FasalInfoData(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      farmerPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}farmer_phone'])!,
+      farmerName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}farmer_name'])!,
+      cropType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}crop_type'])!,
+      acres: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}acres'])!,
+      readyPercent: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}ready_percent'])!,
+      location: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}location'])!,
+      photoPath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      isAvailable: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_available'])!,
+      isDeleted: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
+      deletedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $FasalInfoTable createAlias(String alias) {
+    return $FasalInfoTable(attachedDatabase, alias);
+  }
+}
+
+class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
+  final int id;
+  final String farmerPhone;
+  final String farmerName;
+  final String cropType;
+  final double acres;
+  final double readyPercent;
+  final String location;
+  final String? photoPath;
+  final String notes;
+  final bool isAvailable;
+  final bool isDeleted;
+  final DateTime? deletedAt;
+  final DateTime updatedAt;
+  const FasalInfoData(
+      {required this.id,
+      required this.farmerPhone,
+      required this.farmerName,
+      required this.cropType,
+      required this.acres,
+      required this.readyPercent,
+      required this.location,
+      this.photoPath,
+      required this.notes,
+      required this.isAvailable,
+      required this.isDeleted,
+      this.deletedAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['farmer_phone'] = Variable<String>(farmerPhone);
+    map['farmer_name'] = Variable<String>(farmerName);
+    map['crop_type'] = Variable<String>(cropType);
+    map['acres'] = Variable<double>(acres);
+    map['ready_percent'] = Variable<double>(readyPercent);
+    map['location'] = Variable<String>(location);
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
+    map['notes'] = Variable<String>(notes);
+    map['is_available'] = Variable<bool>(isAvailable);
+    map['is_deleted'] = Variable<bool>(isDeleted);
+    if (!nullToAbsent || deletedAt != null) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  FasalInfoCompanion toCompanion(bool nullToAbsent) {
+    return FasalInfoCompanion(
+      id: Value(id),
+      farmerPhone: Value(farmerPhone),
+      farmerName: Value(farmerName),
+      cropType: Value(cropType),
+      acres: Value(acres),
+      readyPercent: Value(readyPercent),
+      location: Value(location),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
+      notes: Value(notes),
+      isAvailable: Value(isAvailable),
+      isDeleted: Value(isDeleted),
+      deletedAt: deletedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(deletedAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory FasalInfoData.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FasalInfoData(
+      id: serializer.fromJson<int>(json['id']),
+      farmerPhone: serializer.fromJson<String>(json['farmerPhone']),
+      farmerName: serializer.fromJson<String>(json['farmerName']),
+      cropType: serializer.fromJson<String>(json['cropType']),
+      acres: serializer.fromJson<double>(json['acres']),
+      readyPercent: serializer.fromJson<double>(json['readyPercent']),
+      location: serializer.fromJson<String>(json['location']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
+      notes: serializer.fromJson<String>(json['notes']),
+      isAvailable: serializer.fromJson<bool>(json['isAvailable']),
+      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
+      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'farmerPhone': serializer.toJson<String>(farmerPhone),
+      'farmerName': serializer.toJson<String>(farmerName),
+      'cropType': serializer.toJson<String>(cropType),
+      'acres': serializer.toJson<double>(acres),
+      'readyPercent': serializer.toJson<double>(readyPercent),
+      'location': serializer.toJson<String>(location),
+      'photoPath': serializer.toJson<String?>(photoPath),
+      'notes': serializer.toJson<String>(notes),
+      'isAvailable': serializer.toJson<bool>(isAvailable),
+      'isDeleted': serializer.toJson<bool>(isDeleted),
+      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  FasalInfoData copyWith(
+          {int? id,
+          String? farmerPhone,
+          String? farmerName,
+          String? cropType,
+          double? acres,
+          double? readyPercent,
+          String? location,
+          Value<String?> photoPath = const Value.absent(),
+          String? notes,
+          bool? isAvailable,
+          bool? isDeleted,
+          Value<DateTime?> deletedAt = const Value.absent(),
+          DateTime? updatedAt}) =>
+      FasalInfoData(
+        id: id ?? this.id,
+        farmerPhone: farmerPhone ?? this.farmerPhone,
+        farmerName: farmerName ?? this.farmerName,
+        cropType: cropType ?? this.cropType,
+        acres: acres ?? this.acres,
+        readyPercent: readyPercent ?? this.readyPercent,
+        location: location ?? this.location,
+        photoPath: photoPath.present ? photoPath.value : this.photoPath,
+        notes: notes ?? this.notes,
+        isAvailable: isAvailable ?? this.isAvailable,
+        isDeleted: isDeleted ?? this.isDeleted,
+        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('FasalInfoData(')
+          ..write('id: $id, ')
+          ..write('farmerPhone: $farmerPhone, ')
+          ..write('farmerName: $farmerName, ')
+          ..write('cropType: $cropType, ')
+          ..write('acres: $acres, ')
+          ..write('readyPercent: $readyPercent, ')
+          ..write('location: $location, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('notes: $notes, ')
+          ..write('isAvailable: $isAvailable, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      farmerPhone,
+      farmerName,
+      cropType,
+      acres,
+      readyPercent,
+      location,
+      photoPath,
+      notes,
+      isAvailable,
+      isDeleted,
+      deletedAt,
+      updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FasalInfoData &&
+          other.id == this.id &&
+          other.farmerPhone == this.farmerPhone &&
+          other.farmerName == this.farmerName &&
+          other.cropType == this.cropType &&
+          other.acres == this.acres &&
+          other.readyPercent == this.readyPercent &&
+          other.location == this.location &&
+          other.photoPath == this.photoPath &&
+          other.notes == this.notes &&
+          other.isAvailable == this.isAvailable &&
+          other.isDeleted == this.isDeleted &&
+          other.deletedAt == this.deletedAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
+  final Value<int> id;
+  final Value<String> farmerPhone;
+  final Value<String> farmerName;
+  final Value<String> cropType;
+  final Value<double> acres;
+  final Value<double> readyPercent;
+  final Value<String> location;
+  final Value<String?> photoPath;
+  final Value<String> notes;
+  final Value<bool> isAvailable;
+  final Value<bool> isDeleted;
+  final Value<DateTime?> deletedAt;
+  final Value<DateTime> updatedAt;
+  const FasalInfoCompanion({
+    this.id = const Value.absent(),
+    this.farmerPhone = const Value.absent(),
+    this.farmerName = const Value.absent(),
+    this.cropType = const Value.absent(),
+    this.acres = const Value.absent(),
+    this.readyPercent = const Value.absent(),
+    this.location = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isAvailable = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  FasalInfoCompanion.insert({
+    this.id = const Value.absent(),
+    required String farmerPhone,
+    required String farmerName,
+    required String cropType,
+    this.acres = const Value.absent(),
+    this.readyPercent = const Value.absent(),
+    this.location = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.isAvailable = const Value.absent(),
+    this.isDeleted = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  })  : farmerPhone = Value(farmerPhone),
+        farmerName = Value(farmerName),
+        cropType = Value(cropType);
+  static Insertable<FasalInfoData> custom({
+    Expression<int>? id,
+    Expression<String>? farmerPhone,
+    Expression<String>? farmerName,
+    Expression<String>? cropType,
+    Expression<double>? acres,
+    Expression<double>? readyPercent,
+    Expression<String>? location,
+    Expression<String>? photoPath,
+    Expression<String>? notes,
+    Expression<bool>? isAvailable,
+    Expression<bool>? isDeleted,
+    Expression<DateTime>? deletedAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmerPhone != null) 'farmer_phone': farmerPhone,
+      if (farmerName != null) 'farmer_name': farmerName,
+      if (cropType != null) 'crop_type': cropType,
+      if (acres != null) 'acres': acres,
+      if (readyPercent != null) 'ready_percent': readyPercent,
+      if (location != null) 'location': location,
+      if (photoPath != null) 'photo_path': photoPath,
+      if (notes != null) 'notes': notes,
+      if (isAvailable != null) 'is_available': isAvailable,
+      if (isDeleted != null) 'is_deleted': isDeleted,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  FasalInfoCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? farmerPhone,
+      Value<String>? farmerName,
+      Value<String>? cropType,
+      Value<double>? acres,
+      Value<double>? readyPercent,
+      Value<String>? location,
+      Value<String?>? photoPath,
+      Value<String>? notes,
+      Value<bool>? isAvailable,
+      Value<bool>? isDeleted,
+      Value<DateTime?>? deletedAt,
+      Value<DateTime>? updatedAt}) {
+    return FasalInfoCompanion(
+      id: id ?? this.id,
+      farmerPhone: farmerPhone ?? this.farmerPhone,
+      farmerName: farmerName ?? this.farmerName,
+      cropType: cropType ?? this.cropType,
+      acres: acres ?? this.acres,
+      readyPercent: readyPercent ?? this.readyPercent,
+      location: location ?? this.location,
+      photoPath: photoPath ?? this.photoPath,
+      notes: notes ?? this.notes,
+      isAvailable: isAvailable ?? this.isAvailable,
+      isDeleted: isDeleted ?? this.isDeleted,
+      deletedAt: deletedAt ?? this.deletedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (farmerPhone.present) {
+      map['farmer_phone'] = Variable<String>(farmerPhone.value);
+    }
+    if (farmerName.present) {
+      map['farmer_name'] = Variable<String>(farmerName.value);
+    }
+    if (cropType.present) {
+      map['crop_type'] = Variable<String>(cropType.value);
+    }
+    if (acres.present) {
+      map['acres'] = Variable<double>(acres.value);
+    }
+    if (readyPercent.present) {
+      map['ready_percent'] = Variable<double>(readyPercent.value);
+    }
+    if (location.present) {
+      map['location'] = Variable<String>(location.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (isAvailable.present) {
+      map['is_available'] = Variable<bool>(isAvailable.value);
+    }
+    if (isDeleted.present) {
+      map['is_deleted'] = Variable<bool>(isDeleted.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FasalInfoCompanion(')
+          ..write('id: $id, ')
+          ..write('farmerPhone: $farmerPhone, ')
+          ..write('farmerName: $farmerName, ')
+          ..write('cropType: $cropType, ')
+          ..write('acres: $acres, ')
+          ..write('readyPercent: $readyPercent, ')
+          ..write('location: $location, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('notes: $notes, ')
+          ..write('isAvailable: $isAvailable, ')
+          ..write('isDeleted: $isDeleted, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $DealsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _operatorPhoneMeta =
+      const VerificationMeta('operatorPhone');
+  @override
+  late final GeneratedColumn<String> operatorPhone = GeneratedColumn<String>(
+      'operator_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _farmerPhoneMeta =
+      const VerificationMeta('farmerPhone');
+  @override
+  late final GeneratedColumn<String> farmerPhone = GeneratedColumn<String>(
+      'farmer_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _fasalInfoIdMeta =
+      const VerificationMeta('fasalInfoId');
+  @override
+  late final GeneratedColumn<int> fasalInfoId = GeneratedColumn<int>(
+      'fasal_info_id', aliasedName, false,
+      type: DriftSqlType.int,
+      requiredDuringInsert: true,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES fasal_info (id) ON DELETE SET NULL'));
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+      'status', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('pending'));
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+      'notes', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _cropTypeMeta =
+      const VerificationMeta('cropType');
+  @override
+  late final GeneratedColumn<String> cropType = GeneratedColumn<String>(
+      'crop_type', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _acresMeta = const VerificationMeta('acres');
+  @override
+  late final GeneratedColumn<double> acres = GeneratedColumn<double>(
+      'acres', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _locationMeta =
+      const VerificationMeta('location');
+  @override
+  late final GeneratedColumn<String> location = GeneratedColumn<String>(
+      'location', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _readyPercentMeta =
+      const VerificationMeta('readyPercent');
+  @override
+  late final GeneratedColumn<double> readyPercent = GeneratedColumn<double>(
+      'ready_percent', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _offerPriceMeta =
+      const VerificationMeta('offerPrice');
+  @override
+  late final GeneratedColumn<double> offerPrice = GeneratedColumn<double>(
+      'offer_price', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _farmerNameMeta =
+      const VerificationMeta('farmerName');
+  @override
+  late final GeneratedColumn<String> farmerName = GeneratedColumn<String>(
+      'farmer_name', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _messageMeta =
+      const VerificationMeta('message');
+  @override
+  late final GeneratedColumn<String> message = GeneratedColumn<String>(
+      'message', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        operatorPhone,
+        farmerPhone,
+        fasalInfoId,
+        status,
+        notes,
+        cropType,
+        acres,
+        location,
+        readyPercent,
+        offerPrice,
+        farmerName,
+        message,
+        createdAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'deals';
+  @override
+  VerificationContext validateIntegrity(Insertable<Deal> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('operator_phone')) {
+      context.handle(
+          _operatorPhoneMeta,
+          operatorPhone.isAcceptableOrUnknown(
+              data['operator_phone']!, _operatorPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_operatorPhoneMeta);
+    }
+    if (data.containsKey('farmer_phone')) {
+      context.handle(
+          _farmerPhoneMeta,
+          farmerPhone.isAcceptableOrUnknown(
+              data['farmer_phone']!, _farmerPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_farmerPhoneMeta);
+    }
+    if (data.containsKey('fasal_info_id')) {
+      context.handle(
+          _fasalInfoIdMeta,
+          fasalInfoId.isAcceptableOrUnknown(
+              data['fasal_info_id']!, _fasalInfoIdMeta));
+    } else if (isInserting) {
+      context.missing(_fasalInfoIdMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(_statusMeta,
+          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
+    }
+    if (data.containsKey('crop_type')) {
+      context.handle(_cropTypeMeta,
+          cropType.isAcceptableOrUnknown(data['crop_type']!, _cropTypeMeta));
+    }
+    if (data.containsKey('acres')) {
+      context.handle(
+          _acresMeta, acres.isAcceptableOrUnknown(data['acres']!, _acresMeta));
+    }
+    if (data.containsKey('location')) {
+      context.handle(_locationMeta,
+          location.isAcceptableOrUnknown(data['location']!, _locationMeta));
+    }
+    if (data.containsKey('ready_percent')) {
+      context.handle(
+          _readyPercentMeta,
+          readyPercent.isAcceptableOrUnknown(
+              data['ready_percent']!, _readyPercentMeta));
+    }
+    if (data.containsKey('offer_price')) {
+      context.handle(
+          _offerPriceMeta,
+          offerPrice.isAcceptableOrUnknown(
+              data['offer_price']!, _offerPriceMeta));
+    }
+    if (data.containsKey('farmer_name')) {
+      context.handle(
+          _farmerNameMeta,
+          farmerName.isAcceptableOrUnknown(
+              data['farmer_name']!, _farmerNameMeta));
+    }
+    if (data.containsKey('message')) {
+      context.handle(_messageMeta,
+          message.isAcceptableOrUnknown(data['message']!, _messageMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Deal map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Deal(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      operatorPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}operator_phone'])!,
+      farmerPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}farmer_phone'])!,
+      fasalInfoId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}fasal_info_id'])!,
+      status: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
+      notes: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
+      cropType: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}crop_type'])!,
+      acres: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}acres'])!,
+      location: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}location'])!,
+      readyPercent: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}ready_percent'])!,
+      offerPrice: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}offer_price'])!,
+      farmerName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}farmer_name'])!,
+      message: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}message'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+    );
+  }
+
+  @override
+  $DealsTable createAlias(String alias) {
+    return $DealsTable(attachedDatabase, alias);
+  }
+}
+
+class Deal extends DataClass implements Insertable<Deal> {
+  final int id;
+  final String operatorPhone;
+  final String farmerPhone;
+  final int fasalInfoId;
+  final String status;
+  final String notes;
+  final String cropType;
+  final double acres;
+  final String location;
+  final double readyPercent;
+  final double offerPrice;
+  final String farmerName;
+  final String message;
+  final DateTime createdAt;
+  const Deal(
+      {required this.id,
+      required this.operatorPhone,
+      required this.farmerPhone,
+      required this.fasalInfoId,
+      required this.status,
+      required this.notes,
+      required this.cropType,
+      required this.acres,
+      required this.location,
+      required this.readyPercent,
+      required this.offerPrice,
+      required this.farmerName,
+      required this.message,
+      required this.createdAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['operator_phone'] = Variable<String>(operatorPhone);
+    map['farmer_phone'] = Variable<String>(farmerPhone);
+    map['fasal_info_id'] = Variable<int>(fasalInfoId);
+    map['status'] = Variable<String>(status);
+    map['notes'] = Variable<String>(notes);
+    map['crop_type'] = Variable<String>(cropType);
+    map['acres'] = Variable<double>(acres);
+    map['location'] = Variable<String>(location);
+    map['ready_percent'] = Variable<double>(readyPercent);
+    map['offer_price'] = Variable<double>(offerPrice);
+    map['farmer_name'] = Variable<String>(farmerName);
+    map['message'] = Variable<String>(message);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  DealsCompanion toCompanion(bool nullToAbsent) {
+    return DealsCompanion(
+      id: Value(id),
+      operatorPhone: Value(operatorPhone),
+      farmerPhone: Value(farmerPhone),
+      fasalInfoId: Value(fasalInfoId),
+      status: Value(status),
+      notes: Value(notes),
+      cropType: Value(cropType),
+      acres: Value(acres),
+      location: Value(location),
+      readyPercent: Value(readyPercent),
+      offerPrice: Value(offerPrice),
+      farmerName: Value(farmerName),
+      message: Value(message),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory Deal.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Deal(
+      id: serializer.fromJson<int>(json['id']),
+      operatorPhone: serializer.fromJson<String>(json['operatorPhone']),
+      farmerPhone: serializer.fromJson<String>(json['farmerPhone']),
+      fasalInfoId: serializer.fromJson<int>(json['fasalInfoId']),
+      status: serializer.fromJson<String>(json['status']),
+      notes: serializer.fromJson<String>(json['notes']),
+      cropType: serializer.fromJson<String>(json['cropType']),
+      acres: serializer.fromJson<double>(json['acres']),
+      location: serializer.fromJson<String>(json['location']),
+      readyPercent: serializer.fromJson<double>(json['readyPercent']),
+      offerPrice: serializer.fromJson<double>(json['offerPrice']),
+      farmerName: serializer.fromJson<String>(json['farmerName']),
+      message: serializer.fromJson<String>(json['message']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'operatorPhone': serializer.toJson<String>(operatorPhone),
+      'farmerPhone': serializer.toJson<String>(farmerPhone),
+      'fasalInfoId': serializer.toJson<int>(fasalInfoId),
+      'status': serializer.toJson<String>(status),
+      'notes': serializer.toJson<String>(notes),
+      'cropType': serializer.toJson<String>(cropType),
+      'acres': serializer.toJson<double>(acres),
+      'location': serializer.toJson<String>(location),
+      'readyPercent': serializer.toJson<double>(readyPercent),
+      'offerPrice': serializer.toJson<double>(offerPrice),
+      'farmerName': serializer.toJson<String>(farmerName),
+      'message': serializer.toJson<String>(message),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  Deal copyWith(
+          {int? id,
+          String? operatorPhone,
+          String? farmerPhone,
+          int? fasalInfoId,
+          String? status,
+          String? notes,
+          String? cropType,
+          double? acres,
+          String? location,
+          double? readyPercent,
+          double? offerPrice,
+          String? farmerName,
+          String? message,
+          DateTime? createdAt}) =>
+      Deal(
+        id: id ?? this.id,
+        operatorPhone: operatorPhone ?? this.operatorPhone,
+        farmerPhone: farmerPhone ?? this.farmerPhone,
+        fasalInfoId: fasalInfoId ?? this.fasalInfoId,
+        status: status ?? this.status,
+        notes: notes ?? this.notes,
+        cropType: cropType ?? this.cropType,
+        acres: acres ?? this.acres,
+        location: location ?? this.location,
+        readyPercent: readyPercent ?? this.readyPercent,
+        offerPrice: offerPrice ?? this.offerPrice,
+        farmerName: farmerName ?? this.farmerName,
+        message: message ?? this.message,
+        createdAt: createdAt ?? this.createdAt,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('Deal(')
+          ..write('id: $id, ')
+          ..write('operatorPhone: $operatorPhone, ')
+          ..write('farmerPhone: $farmerPhone, ')
+          ..write('fasalInfoId: $fasalInfoId, ')
+          ..write('status: $status, ')
+          ..write('notes: $notes, ')
+          ..write('cropType: $cropType, ')
+          ..write('acres: $acres, ')
+          ..write('location: $location, ')
+          ..write('readyPercent: $readyPercent, ')
+          ..write('offerPrice: $offerPrice, ')
+          ..write('farmerName: $farmerName, ')
+          ..write('message: $message, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id,
+      operatorPhone,
+      farmerPhone,
+      fasalInfoId,
+      status,
+      notes,
+      cropType,
+      acres,
+      location,
+      readyPercent,
+      offerPrice,
+      farmerName,
+      message,
+      createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Deal &&
+          other.id == this.id &&
+          other.operatorPhone == this.operatorPhone &&
+          other.farmerPhone == this.farmerPhone &&
+          other.fasalInfoId == this.fasalInfoId &&
+          other.status == this.status &&
+          other.notes == this.notes &&
+          other.cropType == this.cropType &&
+          other.acres == this.acres &&
+          other.location == this.location &&
+          other.readyPercent == this.readyPercent &&
+          other.offerPrice == this.offerPrice &&
+          other.farmerName == this.farmerName &&
+          other.message == this.message &&
+          other.createdAt == this.createdAt);
+}
+
+class DealsCompanion extends UpdateCompanion<Deal> {
+  final Value<int> id;
+  final Value<String> operatorPhone;
+  final Value<String> farmerPhone;
+  final Value<int> fasalInfoId;
+  final Value<String> status;
+  final Value<String> notes;
+  final Value<String> cropType;
+  final Value<double> acres;
+  final Value<String> location;
+  final Value<double> readyPercent;
+  final Value<double> offerPrice;
+  final Value<String> farmerName;
+  final Value<String> message;
+  final Value<DateTime> createdAt;
+  const DealsCompanion({
+    this.id = const Value.absent(),
+    this.operatorPhone = const Value.absent(),
+    this.farmerPhone = const Value.absent(),
+    this.fasalInfoId = const Value.absent(),
+    this.status = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.cropType = const Value.absent(),
+    this.acres = const Value.absent(),
+    this.location = const Value.absent(),
+    this.readyPercent = const Value.absent(),
+    this.offerPrice = const Value.absent(),
+    this.farmerName = const Value.absent(),
+    this.message = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  DealsCompanion.insert({
+    this.id = const Value.absent(),
+    required String operatorPhone,
+    required String farmerPhone,
+    required int fasalInfoId,
+    this.status = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.cropType = const Value.absent(),
+    this.acres = const Value.absent(),
+    this.location = const Value.absent(),
+    this.readyPercent = const Value.absent(),
+    this.offerPrice = const Value.absent(),
+    this.farmerName = const Value.absent(),
+    this.message = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  })  : operatorPhone = Value(operatorPhone),
+        farmerPhone = Value(farmerPhone),
+        fasalInfoId = Value(fasalInfoId);
+  static Insertable<Deal> custom({
+    Expression<int>? id,
+    Expression<String>? operatorPhone,
+    Expression<String>? farmerPhone,
+    Expression<int>? fasalInfoId,
+    Expression<String>? status,
+    Expression<String>? notes,
+    Expression<String>? cropType,
+    Expression<double>? acres,
+    Expression<String>? location,
+    Expression<double>? readyPercent,
+    Expression<double>? offerPrice,
+    Expression<String>? farmerName,
+    Expression<String>? message,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (operatorPhone != null) 'operator_phone': operatorPhone,
+      if (farmerPhone != null) 'farmer_phone': farmerPhone,
+      if (fasalInfoId != null) 'fasal_info_id': fasalInfoId,
+      if (status != null) 'status': status,
+      if (notes != null) 'notes': notes,
+      if (cropType != null) 'crop_type': cropType,
+      if (acres != null) 'acres': acres,
+      if (location != null) 'location': location,
+      if (readyPercent != null) 'ready_percent': readyPercent,
+      if (offerPrice != null) 'offer_price': offerPrice,
+      if (farmerName != null) 'farmer_name': farmerName,
+      if (message != null) 'message': message,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  DealsCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? operatorPhone,
+      Value<String>? farmerPhone,
+      Value<int>? fasalInfoId,
+      Value<String>? status,
+      Value<String>? notes,
+      Value<String>? cropType,
+      Value<double>? acres,
+      Value<String>? location,
+      Value<double>? readyPercent,
+      Value<double>? offerPrice,
+      Value<String>? farmerName,
+      Value<String>? message,
+      Value<DateTime>? createdAt}) {
+    return DealsCompanion(
+      id: id ?? this.id,
+      operatorPhone: operatorPhone ?? this.operatorPhone,
+      farmerPhone: farmerPhone ?? this.farmerPhone,
+      fasalInfoId: fasalInfoId ?? this.fasalInfoId,
+      status: status ?? this.status,
+      notes: notes ?? this.notes,
+      cropType: cropType ?? this.cropType,
+      acres: acres ?? this.acres,
+      location: location ?? this.location,
+      readyPercent: readyPercent ?? this.readyPercent,
+      offerPrice: offerPrice ?? this.offerPrice,
+      farmerName: farmerName ?? this.farmerName,
+      message: message ?? this.message,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (operatorPhone.present) {
+      map['operator_phone'] = Variable<String>(operatorPhone.value);
+    }
+    if (farmerPhone.present) {
+      map['farmer_phone'] = Variable<String>(farmerPhone.value);
+    }
+    if (fasalInfoId.present) {
+      map['fasal_info_id'] = Variable<int>(fasalInfoId.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (cropType.present) {
+      map['crop_type'] = Variable<String>(cropType.value);
+    }
+    if (acres.present) {
+      map['acres'] = Variable<double>(acres.value);
+    }
+    if (location.present) {
+      map['location'] = Variable<String>(location.value);
+    }
+    if (readyPercent.present) {
+      map['ready_percent'] = Variable<double>(readyPercent.value);
+    }
+    if (offerPrice.present) {
+      map['offer_price'] = Variable<double>(offerPrice.value);
+    }
+    if (farmerName.present) {
+      map['farmer_name'] = Variable<String>(farmerName.value);
+    }
+    if (message.present) {
+      map['message'] = Variable<String>(message.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('DealsCompanion(')
+          ..write('id: $id, ')
+          ..write('operatorPhone: $operatorPhone, ')
+          ..write('farmerPhone: $farmerPhone, ')
+          ..write('fasalInfoId: $fasalInfoId, ')
+          ..write('status: $status, ')
+          ..write('notes: $notes, ')
+          ..write('cropType: $cropType, ')
+          ..write('acres: $acres, ')
+          ..write('location: $location, ')
+          ..write('readyPercent: $readyPercent, ')
+          ..write('offerPrice: $offerPrice, ')
+          ..write('farmerName: $farmerName, ')
+          ..write('message: $message, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -1333,6 +2583,14 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
   late final GeneratedColumn<DateTime> jobEndDate = GeneratedColumn<DateTime>(
       'job_end_date', aliasedName, true,
       type: DriftSqlType.dateTime, requiredDuringInsert: false);
+  static const VerificationMeta _dealIdMeta = const VerificationMeta('dealId');
+  @override
+  late final GeneratedColumn<int> dealId = GeneratedColumn<int>(
+      'deal_id', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES deals (id) ON DELETE SET NULL'));
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -1357,7 +2615,8 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
         notes,
         jobDate,
         jobStartDate,
-        jobEndDate
+        jobEndDate,
+        dealId
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1490,6 +2749,10 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
           jobEndDate.isAcceptableOrUnknown(
               data['job_end_date']!, _jobEndDateMeta));
     }
+    if (data.containsKey('deal_id')) {
+      context.handle(_dealIdMeta,
+          dealId.isAcceptableOrUnknown(data['deal_id']!, _dealIdMeta));
+    }
     return context;
   }
 
@@ -1545,6 +2808,8 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
           DriftSqlType.dateTime, data['${effectivePrefix}job_start_date']),
       jobEndDate: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}job_end_date']),
+      dealId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}deal_id']),
     );
   }
 
@@ -1578,6 +2843,7 @@ class Job extends DataClass implements Insertable<Job> {
   final DateTime jobDate;
   final DateTime? jobStartDate;
   final DateTime? jobEndDate;
+  final int? dealId;
   const Job(
       {required this.id,
       required this.userPhone,
@@ -1601,7 +2867,8 @@ class Job extends DataClass implements Insertable<Job> {
       required this.notes,
       required this.jobDate,
       this.jobStartDate,
-      this.jobEndDate});
+      this.jobEndDate,
+      this.dealId});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1633,6 +2900,9 @@ class Job extends DataClass implements Insertable<Job> {
     }
     if (!nullToAbsent || jobEndDate != null) {
       map['job_end_date'] = Variable<DateTime>(jobEndDate);
+    }
+    if (!nullToAbsent || dealId != null) {
+      map['deal_id'] = Variable<int>(dealId);
     }
     return map;
   }
@@ -1668,6 +2938,8 @@ class Job extends DataClass implements Insertable<Job> {
       jobEndDate: jobEndDate == null && nullToAbsent
           ? const Value.absent()
           : Value(jobEndDate),
+      dealId:
+          dealId == null && nullToAbsent ? const Value.absent() : Value(dealId),
     );
   }
 
@@ -1698,6 +2970,7 @@ class Job extends DataClass implements Insertable<Job> {
       jobDate: serializer.fromJson<DateTime>(json['jobDate']),
       jobStartDate: serializer.fromJson<DateTime?>(json['jobStartDate']),
       jobEndDate: serializer.fromJson<DateTime?>(json['jobEndDate']),
+      dealId: serializer.fromJson<int?>(json['dealId']),
     );
   }
   @override
@@ -1727,6 +3000,7 @@ class Job extends DataClass implements Insertable<Job> {
       'jobDate': serializer.toJson<DateTime>(jobDate),
       'jobStartDate': serializer.toJson<DateTime?>(jobStartDate),
       'jobEndDate': serializer.toJson<DateTime?>(jobEndDate),
+      'dealId': serializer.toJson<int?>(dealId),
     };
   }
 
@@ -1753,7 +3027,8 @@ class Job extends DataClass implements Insertable<Job> {
           String? notes,
           DateTime? jobDate,
           Value<DateTime?> jobStartDate = const Value.absent(),
-          Value<DateTime?> jobEndDate = const Value.absent()}) =>
+          Value<DateTime?> jobEndDate = const Value.absent(),
+          Value<int?> dealId = const Value.absent()}) =>
       Job(
         id: id ?? this.id,
         userPhone: userPhone ?? this.userPhone,
@@ -1779,6 +3054,7 @@ class Job extends DataClass implements Insertable<Job> {
         jobStartDate:
             jobStartDate.present ? jobStartDate.value : this.jobStartDate,
         jobEndDate: jobEndDate.present ? jobEndDate.value : this.jobEndDate,
+        dealId: dealId.present ? dealId.value : this.dealId,
       );
   @override
   String toString() {
@@ -1805,7 +3081,8 @@ class Job extends DataClass implements Insertable<Job> {
           ..write('notes: $notes, ')
           ..write('jobDate: $jobDate, ')
           ..write('jobStartDate: $jobStartDate, ')
-          ..write('jobEndDate: $jobEndDate')
+          ..write('jobEndDate: $jobEndDate, ')
+          ..write('dealId: $dealId')
           ..write(')'))
         .toString();
   }
@@ -1834,7 +3111,8 @@ class Job extends DataClass implements Insertable<Job> {
         notes,
         jobDate,
         jobStartDate,
-        jobEndDate
+        jobEndDate,
+        dealId
       ]);
   @override
   bool operator ==(Object other) =>
@@ -1862,7 +3140,8 @@ class Job extends DataClass implements Insertable<Job> {
           other.notes == this.notes &&
           other.jobDate == this.jobDate &&
           other.jobStartDate == this.jobStartDate &&
-          other.jobEndDate == this.jobEndDate);
+          other.jobEndDate == this.jobEndDate &&
+          other.dealId == this.dealId);
 }
 
 class JobsCompanion extends UpdateCompanion<Job> {
@@ -1889,6 +3168,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
   final Value<DateTime> jobDate;
   final Value<DateTime?> jobStartDate;
   final Value<DateTime?> jobEndDate;
+  final Value<int?> dealId;
   const JobsCompanion({
     this.id = const Value.absent(),
     this.userPhone = const Value.absent(),
@@ -1913,6 +3193,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
     this.jobDate = const Value.absent(),
     this.jobStartDate = const Value.absent(),
     this.jobEndDate = const Value.absent(),
+    this.dealId = const Value.absent(),
   });
   JobsCompanion.insert({
     this.id = const Value.absent(),
@@ -1938,6 +3219,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
     this.jobDate = const Value.absent(),
     this.jobStartDate = const Value.absent(),
     this.jobEndDate = const Value.absent(),
+    this.dealId = const Value.absent(),
   })  : userPhone = Value(userPhone),
         farmerId = Value(farmerId),
         cropType = Value(cropType),
@@ -1966,6 +3248,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
     Expression<DateTime>? jobDate,
     Expression<DateTime>? jobStartDate,
     Expression<DateTime>? jobEndDate,
+    Expression<int>? dealId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1991,6 +3274,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
       if (jobDate != null) 'job_date': jobDate,
       if (jobStartDate != null) 'job_start_date': jobStartDate,
       if (jobEndDate != null) 'job_end_date': jobEndDate,
+      if (dealId != null) 'deal_id': dealId,
     });
   }
 
@@ -2017,7 +3301,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
       Value<String>? notes,
       Value<DateTime>? jobDate,
       Value<DateTime?>? jobStartDate,
-      Value<DateTime?>? jobEndDate}) {
+      Value<DateTime?>? jobEndDate,
+      Value<int?>? dealId}) {
     return JobsCompanion(
       id: id ?? this.id,
       userPhone: userPhone ?? this.userPhone,
@@ -2042,6 +3327,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
       jobDate: jobDate ?? this.jobDate,
       jobStartDate: jobStartDate ?? this.jobStartDate,
       jobEndDate: jobEndDate ?? this.jobEndDate,
+      dealId: dealId ?? this.dealId,
     );
   }
 
@@ -2117,6 +3403,9 @@ class JobsCompanion extends UpdateCompanion<Job> {
     if (jobEndDate.present) {
       map['job_end_date'] = Variable<DateTime>(jobEndDate.value);
     }
+    if (dealId.present) {
+      map['deal_id'] = Variable<int>(dealId.value);
+    }
     return map;
   }
 
@@ -2145,7 +3434,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
           ..write('notes: $notes, ')
           ..write('jobDate: $jobDate, ')
           ..write('jobStartDate: $jobStartDate, ')
-          ..write('jobEndDate: $jobEndDate')
+          ..write('jobEndDate: $jobEndDate, ')
+          ..write('dealId: $dealId')
           ..write(')'))
         .toString();
   }
@@ -3852,979 +5142,6 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
   }
 }
 
-class $FasalInfoTable extends FasalInfo
-    with TableInfo<$FasalInfoTable, FasalInfoData> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $FasalInfoTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _farmerPhoneMeta =
-      const VerificationMeta('farmerPhone');
-  @override
-  late final GeneratedColumn<String> farmerPhone = GeneratedColumn<String>(
-      'farmer_phone', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _farmerNameMeta =
-      const VerificationMeta('farmerName');
-  @override
-  late final GeneratedColumn<String> farmerName = GeneratedColumn<String>(
-      'farmer_name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _cropTypeMeta =
-      const VerificationMeta('cropType');
-  @override
-  late final GeneratedColumn<String> cropType = GeneratedColumn<String>(
-      'crop_type', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _acresMeta = const VerificationMeta('acres');
-  @override
-  late final GeneratedColumn<double> acres = GeneratedColumn<double>(
-      'acres', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _readyPercentMeta =
-      const VerificationMeta('readyPercent');
-  @override
-  late final GeneratedColumn<double> readyPercent = GeneratedColumn<double>(
-      'ready_percent', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(0.0));
-  static const VerificationMeta _locationMeta =
-      const VerificationMeta('location');
-  @override
-  late final GeneratedColumn<String> location = GeneratedColumn<String>(
-      'location', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _photoPathMeta =
-      const VerificationMeta('photoPath');
-  @override
-  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
-      'photo_path', aliasedName, true,
-      type: DriftSqlType.string, requiredDuringInsert: false);
-  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
-  @override
-  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
-      'notes', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _isAvailableMeta =
-      const VerificationMeta('isAvailable');
-  @override
-  late final GeneratedColumn<bool> isAvailable = GeneratedColumn<bool>(
-      'is_available', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("is_available" IN (0, 1))'),
-      defaultValue: const Constant(true));
-  static const VerificationMeta _isDeletedMeta =
-      const VerificationMeta('isDeleted');
-  @override
-  late final GeneratedColumn<bool> isDeleted = GeneratedColumn<bool>(
-      'is_deleted', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('CHECK ("is_deleted" IN (0, 1))'),
-      defaultValue: const Constant(false));
-  static const VerificationMeta _deletedAtMeta =
-      const VerificationMeta('deletedAt');
-  @override
-  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
-      'deleted_at', aliasedName, true,
-      type: DriftSqlType.dateTime, requiredDuringInsert: false);
-  static const VerificationMeta _updatedAtMeta =
-      const VerificationMeta('updatedAt');
-  @override
-  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
-      'updated_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
-  @override
-  List<GeneratedColumn> get $columns => [
-        id,
-        farmerPhone,
-        farmerName,
-        cropType,
-        acres,
-        readyPercent,
-        location,
-        photoPath,
-        notes,
-        isAvailable,
-        isDeleted,
-        deletedAt,
-        updatedAt
-      ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'fasal_info';
-  @override
-  VerificationContext validateIntegrity(Insertable<FasalInfoData> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('farmer_phone')) {
-      context.handle(
-          _farmerPhoneMeta,
-          farmerPhone.isAcceptableOrUnknown(
-              data['farmer_phone']!, _farmerPhoneMeta));
-    } else if (isInserting) {
-      context.missing(_farmerPhoneMeta);
-    }
-    if (data.containsKey('farmer_name')) {
-      context.handle(
-          _farmerNameMeta,
-          farmerName.isAcceptableOrUnknown(
-              data['farmer_name']!, _farmerNameMeta));
-    } else if (isInserting) {
-      context.missing(_farmerNameMeta);
-    }
-    if (data.containsKey('crop_type')) {
-      context.handle(_cropTypeMeta,
-          cropType.isAcceptableOrUnknown(data['crop_type']!, _cropTypeMeta));
-    } else if (isInserting) {
-      context.missing(_cropTypeMeta);
-    }
-    if (data.containsKey('acres')) {
-      context.handle(
-          _acresMeta, acres.isAcceptableOrUnknown(data['acres']!, _acresMeta));
-    }
-    if (data.containsKey('ready_percent')) {
-      context.handle(
-          _readyPercentMeta,
-          readyPercent.isAcceptableOrUnknown(
-              data['ready_percent']!, _readyPercentMeta));
-    }
-    if (data.containsKey('location')) {
-      context.handle(_locationMeta,
-          location.isAcceptableOrUnknown(data['location']!, _locationMeta));
-    }
-    if (data.containsKey('photo_path')) {
-      context.handle(_photoPathMeta,
-          photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
-    }
-    if (data.containsKey('notes')) {
-      context.handle(
-          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
-    }
-    if (data.containsKey('is_available')) {
-      context.handle(
-          _isAvailableMeta,
-          isAvailable.isAcceptableOrUnknown(
-              data['is_available']!, _isAvailableMeta));
-    }
-    if (data.containsKey('is_deleted')) {
-      context.handle(_isDeletedMeta,
-          isDeleted.isAcceptableOrUnknown(data['is_deleted']!, _isDeletedMeta));
-    }
-    if (data.containsKey('deleted_at')) {
-      context.handle(_deletedAtMeta,
-          deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta));
-    }
-    if (data.containsKey('updated_at')) {
-      context.handle(_updatedAtMeta,
-          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  FasalInfoData map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return FasalInfoData(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      farmerPhone: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}farmer_phone'])!,
-      farmerName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}farmer_name'])!,
-      cropType: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}crop_type'])!,
-      acres: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}acres'])!,
-      readyPercent: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}ready_percent'])!,
-      location: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}location'])!,
-      photoPath: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
-      notes: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
-      isAvailable: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_available'])!,
-      isDeleted: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}is_deleted'])!,
-      deletedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}deleted_at']),
-      updatedAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
-    );
-  }
-
-  @override
-  $FasalInfoTable createAlias(String alias) {
-    return $FasalInfoTable(attachedDatabase, alias);
-  }
-}
-
-class FasalInfoData extends DataClass implements Insertable<FasalInfoData> {
-  final int id;
-  final String farmerPhone;
-  final String farmerName;
-  final String cropType;
-  final double acres;
-  final double readyPercent;
-  final String location;
-  final String? photoPath;
-  final String notes;
-  final bool isAvailable;
-  final bool isDeleted;
-  final DateTime? deletedAt;
-  final DateTime updatedAt;
-  const FasalInfoData(
-      {required this.id,
-      required this.farmerPhone,
-      required this.farmerName,
-      required this.cropType,
-      required this.acres,
-      required this.readyPercent,
-      required this.location,
-      this.photoPath,
-      required this.notes,
-      required this.isAvailable,
-      required this.isDeleted,
-      this.deletedAt,
-      required this.updatedAt});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['farmer_phone'] = Variable<String>(farmerPhone);
-    map['farmer_name'] = Variable<String>(farmerName);
-    map['crop_type'] = Variable<String>(cropType);
-    map['acres'] = Variable<double>(acres);
-    map['ready_percent'] = Variable<double>(readyPercent);
-    map['location'] = Variable<String>(location);
-    if (!nullToAbsent || photoPath != null) {
-      map['photo_path'] = Variable<String>(photoPath);
-    }
-    map['notes'] = Variable<String>(notes);
-    map['is_available'] = Variable<bool>(isAvailable);
-    map['is_deleted'] = Variable<bool>(isDeleted);
-    if (!nullToAbsent || deletedAt != null) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt);
-    }
-    map['updated_at'] = Variable<DateTime>(updatedAt);
-    return map;
-  }
-
-  FasalInfoCompanion toCompanion(bool nullToAbsent) {
-    return FasalInfoCompanion(
-      id: Value(id),
-      farmerPhone: Value(farmerPhone),
-      farmerName: Value(farmerName),
-      cropType: Value(cropType),
-      acres: Value(acres),
-      readyPercent: Value(readyPercent),
-      location: Value(location),
-      photoPath: photoPath == null && nullToAbsent
-          ? const Value.absent()
-          : Value(photoPath),
-      notes: Value(notes),
-      isAvailable: Value(isAvailable),
-      isDeleted: Value(isDeleted),
-      deletedAt: deletedAt == null && nullToAbsent
-          ? const Value.absent()
-          : Value(deletedAt),
-      updatedAt: Value(updatedAt),
-    );
-  }
-
-  factory FasalInfoData.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return FasalInfoData(
-      id: serializer.fromJson<int>(json['id']),
-      farmerPhone: serializer.fromJson<String>(json['farmerPhone']),
-      farmerName: serializer.fromJson<String>(json['farmerName']),
-      cropType: serializer.fromJson<String>(json['cropType']),
-      acres: serializer.fromJson<double>(json['acres']),
-      readyPercent: serializer.fromJson<double>(json['readyPercent']),
-      location: serializer.fromJson<String>(json['location']),
-      photoPath: serializer.fromJson<String?>(json['photoPath']),
-      notes: serializer.fromJson<String>(json['notes']),
-      isAvailable: serializer.fromJson<bool>(json['isAvailable']),
-      isDeleted: serializer.fromJson<bool>(json['isDeleted']),
-      deletedAt: serializer.fromJson<DateTime?>(json['deletedAt']),
-      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'farmerPhone': serializer.toJson<String>(farmerPhone),
-      'farmerName': serializer.toJson<String>(farmerName),
-      'cropType': serializer.toJson<String>(cropType),
-      'acres': serializer.toJson<double>(acres),
-      'readyPercent': serializer.toJson<double>(readyPercent),
-      'location': serializer.toJson<String>(location),
-      'photoPath': serializer.toJson<String?>(photoPath),
-      'notes': serializer.toJson<String>(notes),
-      'isAvailable': serializer.toJson<bool>(isAvailable),
-      'isDeleted': serializer.toJson<bool>(isDeleted),
-      'deletedAt': serializer.toJson<DateTime?>(deletedAt),
-      'updatedAt': serializer.toJson<DateTime>(updatedAt),
-    };
-  }
-
-  FasalInfoData copyWith(
-          {int? id,
-          String? farmerPhone,
-          String? farmerName,
-          String? cropType,
-          double? acres,
-          double? readyPercent,
-          String? location,
-          Value<String?> photoPath = const Value.absent(),
-          String? notes,
-          bool? isAvailable,
-          bool? isDeleted,
-          Value<DateTime?> deletedAt = const Value.absent(),
-          DateTime? updatedAt}) =>
-      FasalInfoData(
-        id: id ?? this.id,
-        farmerPhone: farmerPhone ?? this.farmerPhone,
-        farmerName: farmerName ?? this.farmerName,
-        cropType: cropType ?? this.cropType,
-        acres: acres ?? this.acres,
-        readyPercent: readyPercent ?? this.readyPercent,
-        location: location ?? this.location,
-        photoPath: photoPath.present ? photoPath.value : this.photoPath,
-        notes: notes ?? this.notes,
-        isAvailable: isAvailable ?? this.isAvailable,
-        isDeleted: isDeleted ?? this.isDeleted,
-        deletedAt: deletedAt.present ? deletedAt.value : this.deletedAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-      );
-  @override
-  String toString() {
-    return (StringBuffer('FasalInfoData(')
-          ..write('id: $id, ')
-          ..write('farmerPhone: $farmerPhone, ')
-          ..write('farmerName: $farmerName, ')
-          ..write('cropType: $cropType, ')
-          ..write('acres: $acres, ')
-          ..write('readyPercent: $readyPercent, ')
-          ..write('location: $location, ')
-          ..write('photoPath: $photoPath, ')
-          ..write('notes: $notes, ')
-          ..write('isAvailable: $isAvailable, ')
-          ..write('isDeleted: $isDeleted, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-      id,
-      farmerPhone,
-      farmerName,
-      cropType,
-      acres,
-      readyPercent,
-      location,
-      photoPath,
-      notes,
-      isAvailable,
-      isDeleted,
-      deletedAt,
-      updatedAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is FasalInfoData &&
-          other.id == this.id &&
-          other.farmerPhone == this.farmerPhone &&
-          other.farmerName == this.farmerName &&
-          other.cropType == this.cropType &&
-          other.acres == this.acres &&
-          other.readyPercent == this.readyPercent &&
-          other.location == this.location &&
-          other.photoPath == this.photoPath &&
-          other.notes == this.notes &&
-          other.isAvailable == this.isAvailable &&
-          other.isDeleted == this.isDeleted &&
-          other.deletedAt == this.deletedAt &&
-          other.updatedAt == this.updatedAt);
-}
-
-class FasalInfoCompanion extends UpdateCompanion<FasalInfoData> {
-  final Value<int> id;
-  final Value<String> farmerPhone;
-  final Value<String> farmerName;
-  final Value<String> cropType;
-  final Value<double> acres;
-  final Value<double> readyPercent;
-  final Value<String> location;
-  final Value<String?> photoPath;
-  final Value<String> notes;
-  final Value<bool> isAvailable;
-  final Value<bool> isDeleted;
-  final Value<DateTime?> deletedAt;
-  final Value<DateTime> updatedAt;
-  const FasalInfoCompanion({
-    this.id = const Value.absent(),
-    this.farmerPhone = const Value.absent(),
-    this.farmerName = const Value.absent(),
-    this.cropType = const Value.absent(),
-    this.acres = const Value.absent(),
-    this.readyPercent = const Value.absent(),
-    this.location = const Value.absent(),
-    this.photoPath = const Value.absent(),
-    this.notes = const Value.absent(),
-    this.isAvailable = const Value.absent(),
-    this.isDeleted = const Value.absent(),
-    this.deletedAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-  });
-  FasalInfoCompanion.insert({
-    this.id = const Value.absent(),
-    required String farmerPhone,
-    required String farmerName,
-    required String cropType,
-    this.acres = const Value.absent(),
-    this.readyPercent = const Value.absent(),
-    this.location = const Value.absent(),
-    this.photoPath = const Value.absent(),
-    this.notes = const Value.absent(),
-    this.isAvailable = const Value.absent(),
-    this.isDeleted = const Value.absent(),
-    this.deletedAt = const Value.absent(),
-    this.updatedAt = const Value.absent(),
-  })  : farmerPhone = Value(farmerPhone),
-        farmerName = Value(farmerName),
-        cropType = Value(cropType);
-  static Insertable<FasalInfoData> custom({
-    Expression<int>? id,
-    Expression<String>? farmerPhone,
-    Expression<String>? farmerName,
-    Expression<String>? cropType,
-    Expression<double>? acres,
-    Expression<double>? readyPercent,
-    Expression<String>? location,
-    Expression<String>? photoPath,
-    Expression<String>? notes,
-    Expression<bool>? isAvailable,
-    Expression<bool>? isDeleted,
-    Expression<DateTime>? deletedAt,
-    Expression<DateTime>? updatedAt,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (farmerPhone != null) 'farmer_phone': farmerPhone,
-      if (farmerName != null) 'farmer_name': farmerName,
-      if (cropType != null) 'crop_type': cropType,
-      if (acres != null) 'acres': acres,
-      if (readyPercent != null) 'ready_percent': readyPercent,
-      if (location != null) 'location': location,
-      if (photoPath != null) 'photo_path': photoPath,
-      if (notes != null) 'notes': notes,
-      if (isAvailable != null) 'is_available': isAvailable,
-      if (isDeleted != null) 'is_deleted': isDeleted,
-      if (deletedAt != null) 'deleted_at': deletedAt,
-      if (updatedAt != null) 'updated_at': updatedAt,
-    });
-  }
-
-  FasalInfoCompanion copyWith(
-      {Value<int>? id,
-      Value<String>? farmerPhone,
-      Value<String>? farmerName,
-      Value<String>? cropType,
-      Value<double>? acres,
-      Value<double>? readyPercent,
-      Value<String>? location,
-      Value<String?>? photoPath,
-      Value<String>? notes,
-      Value<bool>? isAvailable,
-      Value<bool>? isDeleted,
-      Value<DateTime?>? deletedAt,
-      Value<DateTime>? updatedAt}) {
-    return FasalInfoCompanion(
-      id: id ?? this.id,
-      farmerPhone: farmerPhone ?? this.farmerPhone,
-      farmerName: farmerName ?? this.farmerName,
-      cropType: cropType ?? this.cropType,
-      acres: acres ?? this.acres,
-      readyPercent: readyPercent ?? this.readyPercent,
-      location: location ?? this.location,
-      photoPath: photoPath ?? this.photoPath,
-      notes: notes ?? this.notes,
-      isAvailable: isAvailable ?? this.isAvailable,
-      isDeleted: isDeleted ?? this.isDeleted,
-      deletedAt: deletedAt ?? this.deletedAt,
-      updatedAt: updatedAt ?? this.updatedAt,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (farmerPhone.present) {
-      map['farmer_phone'] = Variable<String>(farmerPhone.value);
-    }
-    if (farmerName.present) {
-      map['farmer_name'] = Variable<String>(farmerName.value);
-    }
-    if (cropType.present) {
-      map['crop_type'] = Variable<String>(cropType.value);
-    }
-    if (acres.present) {
-      map['acres'] = Variable<double>(acres.value);
-    }
-    if (readyPercent.present) {
-      map['ready_percent'] = Variable<double>(readyPercent.value);
-    }
-    if (location.present) {
-      map['location'] = Variable<String>(location.value);
-    }
-    if (photoPath.present) {
-      map['photo_path'] = Variable<String>(photoPath.value);
-    }
-    if (notes.present) {
-      map['notes'] = Variable<String>(notes.value);
-    }
-    if (isAvailable.present) {
-      map['is_available'] = Variable<bool>(isAvailable.value);
-    }
-    if (isDeleted.present) {
-      map['is_deleted'] = Variable<bool>(isDeleted.value);
-    }
-    if (deletedAt.present) {
-      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
-    }
-    if (updatedAt.present) {
-      map['updated_at'] = Variable<DateTime>(updatedAt.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('FasalInfoCompanion(')
-          ..write('id: $id, ')
-          ..write('farmerPhone: $farmerPhone, ')
-          ..write('farmerName: $farmerName, ')
-          ..write('cropType: $cropType, ')
-          ..write('acres: $acres, ')
-          ..write('readyPercent: $readyPercent, ')
-          ..write('location: $location, ')
-          ..write('photoPath: $photoPath, ')
-          ..write('notes: $notes, ')
-          ..write('isAvailable: $isAvailable, ')
-          ..write('isDeleted: $isDeleted, ')
-          ..write('deletedAt: $deletedAt, ')
-          ..write('updatedAt: $updatedAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
-class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $DealsTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _idMeta = const VerificationMeta('id');
-  @override
-  late final GeneratedColumn<int> id = GeneratedColumn<int>(
-      'id', aliasedName, false,
-      hasAutoIncrement: true,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultConstraints:
-          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
-  static const VerificationMeta _operatorPhoneMeta =
-      const VerificationMeta('operatorPhone');
-  @override
-  late final GeneratedColumn<String> operatorPhone = GeneratedColumn<String>(
-      'operator_phone', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _farmerPhoneMeta =
-      const VerificationMeta('farmerPhone');
-  @override
-  late final GeneratedColumn<String> farmerPhone = GeneratedColumn<String>(
-      'farmer_phone', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _fasalInfoIdMeta =
-      const VerificationMeta('fasalInfoId');
-  @override
-  late final GeneratedColumn<int> fasalInfoId = GeneratedColumn<int>(
-      'fasal_info_id', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: true,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'REFERENCES fasal_info (id) ON DELETE SET NULL'));
-  static const VerificationMeta _statusMeta = const VerificationMeta('status');
-  @override
-  late final GeneratedColumn<String> status = GeneratedColumn<String>(
-      'status', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant('pending'));
-  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
-  @override
-  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
-      'notes', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(''));
-  static const VerificationMeta _createdAtMeta =
-      const VerificationMeta('createdAt');
-  @override
-  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
-      'created_at', aliasedName, false,
-      type: DriftSqlType.dateTime,
-      requiredDuringInsert: false,
-      defaultValue: currentDateAndTime);
-  @override
-  List<GeneratedColumn> get $columns =>
-      [id, operatorPhone, farmerPhone, fasalInfoId, status, notes, createdAt];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'deals';
-  @override
-  VerificationContext validateIntegrity(Insertable<Deal> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('id')) {
-      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
-    }
-    if (data.containsKey('operator_phone')) {
-      context.handle(
-          _operatorPhoneMeta,
-          operatorPhone.isAcceptableOrUnknown(
-              data['operator_phone']!, _operatorPhoneMeta));
-    } else if (isInserting) {
-      context.missing(_operatorPhoneMeta);
-    }
-    if (data.containsKey('farmer_phone')) {
-      context.handle(
-          _farmerPhoneMeta,
-          farmerPhone.isAcceptableOrUnknown(
-              data['farmer_phone']!, _farmerPhoneMeta));
-    } else if (isInserting) {
-      context.missing(_farmerPhoneMeta);
-    }
-    if (data.containsKey('fasal_info_id')) {
-      context.handle(
-          _fasalInfoIdMeta,
-          fasalInfoId.isAcceptableOrUnknown(
-              data['fasal_info_id']!, _fasalInfoIdMeta));
-    } else if (isInserting) {
-      context.missing(_fasalInfoIdMeta);
-    }
-    if (data.containsKey('status')) {
-      context.handle(_statusMeta,
-          status.isAcceptableOrUnknown(data['status']!, _statusMeta));
-    }
-    if (data.containsKey('notes')) {
-      context.handle(
-          _notesMeta, notes.isAcceptableOrUnknown(data['notes']!, _notesMeta));
-    }
-    if (data.containsKey('created_at')) {
-      context.handle(_createdAtMeta,
-          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {id};
-  @override
-  Deal map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return Deal(
-      id: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
-      operatorPhone: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}operator_phone'])!,
-      farmerPhone: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}farmer_phone'])!,
-      fasalInfoId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}fasal_info_id'])!,
-      status: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
-      notes: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
-      createdAt: attachedDatabase.typeMapping
-          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
-    );
-  }
-
-  @override
-  $DealsTable createAlias(String alias) {
-    return $DealsTable(attachedDatabase, alias);
-  }
-}
-
-class Deal extends DataClass implements Insertable<Deal> {
-  final int id;
-  final String operatorPhone;
-  final String farmerPhone;
-  final int fasalInfoId;
-  final String status;
-  final String notes;
-  final DateTime createdAt;
-  const Deal(
-      {required this.id,
-      required this.operatorPhone,
-      required this.farmerPhone,
-      required this.fasalInfoId,
-      required this.status,
-      required this.notes,
-      required this.createdAt});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['id'] = Variable<int>(id);
-    map['operator_phone'] = Variable<String>(operatorPhone);
-    map['farmer_phone'] = Variable<String>(farmerPhone);
-    map['fasal_info_id'] = Variable<int>(fasalInfoId);
-    map['status'] = Variable<String>(status);
-    map['notes'] = Variable<String>(notes);
-    map['created_at'] = Variable<DateTime>(createdAt);
-    return map;
-  }
-
-  DealsCompanion toCompanion(bool nullToAbsent) {
-    return DealsCompanion(
-      id: Value(id),
-      operatorPhone: Value(operatorPhone),
-      farmerPhone: Value(farmerPhone),
-      fasalInfoId: Value(fasalInfoId),
-      status: Value(status),
-      notes: Value(notes),
-      createdAt: Value(createdAt),
-    );
-  }
-
-  factory Deal.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return Deal(
-      id: serializer.fromJson<int>(json['id']),
-      operatorPhone: serializer.fromJson<String>(json['operatorPhone']),
-      farmerPhone: serializer.fromJson<String>(json['farmerPhone']),
-      fasalInfoId: serializer.fromJson<int>(json['fasalInfoId']),
-      status: serializer.fromJson<String>(json['status']),
-      notes: serializer.fromJson<String>(json['notes']),
-      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'id': serializer.toJson<int>(id),
-      'operatorPhone': serializer.toJson<String>(operatorPhone),
-      'farmerPhone': serializer.toJson<String>(farmerPhone),
-      'fasalInfoId': serializer.toJson<int>(fasalInfoId),
-      'status': serializer.toJson<String>(status),
-      'notes': serializer.toJson<String>(notes),
-      'createdAt': serializer.toJson<DateTime>(createdAt),
-    };
-  }
-
-  Deal copyWith(
-          {int? id,
-          String? operatorPhone,
-          String? farmerPhone,
-          int? fasalInfoId,
-          String? status,
-          String? notes,
-          DateTime? createdAt}) =>
-      Deal(
-        id: id ?? this.id,
-        operatorPhone: operatorPhone ?? this.operatorPhone,
-        farmerPhone: farmerPhone ?? this.farmerPhone,
-        fasalInfoId: fasalInfoId ?? this.fasalInfoId,
-        status: status ?? this.status,
-        notes: notes ?? this.notes,
-        createdAt: createdAt ?? this.createdAt,
-      );
-  @override
-  String toString() {
-    return (StringBuffer('Deal(')
-          ..write('id: $id, ')
-          ..write('operatorPhone: $operatorPhone, ')
-          ..write('farmerPhone: $farmerPhone, ')
-          ..write('fasalInfoId: $fasalInfoId, ')
-          ..write('status: $status, ')
-          ..write('notes: $notes, ')
-          ..write('createdAt: $createdAt')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-      id, operatorPhone, farmerPhone, fasalInfoId, status, notes, createdAt);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is Deal &&
-          other.id == this.id &&
-          other.operatorPhone == this.operatorPhone &&
-          other.farmerPhone == this.farmerPhone &&
-          other.fasalInfoId == this.fasalInfoId &&
-          other.status == this.status &&
-          other.notes == this.notes &&
-          other.createdAt == this.createdAt);
-}
-
-class DealsCompanion extends UpdateCompanion<Deal> {
-  final Value<int> id;
-  final Value<String> operatorPhone;
-  final Value<String> farmerPhone;
-  final Value<int> fasalInfoId;
-  final Value<String> status;
-  final Value<String> notes;
-  final Value<DateTime> createdAt;
-  const DealsCompanion({
-    this.id = const Value.absent(),
-    this.operatorPhone = const Value.absent(),
-    this.farmerPhone = const Value.absent(),
-    this.fasalInfoId = const Value.absent(),
-    this.status = const Value.absent(),
-    this.notes = const Value.absent(),
-    this.createdAt = const Value.absent(),
-  });
-  DealsCompanion.insert({
-    this.id = const Value.absent(),
-    required String operatorPhone,
-    required String farmerPhone,
-    required int fasalInfoId,
-    this.status = const Value.absent(),
-    this.notes = const Value.absent(),
-    this.createdAt = const Value.absent(),
-  })  : operatorPhone = Value(operatorPhone),
-        farmerPhone = Value(farmerPhone),
-        fasalInfoId = Value(fasalInfoId);
-  static Insertable<Deal> custom({
-    Expression<int>? id,
-    Expression<String>? operatorPhone,
-    Expression<String>? farmerPhone,
-    Expression<int>? fasalInfoId,
-    Expression<String>? status,
-    Expression<String>? notes,
-    Expression<DateTime>? createdAt,
-  }) {
-    return RawValuesInsertable({
-      if (id != null) 'id': id,
-      if (operatorPhone != null) 'operator_phone': operatorPhone,
-      if (farmerPhone != null) 'farmer_phone': farmerPhone,
-      if (fasalInfoId != null) 'fasal_info_id': fasalInfoId,
-      if (status != null) 'status': status,
-      if (notes != null) 'notes': notes,
-      if (createdAt != null) 'created_at': createdAt,
-    });
-  }
-
-  DealsCompanion copyWith(
-      {Value<int>? id,
-      Value<String>? operatorPhone,
-      Value<String>? farmerPhone,
-      Value<int>? fasalInfoId,
-      Value<String>? status,
-      Value<String>? notes,
-      Value<DateTime>? createdAt}) {
-    return DealsCompanion(
-      id: id ?? this.id,
-      operatorPhone: operatorPhone ?? this.operatorPhone,
-      farmerPhone: farmerPhone ?? this.farmerPhone,
-      fasalInfoId: fasalInfoId ?? this.fasalInfoId,
-      status: status ?? this.status,
-      notes: notes ?? this.notes,
-      createdAt: createdAt ?? this.createdAt,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (id.present) {
-      map['id'] = Variable<int>(id.value);
-    }
-    if (operatorPhone.present) {
-      map['operator_phone'] = Variable<String>(operatorPhone.value);
-    }
-    if (farmerPhone.present) {
-      map['farmer_phone'] = Variable<String>(farmerPhone.value);
-    }
-    if (fasalInfoId.present) {
-      map['fasal_info_id'] = Variable<int>(fasalInfoId.value);
-    }
-    if (status.present) {
-      map['status'] = Variable<String>(status.value);
-    }
-    if (notes.present) {
-      map['notes'] = Variable<String>(notes.value);
-    }
-    if (createdAt.present) {
-      map['created_at'] = Variable<DateTime>(createdAt.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('DealsCompanion(')
-          ..write('id: $id, ')
-          ..write('operatorPhone: $operatorPhone, ')
-          ..write('farmerPhone: $farmerPhone, ')
-          ..write('fasalInfoId: $fasalInfoId, ')
-          ..write('status: $status, ')
-          ..write('notes: $notes, ')
-          ..write('createdAt: $createdAt')
-          ..write(')'))
-        .toString();
-  }
-}
-
 class $ReviewsTable extends Reviews with TableInfo<$ReviewsTable, Review> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -5187,13 +5504,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   late final $FarmersTable farmers = $FarmersTable(this);
   late final $WorkersTable workers = $WorkersTable(this);
+  late final $FasalInfoTable fasalInfo = $FasalInfoTable(this);
+  late final $DealsTable deals = $DealsTable(this);
   late final $JobsTable jobs = $JobsTable(this);
   late final $JobWorkersTable jobWorkers = $JobWorkersTable(this);
   late final $MachinePartsTable machineParts = $MachinePartsTable(this);
   late final $WorkerPaymentsTable workerPayments = $WorkerPaymentsTable(this);
   late final $FarmerPaymentsTable farmerPayments = $FarmerPaymentsTable(this);
-  late final $FasalInfoTable fasalInfo = $FasalInfoTable(this);
-  late final $DealsTable deals = $DealsTable(this);
   late final $ReviewsTable reviews = $ReviewsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -5202,23 +5519,37 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   List<DatabaseSchemaEntity> get allSchemaEntities => [
         farmers,
         workers,
+        fasalInfo,
+        deals,
         jobs,
         jobWorkers,
         machineParts,
         workerPayments,
         farmerPayments,
-        fasalInfo,
-        deals,
         reviews
       ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules(
         [
           WritePropagation(
+            on: TableUpdateQuery.onTableName('fasal_info',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('deals', kind: UpdateKind.update),
+            ],
+          ),
+          WritePropagation(
             on: TableUpdateQuery.onTableName('farmers',
                 limitUpdateKind: UpdateKind.delete),
             result: [
               TableUpdate('jobs', kind: UpdateKind.delete),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('deals',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('jobs', kind: UpdateKind.update),
             ],
           ),
           WritePropagation(
@@ -5268,13 +5599,6 @@ abstract class _$AppDatabase extends GeneratedDatabase {
                 limitUpdateKind: UpdateKind.delete),
             result: [
               TableUpdate('farmer_payments', kind: UpdateKind.update),
-            ],
-          ),
-          WritePropagation(
-            on: TableUpdateQuery.onTableName('fasal_info',
-                limitUpdateKind: UpdateKind.delete),
-            result: [
-              TableUpdate('deals', kind: UpdateKind.update),
             ],
           ),
         ],

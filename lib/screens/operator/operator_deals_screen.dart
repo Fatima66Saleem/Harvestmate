@@ -6,6 +6,9 @@ import '../../db/database_instance.dart';
 import '../../db/database.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../utils/language_manager.dart';
+import '../../utils/auth_session.dart';
+import '../../utils/deal_helper.dart';
+import '../../widgets/voice_text_field.dart';
 import '../../utils/data_sync_notifier.dart';
 
 // Phone number extension
@@ -41,6 +44,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
 
   Map<String, File?> _farmerProfilePics = {};
   File? _operatorProfilePic;
+  Set<int> _dealsWithJobs = {};
 
   // ==================== LANGUAGE-AWARE GETTERS ====================
 
@@ -58,7 +62,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
 
   Future<void> _loadOperatorProfile() async {
     final prefs = await SharedPreferences.getInstance();
-    final phone = prefs.getString('phone') ?? '';
+    final phone = await AuthSession.operatorPhoneKey();
     final name = prefs.getString('name') ?? '';
     final picKey = 'operator_profile_pic_$phone';
     final picPath = prefs.getString(picKey);
@@ -137,12 +141,19 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
       final allDeals = await appDatabase.getAllDeals();
       final allFasals = await appDatabase.getAllFasalInfo();
       final allReviews = await appDatabase.getAllReviews();
+      final operatorJobs = _operatorPhone.isNotEmpty
+          ? await appDatabase.getAllJobs(_operatorPhone)
+          : <Job>[];
 
       if (mounted) {
         setState(() {
           _allDeals = allDeals.where((d) => d.operatorPhone == _operatorPhone).toList();
           _allFasals = allFasals;
           _allReviews = allReviews;
+          _dealsWithJobs = operatorJobs
+              .where((j) => j.dealId != null)
+              .map((j) => j.dealId!)
+              .toSet();
           _isLoading = false;
         });
         await _loadAllFarmerProfilePics();
@@ -305,6 +316,42 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     final match = regex.firstMatch(notes);
     if (match != null) return match.group(1)!;
     return '0';
+  }
+
+  String _dealPrice(Deal deal) {
+    if (deal.offerPrice > 0) return deal.offerPrice.toStringAsFixed(0);
+    final fasal = _getFasalInfo(deal.fasalInfoId);
+    return DealHelper.details(deal, fasal: fasal).displayPrice;
+  }
+
+  Future<void> _createJobFromDeal(Deal deal) async {
+    try {
+      final jobId = await DealHelper.createJobFromDeal(deal);
+      if (!mounted) return;
+      if (jobId != null) {
+        await _loadData();
+        dataSyncNotifier.notifyDataChanged(screenName: 'OperatorDealsScreen');
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_t('Job created from deal!', 'سودے سے کام بن گیا!', 'Deal se kaam ban gaya!')),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(_t('Could not create job', 'کام نہیں بن سکا', 'Kaam nahi ban saka')),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        );
+      }
+    }
   }
 
   Review? _getOperatorReviewForFarmer(String farmerPhone) {
@@ -615,12 +662,21 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   void _undoDelete() async {
     if (_lastDeletedDeal == null) return;
     try {
+      final d = _lastDeletedDeal!;
       await appDatabase.insertDeal(DealsCompanion(
-        operatorPhone: Value(_operatorPhone),
-        farmerPhone: Value(_lastDeletedDeal!.farmerPhone),
-        fasalInfoId: Value(_lastDeletedDeal!.fasalInfoId),
-        status: Value(_lastDeletedDeal!.status),
-        notes: Value(_lastDeletedDeal!.notes),
+        operatorPhone: Value(d.operatorPhone),
+        farmerPhone: Value(d.farmerPhone),
+        fasalInfoId: Value(d.fasalInfoId),
+        status: Value(d.status),
+        notes: Value(d.notes),
+        cropType: Value(d.cropType),
+        acres: Value(d.acres),
+        location: Value(d.location),
+        readyPercent: Value(d.readyPercent),
+        offerPrice: Value(d.offerPrice),
+        farmerName: Value(d.farmerName),
+        message: Value(d.message),
+        createdAt: Value(d.createdAt),
       ));
       await _loadData();
       if (mounted) {
@@ -949,7 +1005,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                           style: TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: Colors.amber[800])),
                     ),
                     const SizedBox(height: 16),
-                    TextField(
+                    VoiceTextField(
                       controller: TextEditingController(text: comment),
                       onChanged: (value) => comment = value,
                       maxLines: 2,
@@ -1155,7 +1211,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                   itemCount: filteredDeals.length,
                   itemBuilder: (context, index) {
                     final deal = filteredDeals[index];
-                    final price = _parsePriceFromNotes(deal.notes);
+                    final price = _dealPrice(deal);
                     final fasal = _getFasalInfo(deal.fasalInfoId);
                     final isDeleted = fasal == null || fasal.isDeleted;
                     final cropDisplay = _getCropDisplayText(deal.fasalInfoId);
@@ -1352,6 +1408,38 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                 ),
                                 if (deal.status == 'accepted') ...[
                                   const SizedBox(height: 12),
+                                  if (!_dealsWithJobs.contains(deal.id))
+                                    SizedBox(
+                                      width: double.infinity,
+                                      child: ElevatedButton.icon(
+                                        onPressed: () => _createJobFromDeal(deal),
+                                        icon: const Icon(Icons.work_outline_rounded, size: 16),
+                                        label: Text(_t('Create Job', 'کام بنائیں', 'Kaam Banayein'),
+                                            style: const TextStyle(fontSize: 12)),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: primary,
+                                          foregroundColor: Colors.white,
+                                          padding: const EdgeInsets.symmetric(vertical: 10),
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(8),
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  else
+                                    Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.check_circle, size: 14, color: Colors.green[600]),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            _t('Job created', 'کام بن چکا', 'Kaam ban chuka'),
+                                            style: TextStyle(fontSize: 11, color: Colors.green[700]),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   Row(
                                     children: [
                                       Expanded(

@@ -7,12 +7,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
+import '../../widgets/voice_text_field.dart';
 import '../../utils/data_sync_notifier.dart';
 import '../../utils/person_photo_helper.dart';
 import '../../utils/whatsapp_helper.dart';
 import '../../widgets/phone_field_actions.dart';
-import '../../main.dart';
+import '../../widgets/worker_qr_sheet.dart';
 import '../../db/database_instance.dart';
+import '../../utils/auth_session.dart';
 import 'qr_scanner_screen.dart';
 
 class FarmersScreen extends StatefulWidget {
@@ -63,7 +65,8 @@ class _FarmersScreenState extends State<FarmersScreen>
   Future<void> _loadUserPhone() async {
     final prefs = await SharedPreferences.getInstance();
     if (mounted) {
-      setState(() => _userPhone = prefs.getString('phone') ?? '');
+      final phone = await AuthSession.operatorPhoneKey();
+      setState(() => _userPhone = phone);
     }
   }
 
@@ -185,6 +188,19 @@ class _FarmersScreenState extends State<FarmersScreen>
     return {'jobs': farmerJobs, 'payments': payments};
   }
 
+  void _showFarmerQr(Farmer farmer) {
+    File? photo;
+    if (farmer.photoPath != null && farmer.photoPath!.isNotEmpty) {
+      final f = File(farmer.photoPath!);
+      if (f.existsSync()) photo = f;
+    }
+    showFarmerQrFromRecord(
+      context: context,
+      farmer: farmer,
+      profilePhoto: photo,
+    );
+  }
+
   // ==================== ADD/EDIT FARMER DIALOG ====================
   void _showAddFarmerDialog({Farmer? farmer}) {
     final nameController = TextEditingController(text: farmer?.name ?? '');
@@ -269,7 +285,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                       const SizedBox(height: 20),
 
                       // 1. NAME FIELD
-                      TextField(
+                      VoiceTextField(
                         controller: nameController,
                         textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                         decoration: InputDecoration(
@@ -351,7 +367,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                         children: [
                           Directionality(
                             textDirection: TextDirection.ltr,
-                            child: TextField(
+                            child: VoiceTextField(
                               controller: whatsappController,
                               keyboardType: TextInputType.text,
                               textAlign: TextAlign.left,
@@ -397,7 +413,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                       const SizedBox(height: 16),
 
                       // 4. ADDRESS FIELD
-                      TextField(
+                      VoiceTextField(
                         controller: addressController,
                         textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                         decoration: InputDecoration(
@@ -1007,7 +1023,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                   decoration: BoxDecoration(
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 2))],
                   ),
-                  child: TextField(
+                  child: VoiceTextField(
                     controller: _searchController,
                     onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
                     textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -1178,6 +1194,14 @@ class _FarmersScreenState extends State<FarmersScreen>
                                                     ],
                                                   ),
                                                 ),
+                                                IconButton(
+                                                  onPressed: () => _showFarmerQr(farmer),
+                                                  icon: Icon(Icons.qr_code_2_rounded, color: cardColor, size: 20),
+                                                  padding: EdgeInsets.zero,
+                                                  constraints: const BoxConstraints(),
+                                                  tooltip: _t('Farmer QR', 'کسان QR', 'Kisan QR'),
+                                                ),
+                                                const SizedBox(width: 4),
                                                 IconButton(
                                                   onPressed: () => _showAddFarmerDialog(farmer: farmer),
                                                   icon: Icon(Icons.edit_rounded, color: cardColor, size: 20),

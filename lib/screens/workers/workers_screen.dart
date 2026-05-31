@@ -1,17 +1,19 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
+import '../../widgets/voice_text_field.dart';
 import '../../utils/whatsapp_helper.dart';
 import '../../utils/person_photo_helper.dart';
 import '../../widgets/phone_field_actions.dart';
+import '../../utils/worker_balance_helper.dart';
+import '../../widgets/worker_qr_sheet.dart';
 import '../../db/database_instance.dart';
+import '../../utils/auth_session.dart';
 import 'worker_qr_scanner_screen.dart';
 
 class WorkersScreen extends StatefulWidget {
@@ -63,8 +65,8 @@ class _WorkersScreenState extends State<WorkersScreen>
   }
 
   Future<void> _loadUserPhone() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) setState(() => _userPhone = prefs.getString('phone') ?? '');
+    final phone = await AuthSession.operatorPhoneKey();
+    if (mounted) setState(() => _userPhone = phone);
   }
 
   Future<void> _loadLanguage() async {
@@ -192,97 +194,20 @@ class _WorkersScreenState extends State<WorkersScreen>
     );
   }
 
-  // ==================== QR CODE DIALOG ====================
-  void _showQRCodeDialog(Worker worker, String displayPhone, bool isDark) {
-    final contact = _whatsappContact(worker);
-    final waUrl = WhatsAppHelper.resolveWaMeUrl(contact) ?? 'https://wa.me/${WhatsAppHelper.normalizePakistanPhone(contact)}';
-
-    showDialog(
+  // ==================== QR CODE ====================
+  Future<void> _showWorkerQr(Worker worker, String displayPhone, bool isDark) async {
+    final roleDisplay = _getRoleDisplayName(worker.role);
+    File? photo;
+    if (worker.photoPath != null && worker.photoPath!.isNotEmpty) {
+      final f = File(worker.photoPath!);
+      if (f.existsSync()) photo = f;
+    }
+    await showWorkerQrSheet(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        contentPadding: const EdgeInsets.all(20),
-        content: SizedBox(
-          width: 280,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                _t('Worker QR Code', 'مزدور کا کیو آر کوڈ', 'Worker Ka QR Code'),
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 16),
-              Container(
-                width: 200,
-                height: 200,
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: QrImageView(
-                  data: waUrl,
-                  version: QrVersions.auto,
-                  size: 184,
-                  gapless: false,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                worker.name,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 4),
-              Text(
-                '+92 $displayPhone',
-                style: const TextStyle(fontSize: 11),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(_t('Close', 'بند کریں', 'Close')),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: waUrl));
-                      _showSnackBar(_t('Copied!', 'کاپی ہو گیا!', 'Copy ho gaya!'), Colors.green);
-                      Navigator.pop(context);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.blue,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    ),
-                    child: const Text('Copy'),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: () {
-                      Share.share('${_t('Worker', 'مزدور', 'Worker')}: ${worker.name}\nWhatsApp: $waUrl');
-                      Navigator.pop(context);
-                    },
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.green,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    ),
-                    child: const Text('Share'),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
+      worker: worker,
+      operatorPhone: _userPhone,
+      roleLabel: roleDisplay,
+      profilePhoto: photo,
     );
   }
 
@@ -692,6 +617,7 @@ class _WorkersScreenState extends State<WorkersScreen>
   Future<void> _deletePayment(WorkerPayment payment, Worker worker) async {
     try {
       await appDatabase.deleteWorkerPayment(payment.id);
+      await WorkerBalanceHelper.syncWorker(worker.id);
       _refreshData();
       _showSnackBar(_t('Payment deleted', 'ادائیگی حذف کر دی گئی', 'Payment delete kar di gayi'), Colors.red);
     } catch (e) {
@@ -730,7 +656,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                 ),
               ),
               const SizedBox(height: 16),
-              TextField(
+              VoiceTextField(
                 controller: amountController,
                 keyboardType: TextInputType.number,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -742,7 +668,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
+              VoiceTextField(
                 controller: noteController,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                 decoration: InputDecoration(
@@ -771,6 +697,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                     note: Value(noteController.text),
                   ),
                 );
+                await WorkerBalanceHelper.syncWorker(worker.id);
 
                 if (mounted) {
                   Navigator.pop(context);
@@ -852,7 +779,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                       ),
                       const SizedBox(height: 20),
 
-                      TextField(
+                      VoiceTextField(
                         controller: nameController,
                         textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                         decoration: InputDecoration(
@@ -908,7 +835,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                         children: [
                           Directionality(
                             textDirection: TextDirection.ltr,
-                            child: TextField(
+                            child: VoiceTextField(
                               controller: whatsappController,
                               keyboardType: TextInputType.text,
                               textAlign: TextAlign.left,
@@ -952,7 +879,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                       ),
                       const SizedBox(height: 16),
 
-                      TextField(
+                      VoiceTextField(
                         controller: addressController,
                         textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                         decoration: InputDecoration(
@@ -1001,7 +928,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                           children: [
                             Text(_t('Season Total Payment', 'سیزن کی کل ادائیگی', 'Season Ki Kul Adaiygi'), style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: primary, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
                             const SizedBox(height: 8),
-                            TextField(
+                            VoiceTextField(
                               controller: seasonTotalController,
                               keyboardType: TextInputType.number,
                               textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -1334,7 +1261,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                   decoration: BoxDecoration(
                     boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 2))],
                   ),
-                  child: TextField(
+                  child: VoiceTextField(
                     controller: _searchController,
                     onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
                     textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -1399,7 +1326,11 @@ class _WorkersScreenState extends State<WorkersScreen>
                         final roleDisplay = _getRoleDisplayName(worker.role);
                         final displayPhone = _formatPhoneForDisplay(worker.phone);
                         final whatsappContact = _whatsappContact(worker);
-                        final totalPaid = worker.seasonalWagePaid;
+                        return FutureBuilder<double>(
+                          future: appDatabase.getTotalPaidToWorker(worker.id),
+                          builder: (context, paidSnap) {
+                        final totalPaid =
+                            paidSnap.data ?? worker.seasonalWagePaid;
                         final total = worker.seasonalWageTotal;
                         final pending = total - totalPaid;
                         final progress = total > 0 ? totalPaid / total : 0.0;
@@ -1517,7 +1448,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                                           ),
                                         ),
                                         IconButton(
-                                          onPressed: () => _showQRCodeDialog(worker, displayPhone, isDark),
+                                          onPressed: () => _showWorkerQr(worker, displayPhone, isDark),
                                           icon: Icon(Icons.qr_code, color: cardColor, size: 20),
                                           padding: EdgeInsets.zero,
                                           constraints: const BoxConstraints(),
@@ -1556,6 +1487,8 @@ class _WorkersScreenState extends State<WorkersScreen>
                               ),
                             ),
                           ),
+                        );
+                          },
                         );
                       },
                     );

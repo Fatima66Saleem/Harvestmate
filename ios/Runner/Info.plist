@@ -59,6 +59,10 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Harvestmate needs the microphone for voice input in text fields.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Harvestmate uses speech recognition so you can fill forms by voice.</string>
 	<key>NSContactsUsageDescription</key>
 	<string>Harvestmate needs contacts to pick farmer and worker phone numbers.</string>
 	<key>NSCameraUsageDescription</key>

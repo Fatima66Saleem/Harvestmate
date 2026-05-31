@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "976237680845",
+    "project_id": "harvestmate-d2544",
+    "storage_bucket": "harvestmate-d2544.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:976237680845:android:ecf11637ce3ee48dd7f184",
+        "android_client_info": {
+          "package_name": "com.example.harvestmate"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6bsTn8jkqHmxHCU2bgcziMfeC9EDtGfE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

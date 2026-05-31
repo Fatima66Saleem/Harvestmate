@@ -7,6 +7,10 @@ import 'package:drift/drift.dart' show Value;
 import '../../db/database_instance.dart';
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
+import '../../utils/auth_session.dart';
+import '../../utils/deal_helper.dart';
+import '../../utils/phone_normalize.dart';
+import '../../widgets/voice_text_field.dart';
 
 class FasalMapScreen extends StatefulWidget {
   const FasalMapScreen({super.key});
@@ -172,22 +176,35 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   // ==================== DATA METHODS ====================
 
   Future<void> _loadOperatorPhone() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (mounted) setState(() => _operatorPhone = prefs.getString('phone') ?? '');
+    final phone = await AuthSession.operatorPhoneKey();
+    if (mounted) setState(() => _operatorPhone = phone);
   }
 
   Future<void> _loadData() async {
     if (!mounted) return;
     setState(() => _isLoading = true);
     try {
-      final allFasals = await appDatabase.getAllFasalInfo();
+      final scopedFasals =
+          await appDatabase.getFasalForOperatorFarmers(_operatorPhone);
+      final farmerPhones = scopedFasals
+          .map((f) => normalizePhone(f.farmerPhone))
+          .toSet();
       final allReviews = await appDatabase.getAllReviews();
-      final allDeals = await appDatabase.getAllDeals();
+      final allDeals = await (appDatabase.select(appDatabase.deals)
+            ..where((t) => t.operatorPhone.equals(_operatorPhone)))
+          .get();
 
       if (mounted) {
         setState(() {
-          _allFasals = allFasals.where((f) => f.isAvailable == true && f.isDeleted == false).toList();
-          _allReviews = allReviews;
+          _allFasals = scopedFasals
+              .where((f) => f.isAvailable == true && f.isDeleted == false)
+              .toList();
+          _allReviews = allReviews
+              .where((r) =>
+                  farmerPhones.contains(normalizePhone(r.fromPhone)) ||
+                  farmerPhones.contains(normalizePhone(r.toPhone)) ||
+                  normalizePhone(r.toPhone) == _operatorPhone)
+              .toList();
           _allDeals = allDeals;
         });
         await _loadAllFarmerProfilePics();
@@ -319,7 +336,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                   ),
                 ),
                 const SizedBox(height: 16),
-                TextField(
+                VoiceTextField(
                   controller: priceController,
                   keyboardType: TextInputType.number,
                   textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -333,7 +350,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                   ),
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                VoiceTextField(
                   controller: notesController,
                   maxLines: 2,
                   textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -376,20 +393,42 @@ class _FasalMapScreenState extends State<FasalMapScreen>
 
     if (result == true && priceController.text.trim().isNotEmpty) {
       try {
+        final pending =
+            await appDatabase.getPendingDealsByFasalId(fasal.id);
+        if (pending.isNotEmpty) {
+          _showSnackBar(
+            _t(
+              'A pending offer already exists for this crop',
+              'اس فصل پر پہلے سے آفر موجود ہے',
+              'Is fasal par pehle se offer hai',
+            ),
+            Colors.orange,
+          );
+          return;
+        }
         await appDatabase.insertDeal(DealsCompanion(
           operatorPhone: Value(_operatorPhone),
           farmerPhone: Value(fasal.farmerPhone),
           fasalInfoId: Value(fasal.id),
           status: const Value('pending'),
+          cropType: Value(fasal.cropType),
+          acres: Value(fasal.acres),
+          location: Value(fasal.location),
+          readyPercent: Value(fasal.readyPercent),
+          offerPrice: Value(double.tryParse(priceController.text.trim()) ?? 0),
+          farmerName: Value(fasal.farmerName),
+          message: Value(notesController.text.trim()),
           notes: Value(
-              '💰 Price: Rs ${priceController.text.trim()}\n'
-                  '🌾 Crop: ${_getDisplayCrop(fasal.cropType)}\n'
-                  '📏 Acres: ${fasal.acres}\n'
-                  '📍 Location: ${fasal.location}\n'
-                  '📊 Ready: ${fasal.readyPercent.toInt()}%\n'
-                  '👨‍🌾 Farmer: ${fasal.farmerName}\n'
-                  '📞 Phone: +92 ${fasal.farmerPhone}\n'
-                  '📝 Notes: ${notesController.text.trim()}'
+            DealHelper.buildLegacyNotes(
+              offerPrice: double.tryParse(priceController.text.trim()) ?? 0,
+              cropType: fasal.cropType,
+              acres: fasal.acres,
+              location: fasal.location,
+              readyPercent: fasal.readyPercent,
+              farmerName: fasal.farmerName,
+              farmerPhone: fasal.farmerPhone,
+              message: notesController.text.trim(),
+            ),
           ),
         ));
         await _loadData();
@@ -401,16 +440,11 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   }
 
   Future<void> _editDeal(Deal deal, FasalInfoData fasal) async {
-    String existingPrice = '';
-    String existingNotes = '';
-    final priceMatch = RegExp(r'Price: Rs (\d+)').firstMatch(deal.notes);
-    if (priceMatch != null) {
-      existingPrice = priceMatch.group(1)!;
-    }
-    final notesMatch = RegExp(r'📝 Notes: (.+)$', multiLine: true).firstMatch(deal.notes);
-    if (notesMatch != null) {
-      existingNotes = notesMatch.group(1)!;
-    }
+    final info = DealHelper.details(deal, fasal: fasal);
+    final existingPrice = info.offerPrice > 0
+        ? info.displayPrice
+        : (RegExp(r'Price: Rs (\d+)').firstMatch(deal.notes)?.group(1) ?? '');
+    final existingNotes = info.message;
 
     final priceController = TextEditingController(text: existingPrice);
     final notesController = TextEditingController(text: existingNotes);
@@ -438,7 +472,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(
+              VoiceTextField(
                 controller: priceController,
                 keyboardType: TextInputType.number,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -450,7 +484,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
+              VoiceTextField(
                 controller: notesController,
                 maxLines: 2,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -471,9 +505,27 @@ class _FasalMapScreenState extends State<FasalMapScreen>
             ElevatedButton(
               onPressed: () async {
                 if (priceController.text.trim().isNotEmpty) {
-                  final updatedNotes = deal.notes
-                      .replaceAll(RegExp(r'💰 Price: Rs \d+'), '💰 Price: Rs ${priceController.text.trim()}')
-                      .replaceAll(RegExp(r'📝 Notes: .*$', multiLine: true), '📝 Notes: ${notesController.text.trim()}');
+                  final offerPrice =
+                      double.tryParse(priceController.text.trim()) ?? 0;
+                  final message = notesController.text.trim();
+                  final updatedNotes = DealHelper.buildLegacyNotes(
+                    offerPrice: offerPrice,
+                    cropType: info.cropType.isNotEmpty
+                        ? info.cropType
+                        : fasal.cropType,
+                    acres: info.acres > 0 ? info.acres : fasal.acres,
+                    location: info.location.isNotEmpty
+                        ? info.location
+                        : fasal.location,
+                    readyPercent: info.readyPercent > 0
+                        ? info.readyPercent
+                        : fasal.readyPercent,
+                    farmerName: info.farmerName.isNotEmpty
+                        ? info.farmerName
+                        : fasal.farmerName,
+                    farmerPhone: deal.farmerPhone,
+                    message: message,
+                  );
 
                   await appDatabase.updateDeal(DealsCompanion(
                     id: Value(deal.id),
@@ -482,6 +534,8 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                     fasalInfoId: Value(deal.fasalInfoId),
                     status: Value(deal.status),
                     notes: Value(updatedNotes),
+                    offerPrice: Value(offerPrice),
+                    message: Value(message),
                     createdAt: Value(deal.createdAt),
                   ));
                   await _loadData();
@@ -557,13 +611,21 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   Future<void> _undoDeleteDeal() async {
     if (_lastDeletedDeal == null) return;
     try {
+      final d = _lastDeletedDeal!;
       await appDatabase.insertDeal(DealsCompanion(
-        operatorPhone: Value(_lastDeletedDeal!.operatorPhone),
-        farmerPhone: Value(_lastDeletedDeal!.farmerPhone),
-        fasalInfoId: Value(_lastDeletedDeal!.fasalInfoId),
-        status: Value(_lastDeletedDeal!.status),
-        notes: Value(_lastDeletedDeal!.notes),
-        createdAt: Value(_lastDeletedDeal!.createdAt),
+        operatorPhone: Value(d.operatorPhone),
+        farmerPhone: Value(d.farmerPhone),
+        fasalInfoId: Value(d.fasalInfoId),
+        status: Value(d.status),
+        notes: Value(d.notes),
+        cropType: Value(d.cropType),
+        acres: Value(d.acres),
+        location: Value(d.location),
+        readyPercent: Value(d.readyPercent),
+        offerPrice: Value(d.offerPrice),
+        farmerName: Value(d.farmerName),
+        message: Value(d.message),
+        createdAt: Value(d.createdAt),
       ));
       await _loadData();
       if (mounted) _showSnackBar(_t('Deal restored!', 'سودا واپس آ گیا!', 'Deal wapas aa gaya!'), Colors.green);

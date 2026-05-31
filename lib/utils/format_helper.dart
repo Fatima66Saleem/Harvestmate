@@ -18,7 +18,21 @@ class FormatHelper {
     return 'Rs $formatted';
   }
 
-  static String date(DateTime d) {
+  static String date(DateTime d, {String lang = 'en'}) {
+    if (lang == 'ur') {
+      const months = [
+        'جنوری', 'فروری', 'مارچ', 'اپریل', 'مئی', 'جون',
+        'جولائی', 'اگست', 'ستمبر', 'اکتوبر', 'نومبر', 'دسمبر',
+      ];
+      return '${d.day} ${months[d.month - 1]} ${d.year}';
+    }
+    if (lang == 'roman') {
+      const months = [
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+      ];
+      return '${d.day} ${months[d.month - 1]} ${d.year}';
+    }
     const months = [
       'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
