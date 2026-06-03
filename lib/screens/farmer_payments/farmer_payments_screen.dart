@@ -433,7 +433,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                                         spacing: 8,
                                         runSpacing: 8,
                                         children: [
-                                          _buildChip(Icons.currency_rupee_rounded, _t('Due', 'کل', 'Due'), FormatHelper.rupees(totalDue), isDark, color: Colors.blue),
+                                          _buildChip(Icons.account_balance_wallet_rounded, _t('Due', 'کل', 'Due'), FormatHelper.rupees(totalDue), isDark, color: Colors.blue),
                                           _buildChip(Icons.check_circle, _t('Paid', 'ادا', 'Paid'), FormatHelper.rupees(totalPaid), isDark, color: Colors.green),
                                           _buildChip(Icons.history, _t('Remaining', 'باقی', 'Baqi'), FormatHelper.rupees(remaining), isDark,
                                               color: remaining > 0 ? Colors.orange : Colors.green),
@@ -556,8 +556,8 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                       textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                       decoration: InputDecoration(
                         labelText: _t('Amount (Rs)', 'رقم', 'Raqam'),
-                        prefixIcon: isUrdu ? null : const Icon(Icons.currency_rupee_rounded),
-                        suffixIcon: isUrdu ? const Icon(Icons.currency_rupee_rounded) : null,
+                        prefixIcon: isUrdu ? null : const Padding(padding: EdgeInsets.all(12), child: Text('Rs', style: TextStyle(fontWeight: FontWeight.bold))),
+                        suffixIcon: isUrdu ? const Padding(padding: EdgeInsets.all(12), child: Text('Rs', style: TextStyle(fontWeight: FontWeight.bold))) : null,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -877,8 +877,8 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                 decoration: InputDecoration(
                   labelText: _t('Amount (Rs)', 'رقم', 'Raqam'),
-                  prefixIcon: isUrdu ? null : const Icon(Icons.currency_rupee_rounded),
-                  suffixIcon: isUrdu ? const Icon(Icons.currency_rupee_rounded) : null,
+                  prefixIcon: isUrdu ? null : const Padding(padding: EdgeInsets.all(12), child: Text('Rs', style: TextStyle(fontWeight: FontWeight.bold))),
+                  suffixIcon: isUrdu ? const Padding(padding: EdgeInsets.all(12), child: Text('Rs', style: TextStyle(fontWeight: FontWeight.bold))) : null,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
@@ -997,8 +997,8 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                 decoration: InputDecoration(
                   labelText: _t('New Amount (Rs)', 'نیا رقم', 'Naya raqam'),
-                  prefixIcon: isUrdu ? null : const Icon(Icons.currency_rupee_rounded),
-                  suffixIcon: isUrdu ? const Icon(Icons.currency_rupee_rounded) : null,
+                  prefixIcon: isUrdu ? null : const Padding(padding: EdgeInsets.all(12), child: Text('Rs', style: TextStyle(fontWeight: FontWeight.bold))),
+                  suffixIcon: isUrdu ? const Padding(padding: EdgeInsets.all(12), child: Text('Rs', style: TextStyle(fontWeight: FontWeight.bold))) : null,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),

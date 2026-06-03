@@ -58,6 +58,66 @@ class PersonPhotoHelper {
     return path != null && path.isNotEmpty && File(path).existsSync();
   }
 
+  static void showFullScreen(BuildContext context, dynamic imageFileOrPath) {
+    File? file;
+    if (imageFileOrPath is File) {
+      file = imageFileOrPath;
+    } else if (imageFileOrPath is String) {
+      if (imageFileOrPath.isNotEmpty) {
+        file = File(imageFileOrPath);
+      }
+    }
+    if (file == null || !file.existsSync()) return;
+
+    final finalFile = file;
+
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        opaque: false,
+        barrierDismissible: true,
+        barrierColor: Colors.black.withOpacity(0.9),
+        pageBuilder: (context, _, __) {
+          return Scaffold(
+            backgroundColor: Colors.transparent,
+            body: Stack(
+              children: [
+                Positioned.fill(
+                  child: InteractiveViewer(
+                    panEnabled: true,
+                    minScale: 0.5,
+                    maxScale: 4.0,
+                    child: Center(
+                      child: Image.file(
+                        finalFile,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  top: MediaQuery.of(context).padding.top + 16,
+                  right: 16,
+                  child: ClipOval(
+                    child: Material(
+                      color: Colors.black54,
+                      child: InkWell(
+                        onTap: () => Navigator.pop(context),
+                        child: const Padding(
+                          padding: EdgeInsets.all(8.0),
+                          child: Icon(Icons.close, color: Colors.white, size: 28),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   static Widget avatar({
     required String? photoPath,
     required String name,
@@ -66,15 +126,20 @@ class PersonPhotoHelper {
     double fontSize = 22,
   }) {
     if (hasPhoto(photoPath)) {
-      return Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white, width: 2),
-          image: DecorationImage(
-            image: FileImage(File(photoPath!)),
-            fit: BoxFit.cover,
+      return Builder(
+        builder: (context) => GestureDetector(
+          onTap: () => showFullScreen(context, photoPath!),
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
+              image: DecorationImage(
+                image: FileImage(File(photoPath!)),
+                fit: BoxFit.cover,
+              ),
+            ),
           ),
         ),
       );

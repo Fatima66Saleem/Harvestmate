@@ -5,7 +5,7 @@ import 'services/firebase_bootstrap.dart';
 import 'utils/app_themes.dart';
 import 'utils/language_manager.dart';
 import 'utils/voice_input_helper.dart';
-import 'screens/login/role_selection_screen.dart';
+import 'screens/splash/splash_screen.dart';
 
 final ValueNotifier<ThemeMode> themeNotifier = ValueNotifier(ThemeMode.light);
 final ValueNotifier<String> userRoleNotifier = ValueNotifier('');
@@ -67,7 +67,7 @@ class HarvestMateApp extends StatelessWidget {
               theme: selectedTheme,
               darkTheme: selectedTheme,
               themeMode: themeMode,
-              home: const RoleSelectionScreen(),
+              home: const SplashScreen(),
             );
           },
         );

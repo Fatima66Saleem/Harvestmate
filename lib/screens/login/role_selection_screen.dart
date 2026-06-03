@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:lottie/lottie.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../utils/app_info.dart';
 import '../../utils/auth_session.dart';
 import '../../utils/language_manager.dart';
+import '../../widgets/app_logo.dart';
 import '../../main.dart';
 import '../home/home_screen.dart';
 import '../farmers/farmer_home_screen.dart';
@@ -32,9 +32,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       'welcome': 'ہارویسٹ میٹ میں خوش آمدید',
       'choose': 'آپ کون ہیں؟',
       'operator': 'آپریٹر',
-      'operator_desc': 'کام، مزدور اور منافع منظم کریں',
+      'operator_desc': 'کام، مزدور aur munafa manage karein',
       'farmer': 'کسان',
-      'farmer_desc': 'فصل کی تازہ ترین معلومات شیئر کریں',
+      'farmer_desc': 'فصل کی معلومات شیئر کریں',
     },
     'roman': {
       'welcome': 'HarvestMate mein Khush Amdeed',
@@ -55,7 +55,6 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     super.initState();
     _loadLanguage();
     _checkExistingLogin();
-    // Listen to language changes
     languageNotifier.addListener(_onLanguageChange);
   }
 
@@ -72,21 +71,14 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     if (!valid) return;
 
     final prefs = await SharedPreferences.getInstance();
-    final phone = prefs.getString('phone');
     final role = prefs.getString('role');
 
-    if (phone != null && role != null && mounted) {
+    if (role != null && mounted) {
       updateUserRole(role);
       if (role == 'operator') {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const HomeScreen()));
       } else {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const FarmerHomeScreen()),
-        );
+        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const FarmerHomeScreen()));
       }
     }
   }
@@ -100,15 +92,12 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
 
   Future<void> _changeLanguage(String lang) async {
     await LanguageManager.changeLanguage(lang);
-    // No need to setState here, listener will handle it
   }
 
   void _goToLogin(String role) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => LoginScreen(role: role),
-      ),
+      MaterialPageRoute(builder: (context) => LoginScreen(role: role)),
     );
   }
 
@@ -134,8 +123,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
             child: Column(
               children: [
                 const SizedBox(height: 16),
-
-                // Language + Theme selector
+                // Language Selector
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
@@ -145,46 +133,25 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                     const SizedBox(width: 8),
                     _langBtn('Roman', 'roman', primary, isDark),
                     const SizedBox(width: 12),
-                    GestureDetector(
-                      onTap: () {
-                        toggleTheme();
-                        setState(() {});
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: isDark ? Colors.grey[800] : Colors.grey[200],
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Icon(
-                          isDark ? Icons.wb_sunny_rounded : Icons.nightlight_rounded,
-                          size: 20,
-                          color: isDark ? Colors.amber : Colors.grey[700],
-                        ),
-                      ),
+                    IconButton(
+                      icon: Icon(isDark ? Icons.wb_sunny_rounded : Icons.nightlight_rounded),
+                      onPressed: toggleTheme,
+                      color: isDark ? Colors.amber : Colors.grey[700],
                     ),
                   ],
                 ),
 
-                const SizedBox(height: 20),
+                const Spacer(),
 
-                Lottie.asset(
-                  'assets/animations/harvest.json',
-                  height: 200,
-                  fit: BoxFit.contain,
-                  errorBuilder: (c, e, s) => Icon(
-                    Icons.agriculture_rounded,
-                    size: 100,
-                    color: primary,
-                  ),
-                ),
+                // NEW BRAND LOGO
+                const AppLogo(size: 140, showText: false),
 
-                const SizedBox(height: 16),
+                const SizedBox(height: 24),
 
                 Text(
                   _t('welcome'),
                   style: TextStyle(
-                    fontSize: 24,
+                    fontSize: 28,
                     fontWeight: FontWeight.bold,
                     color: primary,
                     fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
@@ -235,7 +202,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
                   AppInfo.footer,
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.grey[400],
+                    color: Colors.grey[500],
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -247,79 +214,38 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
     );
   }
 
-  Widget _roleCard(
-      BuildContext context, {
-        required IconData icon,
-        required Color color,
-        required String title,
-        required String desc,
-        required bool isDark,
-        required bool isUrdu,
-        required VoidCallback onTap,
-      }) {
+  Widget _roleCard(BuildContext context, {required IconData icon, required Color color, required String title, required String desc, required bool isDark, required bool isUrdu, required VoidCallback onTap}) {
     return GestureDetector(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        width: double.infinity,
+      child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: color.withAlpha(76),
-            width: 2,
-          ),
+          border: Border.all(color: color.withOpacity(0.3), width: 2),
           boxShadow: [
-            BoxShadow(
-              color: color.withAlpha(38),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
+            BoxShadow(color: color.withOpacity(0.1), blurRadius: 10, offset: const Offset(0, 4)),
           ],
         ),
         child: Row(
           children: [
             Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: color.withAlpha(30),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Icon(icon, color: color, size: 36),
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: color, size: 30),
             ),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: color,
-                      fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    desc,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: isDark ? Colors.grey[400] : Colors.grey[600],
-                      fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
-                    ),
-                  ),
+                  Text(title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: color, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+                  Text(desc, style: TextStyle(fontSize: 13, color: isDark ? Colors.grey[400] : Colors.grey[600], fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
                 ],
               ),
             ),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              color: color,
-              size: 20,
-            ),
+            Icon(Icons.arrow_forward_ios_rounded, color: color, size: 16),
           ],
         ),
       ),
@@ -333,21 +259,11 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? primary.withAlpha(38) : Colors.transparent,
+          color: isSelected ? primary.withOpacity(0.15) : Colors.transparent,
           borderRadius: BorderRadius.circular(20),
-          border: Border.all(
-            color: isSelected ? primary : Colors.grey.withAlpha(102),
-            width: 1.5,
-          ),
+          border: Border.all(color: isSelected ? primary : Colors.grey.withOpacity(0.4), width: 1),
         ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-            color: isSelected ? primary : (isDark ? Colors.grey[400] : Colors.grey[600]),
-          ),
-        ),
+        child: Text(label, style: TextStyle(fontSize: 11, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal, color: isSelected ? primary : (isDark ? Colors.grey[400] : Colors.grey[600]))),
       ),
     );
   }

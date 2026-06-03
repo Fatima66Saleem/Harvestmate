@@ -6,6 +6,7 @@ import '../../utils/language_manager.dart';
 import '../../services/firebase_bootstrap.dart';
 import '../../services/firestore_sync_service.dart';
 import '../../utils/backup_helper.dart';
+import '../../utils/person_photo_helper.dart';
 import '../../widgets/voice_text_field.dart';
 import '../../main.dart';
 import '../../utils/session_helper.dart';
@@ -351,6 +352,61 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  void _onProfilePicTap() {
+    if (_profilePic != null) {
+      showDialog(
+        context: context,
+        builder: (context) {
+          final isDark = Theme.of(context).brightness == Brightness.dark;
+          return AlertDialog(
+            backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+            title: Text(
+              _t('Profile Photo', 'پروفائل تصویر', 'Profile Photo'),
+              style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.fullscreen_rounded),
+                  title: Text(_t('View Photo', 'تصویر دیکھیں', 'Photo Dekhein')),
+                  onTap: () {
+                    Navigator.pop(context);
+                    PersonPhotoHelper.showFullScreen(context, _profilePic!);
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.photo_library_rounded),
+                  title: Text(_t('Change Photo', 'تصویر تبدیل کریں', 'Photo Tabdeel Karein')),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _pickProfilePic();
+                  },
+                ),
+                ListTile(
+                  leading: const Icon(Icons.delete_outline_rounded, color: Colors.red),
+                  title: Text(
+                    _t('Remove Photo', 'تصویر ہٹائیں', 'Photo Hataein'),
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _deleteProfilePic();
+                  },
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    } else {
+      _pickProfilePic();
+    }
+  }
+
   Future<void> _saveName() async {
     if (_nameController.text.trim().isEmpty) {
       if (mounted) {
@@ -533,7 +589,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   children: [
                     // Profile Picture
                     GestureDetector(
-                      onTap: _pickProfilePic,
+                      onTap: _onProfilePicTap,
                       onLongPress: _profilePic != null
                           ? _deleteProfilePic
                           : null,

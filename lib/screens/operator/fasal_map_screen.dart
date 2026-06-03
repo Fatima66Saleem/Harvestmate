@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'dart:io';
+import '../../utils/person_photo_helper.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -298,7 +299,10 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                             ),
                             child: ClipOval(
                               child: farmerPic != null
-                                  ? Image.file(farmerPic, fit: BoxFit.cover, width: 45, height: 45)
+                                  ? GestureDetector(
+                                      onTap: () => PersonPhotoHelper.showFullScreen(context, farmerPic),
+                                      child: Image.file(farmerPic, fit: BoxFit.cover, width: 45, height: 45),
+                                    )
                                   : Icon(Icons.person_rounded, size: 25, color: greenColor),
                             ),
                           ),
@@ -944,48 +948,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   }
 
   void _showFullScreenImage(String imagePath) {
-    showDialog(
-      context: context,
-      builder: (_) => Dialog(
-        backgroundColor: Colors.transparent,
-        insetPadding: EdgeInsets.zero,
-        child: Stack(
-          children: [
-            Center(
-              child: GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: InteractiveViewer(
-                  panEnabled: true,
-                  minScale: 0.5,
-                  maxScale: 4.0,
-                  child: Image.file(
-                    File(imagePath),
-                    fit: BoxFit.contain,
-                    width: double.infinity,
-                    height: double.infinity,
-                  ),
-                ),
-              ),
-            ),
-            Positioned(
-              top: 40,
-              right: 20,
-              child: GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withAlpha(128),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    PersonPhotoHelper.showFullScreen(context, imagePath);
   }
 
   void _showCropDetails(FasalInfoData fasal) async {
@@ -1117,7 +1080,10 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                 ),
                                 child: ClipOval(
                                   child: farmerPic != null
-                                      ? Image.file(farmerPic, fit: BoxFit.cover, width: 55, height: 55)
+                                      ? GestureDetector(
+                                          onTap: () => PersonPhotoHelper.showFullScreen(context, farmerPic),
+                                          child: Image.file(farmerPic, fit: BoxFit.cover, width: 55, height: 55),
+                                        )
                                       : Icon(Icons.person_rounded, size: 30, color: greenColor),
                                 ),
                               ),
@@ -1679,7 +1645,10 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                               ),
                                               child: ClipOval(
                                                 child: farmerPic != null
-                                                    ? Image.file(farmerPic, fit: BoxFit.cover, width: 50, height: 50)
+                                                    ? GestureDetector(
+                                                        onTap: () => PersonPhotoHelper.showFullScreen(context, farmerPic),
+                                                        child: Image.file(farmerPic, fit: BoxFit.cover, width: 50, height: 50),
+                                                      )
                                                     : Icon(Icons.person_rounded, color: const Color(0xFFF57C00), size: 28),
                                               ),
                                             );

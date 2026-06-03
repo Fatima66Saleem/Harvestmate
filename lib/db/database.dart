@@ -609,13 +609,9 @@ class AppDatabase extends _$AppDatabase {
   Future<List<FasalInfoData>> getFasalForOperatorFarmers(
     String operatorPhone,
   ) async {
-    final farmers = await getAllFarmers(operatorPhone);
-    final phones = farmers.map((f) => normalizePhone(f.phone)).toSet();
-    if (phones.isEmpty) return [];
-    final rows = await getAvailableFasalInfo();
-    return rows
-        .where((f) => phones.contains(normalizePhone(f.farmerPhone)))
-        .toList();
+    // ✅ FIX: Operators should see all available crops from all farmers to discover work.
+    // The previous logic restricted visibility to only already-added farmers.
+    return await getAvailableFasalInfo();
   }
 
   Future<List<Review>> getAllReviews() async {

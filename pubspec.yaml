@@ -44,6 +44,7 @@ flutter:
   assets:
     - assets/translations/
     - assets/animations/harvest.json
+    - assets/images/
 
   fonts:
     - family: NotoNastaliqUrdu
