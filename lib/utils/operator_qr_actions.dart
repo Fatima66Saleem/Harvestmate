@@ -5,7 +5,6 @@ import '../db/database.dart';
 import '../db/database_instance.dart';
 import 'data_sync_notifier.dart';
 import 'harvestmate_qr.dart';
-import 'phone_normalize.dart';
 import 'l10n_helper.dart';
 
 /// Adds scanned farmer/worker profiles to the operator's local records.

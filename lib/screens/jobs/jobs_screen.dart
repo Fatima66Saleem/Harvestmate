@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Value, InsertMode;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:printing/printing.dart';
 import 'package:pdf/pdf.dart';
@@ -576,8 +575,9 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
 
     if (job != null && existingJobWorkers != null && allWorkers != null) {
       for (var jw in existingJobWorkers) {
-        final worker = allWorkers.firstWhere((w) => w.id == jw.workerId);
-        if (worker != null) {
+        final workersMatches = allWorkers.where((w) => w.id == jw.workerId);
+        if (workersMatches.isNotEmpty) {
+          final worker = workersMatches.first;
           assignedWorkers.add({
             'id': jw.workerId,
             'name': worker.name,
@@ -817,7 +817,7 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
                               width: double.infinity,
                               height: 120,
                               decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(14), border: Border.all(color: primary.withAlpha(76))),
-                              child: selectedImage != null ? ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(selectedImage!, fit: BoxFit.cover)) : (selectedPhotoPath != null && File(selectedPhotoPath!).existsSync()) ? ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(selectedPhotoPath!), fit: BoxFit.cover)) : Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_photo_alternate_rounded, color: primary, size: 40), const SizedBox(height: 8), Text(_t('Tap to add photo', 'تصویر شامل کرنے کے لیے ٹیپ کریں', 'Photo add karne ke liye tap karein'), style: TextStyle(fontSize: 12, color: primary))]),
+                              child: selectedImage != null ? ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(selectedImage!, fit: BoxFit.cover)) : (selectedPhotoPath != null && File(selectedPhotoPath).existsSync()) ? ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.file(File(selectedPhotoPath), fit: BoxFit.cover)) : Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_photo_alternate_rounded, color: primary, size: 40), const SizedBox(height: 8), Text(_t('Tap to add photo', 'تصویر شامل کرنے کے لیے ٹیپ کریں', 'Photo add karne ke liye tap karein'), style: TextStyle(fontSize: 12, color: primary))]),
                             ),
                           ),
                           const SizedBox(height: 20),
@@ -1221,8 +1221,9 @@ class _JobsScreenState extends State<JobsScreen> with TickerProviderStateMixin {
                               }).toList(),
                               onChanged: (val) {
                                 if (val == null) return;
-                                final worker = allWorkers.firstWhere((w) => w.id == val);
-                                if (worker != null) {
+                                final workerMatches = allWorkers.where((w) => w.id == val);
+                                if (workerMatches.isNotEmpty) {
+                                  final worker = workerMatches.first;
                                   if (worker.seasonStart != null && worker.seasonEnd != null) {
                                     seasonDays = worker.seasonEnd!.difference(worker.seasonStart!).inDays + 1;
                                     if (seasonDays > 0 && worker.seasonalWageTotal > 0) {

@@ -142,7 +142,7 @@ class Deals extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get operatorPhone => text()();
   TextColumn get farmerPhone => text()();
-  IntColumn get fasalInfoId => integer().references(FasalInfo, #id, onDelete: KeyAction.setNull)();
+  IntColumn get fasalInfoId => integer().nullable().references(FasalInfo, #id, onDelete: KeyAction.setNull)();
   TextColumn get status => text().withDefault(const Constant('pending'))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get cropType => text().withDefault(const Constant(''))();

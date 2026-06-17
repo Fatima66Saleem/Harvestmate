@@ -180,7 +180,7 @@ class BackupHelper {
 
     }
 
-    final map = Map<String, dynamic>.from(decoded as Map);
+    final map = Map<String, dynamic>.from(decoded);
 
     if (map['app'] != 'HarvestMate') {
 
@@ -214,7 +214,7 @@ class BackupHelper {
 
     final count =
 
-        await OperatorDataPayload.apply(Map<String, dynamic>.from(decoded as Map));
+        await OperatorDataPayload.apply(Map<String, dynamic>.from(decoded));
 
     dataSyncNotifier.notifyDataChanged(screenName: 'BackupRestore');
 

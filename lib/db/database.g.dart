@@ -1795,9 +1795,9 @@ class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
       const VerificationMeta('fasalInfoId');
   @override
   late final GeneratedColumn<int> fasalInfoId = GeneratedColumn<int>(
-      'fasal_info_id', aliasedName, false,
+      'fasal_info_id', aliasedName, true,
       type: DriftSqlType.int,
-      requiredDuringInsert: true,
+      requiredDuringInsert: false,
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'REFERENCES fasal_info (id) ON DELETE SET NULL'));
   static const VerificationMeta _statusMeta = const VerificationMeta('status');
@@ -1928,8 +1928,6 @@ class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
           _fasalInfoIdMeta,
           fasalInfoId.isAcceptableOrUnknown(
               data['fasal_info_id']!, _fasalInfoIdMeta));
-    } else if (isInserting) {
-      context.missing(_fasalInfoIdMeta);
     }
     if (data.containsKey('status')) {
       context.handle(_statusMeta,
@@ -1993,7 +1991,7 @@ class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
       farmerPhone: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}farmer_phone'])!,
       fasalInfoId: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}fasal_info_id'])!,
+          .read(DriftSqlType.int, data['${effectivePrefix}fasal_info_id']),
       status: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}status'])!,
       notes: attachedDatabase.typeMapping
@@ -2027,7 +2025,7 @@ class Deal extends DataClass implements Insertable<Deal> {
   final int id;
   final String operatorPhone;
   final String farmerPhone;
-  final int fasalInfoId;
+  final int? fasalInfoId;
   final String status;
   final String notes;
   final String cropType;
@@ -2042,7 +2040,7 @@ class Deal extends DataClass implements Insertable<Deal> {
       {required this.id,
       required this.operatorPhone,
       required this.farmerPhone,
-      required this.fasalInfoId,
+      this.fasalInfoId,
       required this.status,
       required this.notes,
       required this.cropType,
@@ -2059,7 +2057,9 @@ class Deal extends DataClass implements Insertable<Deal> {
     map['id'] = Variable<int>(id);
     map['operator_phone'] = Variable<String>(operatorPhone);
     map['farmer_phone'] = Variable<String>(farmerPhone);
-    map['fasal_info_id'] = Variable<int>(fasalInfoId);
+    if (!nullToAbsent || fasalInfoId != null) {
+      map['fasal_info_id'] = Variable<int>(fasalInfoId);
+    }
     map['status'] = Variable<String>(status);
     map['notes'] = Variable<String>(notes);
     map['crop_type'] = Variable<String>(cropType);
@@ -2078,7 +2078,9 @@ class Deal extends DataClass implements Insertable<Deal> {
       id: Value(id),
       operatorPhone: Value(operatorPhone),
       farmerPhone: Value(farmerPhone),
-      fasalInfoId: Value(fasalInfoId),
+      fasalInfoId: fasalInfoId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(fasalInfoId),
       status: Value(status),
       notes: Value(notes),
       cropType: Value(cropType),
@@ -2099,7 +2101,7 @@ class Deal extends DataClass implements Insertable<Deal> {
       id: serializer.fromJson<int>(json['id']),
       operatorPhone: serializer.fromJson<String>(json['operatorPhone']),
       farmerPhone: serializer.fromJson<String>(json['farmerPhone']),
-      fasalInfoId: serializer.fromJson<int>(json['fasalInfoId']),
+      fasalInfoId: serializer.fromJson<int?>(json['fasalInfoId']),
       status: serializer.fromJson<String>(json['status']),
       notes: serializer.fromJson<String>(json['notes']),
       cropType: serializer.fromJson<String>(json['cropType']),
@@ -2119,7 +2121,7 @@ class Deal extends DataClass implements Insertable<Deal> {
       'id': serializer.toJson<int>(id),
       'operatorPhone': serializer.toJson<String>(operatorPhone),
       'farmerPhone': serializer.toJson<String>(farmerPhone),
-      'fasalInfoId': serializer.toJson<int>(fasalInfoId),
+      'fasalInfoId': serializer.toJson<int?>(fasalInfoId),
       'status': serializer.toJson<String>(status),
       'notes': serializer.toJson<String>(notes),
       'cropType': serializer.toJson<String>(cropType),
@@ -2137,7 +2139,7 @@ class Deal extends DataClass implements Insertable<Deal> {
           {int? id,
           String? operatorPhone,
           String? farmerPhone,
-          int? fasalInfoId,
+          Value<int?> fasalInfoId = const Value.absent(),
           String? status,
           String? notes,
           String? cropType,
@@ -2152,7 +2154,7 @@ class Deal extends DataClass implements Insertable<Deal> {
         id: id ?? this.id,
         operatorPhone: operatorPhone ?? this.operatorPhone,
         farmerPhone: farmerPhone ?? this.farmerPhone,
-        fasalInfoId: fasalInfoId ?? this.fasalInfoId,
+        fasalInfoId: fasalInfoId.present ? fasalInfoId.value : this.fasalInfoId,
         status: status ?? this.status,
         notes: notes ?? this.notes,
         cropType: cropType ?? this.cropType,
@@ -2225,7 +2227,7 @@ class DealsCompanion extends UpdateCompanion<Deal> {
   final Value<int> id;
   final Value<String> operatorPhone;
   final Value<String> farmerPhone;
-  final Value<int> fasalInfoId;
+  final Value<int?> fasalInfoId;
   final Value<String> status;
   final Value<String> notes;
   final Value<String> cropType;
@@ -2256,7 +2258,7 @@ class DealsCompanion extends UpdateCompanion<Deal> {
     this.id = const Value.absent(),
     required String operatorPhone,
     required String farmerPhone,
-    required int fasalInfoId,
+    this.fasalInfoId = const Value.absent(),
     this.status = const Value.absent(),
     this.notes = const Value.absent(),
     this.cropType = const Value.absent(),
@@ -2268,8 +2270,7 @@ class DealsCompanion extends UpdateCompanion<Deal> {
     this.message = const Value.absent(),
     this.createdAt = const Value.absent(),
   })  : operatorPhone = Value(operatorPhone),
-        farmerPhone = Value(farmerPhone),
-        fasalInfoId = Value(fasalInfoId);
+        farmerPhone = Value(farmerPhone);
   static Insertable<Deal> custom({
     Expression<int>? id,
     Expression<String>? operatorPhone,
@@ -2308,7 +2309,7 @@ class DealsCompanion extends UpdateCompanion<Deal> {
       {Value<int>? id,
       Value<String>? operatorPhone,
       Value<String>? farmerPhone,
-      Value<int>? fasalInfoId,
+      Value<int?>? fasalInfoId,
       Value<String>? status,
       Value<String>? notes,
       Value<String>? cropType,

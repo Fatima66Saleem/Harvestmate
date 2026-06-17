@@ -3,7 +3,6 @@ import 'dart:io';
 import '../../utils/person_photo_helper.dart';
 import 'dart:async';
 import 'dart:convert';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../db/database_instance.dart';
 import '../../db/database.dart';
@@ -12,6 +11,7 @@ import '../../utils/auth_session.dart';
 import '../../utils/deal_helper.dart';
 import '../../utils/phone_normalize.dart';
 import '../../widgets/voice_text_field.dart';
+import '../../utils/profile_pic_manager.dart';
 
 class FasalMapScreen extends StatefulWidget {
   const FasalMapScreen({super.key});
@@ -33,7 +33,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   bool _isRefreshing = false;
 
   // Farmer Profile Pictures Cache
-  Map<String, File?> _farmerProfilePics = {};
+  Map<String, Future<File?>> _farmerProfilePicFutures = {};
 
   // Undo delete for DEALS only (not crops)
   Deal? _lastDeletedDeal;
@@ -152,18 +152,11 @@ class _FasalMapScreenState extends State<FasalMapScreen>
 
   // ==================== PROFILE PICTURE METHODS ====================
 
-  Future<File?> _getFarmerProfilePic(String phone) async {
-    if (_farmerProfilePics.containsKey(phone)) {
-      return _farmerProfilePics[phone];
+  Future<File?> _getFarmerProfilePic(String phone) {
+    if (!_farmerProfilePicFutures.containsKey(phone)) {
+      _farmerProfilePicFutures[phone] = ProfilePicManager.loadForRole('farmer', phone);
     }
-    final prefs = await SharedPreferences.getInstance();
-    final picPath = prefs.getString('profile_pic_$phone');
-    File? pic;
-    if (picPath != null && File(picPath).existsSync()) {
-      pic = File(picPath);
-    }
-    _farmerProfilePics[phone] = pic;
-    return pic;
+    return _farmerProfilePicFutures[phone]!;
   }
 
   Future<void> _loadAllFarmerProfilePics() async {
@@ -617,6 +610,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     try {
       final d = _lastDeletedDeal!;
       await appDatabase.insertDeal(DealsCompanion(
+        id: Value(d.id),
         operatorPhone: Value(d.operatorPhone),
         farmerPhone: Value(d.farmerPhone),
         fasalInfoId: Value(d.fasalInfoId),

@@ -1,11 +1,8 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:drift/drift.dart' show Value;
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:printing/printing.dart';
-import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
@@ -1138,6 +1135,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
 
       await appDatabase.insertFarmerPayment(
         FarmerPaymentsCompanion(
+          id: Value(_lastDeletedPayment!.id),
           userPhone: Value(_userPhone),
           farmerId: Value(widget.farmer.id),
           totalAmount: Value(_lastDeletedPayment!.totalAmount),

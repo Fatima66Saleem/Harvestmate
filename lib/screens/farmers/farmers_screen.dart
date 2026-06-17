@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
 import '../../widgets/voice_text_field.dart';
@@ -937,6 +936,7 @@ class _FarmersScreenState extends State<FarmersScreen>
     try {
       final newFarmerId = await appDatabase.insertFarmer(
         FarmersCompanion(
+          id: Value(_lastDeletedFarmer!.id),
           userPhone: Value(_userPhone),
           name: Value(_lastDeletedFarmer!.name),
           phone: Value(_lastDeletedFarmer!.phone),
@@ -950,6 +950,7 @@ class _FarmersScreenState extends State<FarmersScreen>
         for (final job in _lastDeletedJobs!) {
           await appDatabase.insertJob(
             JobsCompanion(
+              id: Value(job.id),
               userPhone: Value(_userPhone),
               farmerId: Value(newFarmerId),
               cropType: Value(job.cropType),
@@ -976,6 +977,7 @@ class _FarmersScreenState extends State<FarmersScreen>
         for (final payment in _lastDeletedPayments!) {
           await appDatabase.insertFarmerPayment(
             FarmerPaymentsCompanion(
+              id: Value(payment.id),
               userPhone: Value(_userPhone),
               farmerId: Value(newFarmerId),
               totalAmount: Value(payment.totalAmount),

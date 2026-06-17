@@ -14,6 +14,7 @@ import '../../utils/data_sync_notifier.dart';
 import '../../db/database_instance.dart';
 import '../../db/database.dart';
 import 'package:drift/drift.dart' show Value;
+import '../../utils/profile_pic_manager.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -97,13 +98,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final prefs = await SharedPreferences.getInstance();
     final phone = prefs.getString('phone') ?? '';
     final role = prefs.getString('role') ?? 'operator';
-
-    // Store with role-specific key so operator pic doesn't mix with farmer pic
-    final picKey = '${role}_profile_pic_$phone';
-    final picPath = prefs.getString(picKey);
-    if (picPath != null && File(picPath).existsSync()) {
-      if (mounted) setState(() => _profilePic = File(picPath));
-    }
+    final pic = await ProfilePicManager.loadForRole(role, phone);
+    if (mounted && pic != null) setState(() => _profilePic = pic);
   }
 
   Future<void> _cloudSync() async {
@@ -256,9 +252,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         final phone = prefs.getString('phone') ?? '';
         final role = prefs.getString('role') ?? 'operator';
 
-        // Save with role-specific key
-        final picKey = '${role}_profile_pic_$phone';
-        await prefs.setString(picKey, picked.path);
+        // Save via ProfilePicManager (writes both canonical and legacy keys)
+        await ProfilePicManager.saveProfilePic(phone, picked.path, role: role);
 
         if (mounted) setState(() => _profilePic = File(picked.path));
 
@@ -329,8 +324,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final prefs = await SharedPreferences.getInstance();
       final phone = prefs.getString('phone') ?? '';
       final role = prefs.getString('role') ?? 'operator';
-      final picKey = '${role}_profile_pic_$phone';
-      await prefs.remove(picKey);
+
+      // Delete via ProfilePicManager (removes both canonical and legacy keys)
+      await ProfilePicManager.deleteProfilePic(phone, role: role);
 
       if (mounted) setState(() => _profilePic = null);
 
@@ -885,7 +881,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         Switch(
                           value: isDarkMode,
                           onChanged: (_) => toggleTheme(),
-                          activeColor: primary,
+                          activeThumbColor: primary,
                         ),
                       ],
                     ),

@@ -10,6 +10,7 @@ import '../../utils/auth_session.dart';
 import '../../utils/deal_helper.dart';
 import '../../widgets/voice_text_field.dart';
 import '../../utils/data_sync_notifier.dart';
+import '../../utils/profile_pic_manager.dart';
 
 // Phone number extension
 extension StringExtension on String {
@@ -42,7 +43,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   Deal? _lastDeletedDeal;
   Timer? _undoTimer;
 
-  Map<String, File?> _farmerProfilePics = {};
+  Map<String, Future<File?>> _farmerProfilePicFutures = {};
   File? _operatorProfilePic;
   Set<int> _dealsWithJobs = {};
 
@@ -64,34 +65,24 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     final prefs = await SharedPreferences.getInstance();
     final phone = await AuthSession.operatorPhoneKey();
     final name = prefs.getString('name') ?? '';
-    final picKey = 'operator_profile_pic_$phone';
-    final picPath = prefs.getString(picKey);
+    final pic = await ProfilePicManager.loadForRole('operator', phone);
 
     if (mounted) {
       setState(() {
         _operatorPhone = phone;
         _operatorName = name.isEmpty ? _t('Operator', 'آپریٹر', 'Operator') : name;
-        if (picPath != null && File(picPath).existsSync()) {
-          _operatorProfilePic = File(picPath);
-        }
+        _operatorProfilePic = pic;
       });
     }
   }
 
   // ==================== FARMER PROFILE PICTURE METHODS ====================
 
-  Future<File?> _getFarmerProfilePic(String phone) async {
-    if (_farmerProfilePics.containsKey(phone)) {
-      return _farmerProfilePics[phone];
+  Future<File?> _getFarmerProfilePic(String phone) {
+    if (!_farmerProfilePicFutures.containsKey(phone)) {
+      _farmerProfilePicFutures[phone] = ProfilePicManager.loadForRole('farmer', phone);
     }
-    final prefs = await SharedPreferences.getInstance();
-    final picPath = prefs.getString('profile_pic_$phone');
-    File? pic;
-    if (picPath != null && File(picPath).existsSync()) {
-      pic = File(picPath);
-    }
-    _farmerProfilePics[phone] = pic;
-    return pic;
+    return _farmerProfilePicFutures[phone]!;
   }
 
   Future<void> _loadAllFarmerProfilePics() async {
@@ -107,10 +98,15 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   @override
   void initState() {
     super.initState();
-    _loadOperatorProfile();
-    _loadData();
+    _initializeData();
     languageNotifier.addListener(_onLanguageChange);
     dataSyncNotifier.addListener(_onDataSync);
+  }
+
+  /// Load operator profile first, THEN load deals (fixes race condition).
+  Future<void> _initializeData() async {
+    await _loadOperatorProfile();
+    await _loadData();
   }
 
   void _onLanguageChange() {
@@ -165,17 +161,11 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   }
 
   List<Deal> get _filteredDeals {
-    if (_selectedTab == 'all') {
-      return _allDeals;
-    } else if (_selectedTab == 'pending') {
-      return _allDeals.where((d) => d.status == 'pending').toList();
-    } else if (_selectedTab == 'accepted') {
-      return _allDeals.where((d) => d.status == 'accepted').toList();
-    } else if (_selectedTab == 'cancelled') {
-      return _allDeals.where((d) => d.status == 'cancelled').toList();
-    } else {
-      return _allDeals.where((d) => d.status == 'rejected').toList();
-    }
+    if (_selectedTab == 'pending') return _allDeals.where((d) => d.status == 'pending').toList();
+    if (_selectedTab == 'accepted') return _allDeals.where((d) => d.status == 'accepted').toList();
+    if (_selectedTab == 'cancelled') return _allDeals.where((d) => d.status == 'cancelled').toList();
+    if (_selectedTab == 'rejected') return _allDeals.where((d) => d.status == 'rejected').toList();
+    return _allDeals;
   }
 
   // ==================== HELPER METHODS ====================
@@ -247,7 +237,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     }
   }
 
-  FasalInfoData? _getFasalInfo(int fasalInfoId) {
+  FasalInfoData? _getFasalInfo(int? fasalInfoId) {
+    if (fasalInfoId == null) return null;
     try {
       return _allFasals.firstWhere((f) => f.id == fasalInfoId);
     } catch (e) {
@@ -255,7 +246,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     }
   }
 
-  String _getCropDisplayText(int fasalInfoId) {
+  String _getCropDisplayText(int? fasalInfoId) {
     final fasal = _getFasalInfo(fasalInfoId);
     if (fasal == null || fasal.isDeleted) {
       return _t('Deleted Crop', 'حذف شدہ فصل', 'Deleted Fasal');
@@ -664,6 +655,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     try {
       final d = _lastDeletedDeal!;
       await appDatabase.insertDeal(DealsCompanion(
+        id: Value(d.id),
         operatorPhone: Value(d.operatorPhone),
         farmerPhone: Value(d.farmerPhone),
         fasalInfoId: Value(d.fasalInfoId),
@@ -1397,6 +1389,82 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                     );
                                   },
                                 ),
+                                const SizedBox(height: 10),
+                                // Deal Details Section (Acreage, Location, Readiness, Message)
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: isDark ? const Color(0xFF2A2A2D) : const Color(0xFFF9F9FA),
+                                    borderRadius: BorderRadius.circular(12),
+                                    border: Border.all(color: Colors.grey.withAlpha(isDark ? 25 : 51)),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      if (deal.acres > 0)
+                                        Padding(
+                                          padding: const EdgeInsets.only(bottom: 6),
+                                          child: Row(
+                                            children: [
+                                              Icon(Icons.square_foot_rounded, size: 14, color: Colors.grey[500]),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                '${_t('Acres', 'ایکڑ', 'Acres')}: ${deal.acres.toStringAsFixed(1)}',
+                                                style: TextStyle(fontSize: 12, color: isDark ? Colors.grey[300] : Colors.grey[700]),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      if (deal.location.isNotEmpty)
+                                        Padding(
+                                          padding: const EdgeInsets.only(bottom: 6),
+                                          child: Row(
+                                            children: [
+                                              Icon(Icons.location_on_rounded, size: 14, color: Colors.grey[500]),
+                                              const SizedBox(width: 6),
+                                              Expanded(
+                                                child: Text(
+                                                  '${_t('Location', 'مقام', 'Location')}: ${deal.location}',
+                                                  style: TextStyle(fontSize: 12, color: isDark ? Colors.grey[300] : Colors.grey[700]),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      if (deal.readyPercent > 0)
+                                        Padding(
+                                          padding: const EdgeInsets.only(bottom: 6),
+                                          child: Row(
+                                            children: [
+                                              Icon(Icons.trending_up_rounded, size: 14, color: Colors.grey[500]),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                '${_t('Ready Status', 'تیاری کی حالت', 'Tayari ki haalat')}: ${deal.readyPercent.toInt()}%',
+                                                style: TextStyle(fontSize: 12, color: isDark ? Colors.grey[300] : Colors.grey[700]),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      if (deal.message.isNotEmpty) ...[
+                                        const Divider(height: 12),
+                                        Row(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Icon(Icons.chat_bubble_outline_rounded, size: 14, color: Colors.orange),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                '${_t('My Message', 'میرا پیغام', 'Mera paigham')}: "${deal.message}"',
+                                                style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: isDark ? Colors.grey[300] : Colors.grey[700]),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
                                 const SizedBox(height: 8),
                                 Row(
                                   children: [
@@ -1502,7 +1570,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                       ),
                                     ],
                                   ),
-                                  if (hasOperatorReviewed && operatorReview != null && operatorReview.comment.isNotEmpty) ...[
+                                  if (hasOperatorReviewed && operatorReview.comment.isNotEmpty) ...[
                                     const SizedBox(height: 8),
                                     Container(
                                       padding: const EdgeInsets.all(10),

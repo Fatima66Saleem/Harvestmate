@@ -128,7 +128,7 @@ class PersonPhotoHelper {
     if (hasPhoto(photoPath)) {
       return Builder(
         builder: (context) => GestureDetector(
-          onTap: () => showFullScreen(context, photoPath!),
+          onTap: () => showFullScreen(context, photoPath),
           child: Container(
             width: size,
             height: size,

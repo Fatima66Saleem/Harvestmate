@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Value;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
 import '../../widgets/voice_text_field.dart';
@@ -1194,6 +1193,7 @@ class _WorkersScreenState extends State<WorkersScreen>
     try {
       final newWorkerId = await appDatabase.insertWorker(
         WorkersCompanion(
+          id: Value(_lastDeletedWorker!.id),
           userPhone: Value(_userPhone),
           name: Value(_lastDeletedWorker!.name),
           phone: Value(_lastDeletedWorker!.phone),
