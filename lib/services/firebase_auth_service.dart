@@ -176,6 +176,14 @@ class FirebaseAuthService {
   }) async {
     if (demoMode || verificationId == 'demo-verification') {
       if (smsCode == '123456' || smsCode == '1234') {
+        if (_auth != null) {
+          try {
+            final cred = await _auth!.signInAnonymously();
+            return cred;
+          } catch (e) {
+            // Keep local offline login working if anonymous sign-in fails
+          }
+        }
         throw FirebaseAuthException(
           code: 'offline-demo',
           message: 'Offline demo login',

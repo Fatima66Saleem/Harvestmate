@@ -84,6 +84,14 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -96,7 +104,8 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
         photoPath,
         totalCredit,
         totalDebit,
-        createdAt
+        createdAt,
+        updatedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -161,6 +170,10 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     return context;
   }
 
@@ -192,6 +205,8 @@ class $FarmersTable extends Farmers with TableInfo<$FarmersTable, Farmer> {
           .read(DriftSqlType.double, data['${effectivePrefix}total_debit'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -213,6 +228,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
   final double totalCredit;
   final double totalDebit;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const Farmer(
       {required this.id,
       required this.userPhone,
@@ -224,7 +240,8 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       this.photoPath,
       required this.totalCredit,
       required this.totalDebit,
-      required this.createdAt});
+      required this.createdAt,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -243,6 +260,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
     map['total_credit'] = Variable<double>(totalCredit);
     map['total_debit'] = Variable<double>(totalDebit);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -263,6 +281,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       totalCredit: Value(totalCredit),
       totalDebit: Value(totalDebit),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -281,6 +300,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       totalCredit: serializer.fromJson<double>(json['totalCredit']),
       totalDebit: serializer.fromJson<double>(json['totalDebit']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -298,6 +318,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
       'totalCredit': serializer.toJson<double>(totalCredit),
       'totalDebit': serializer.toJson<double>(totalDebit),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -312,7 +333,8 @@ class Farmer extends DataClass implements Insertable<Farmer> {
           Value<String?> photoPath = const Value.absent(),
           double? totalCredit,
           double? totalDebit,
-          DateTime? createdAt}) =>
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
       Farmer(
         id: id ?? this.id,
         userPhone: userPhone ?? this.userPhone,
@@ -325,6 +347,7 @@ class Farmer extends DataClass implements Insertable<Farmer> {
         totalCredit: totalCredit ?? this.totalCredit,
         totalDebit: totalDebit ?? this.totalDebit,
         createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
   String toString() {
@@ -339,14 +362,15 @@ class Farmer extends DataClass implements Insertable<Farmer> {
           ..write('photoPath: $photoPath, ')
           ..write('totalCredit: $totalCredit, ')
           ..write('totalDebit: $totalDebit, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hash(id, userPhone, name, phone, whatsapp, address,
-      cnic, photoPath, totalCredit, totalDebit, createdAt);
+      cnic, photoPath, totalCredit, totalDebit, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -361,7 +385,8 @@ class Farmer extends DataClass implements Insertable<Farmer> {
           other.photoPath == this.photoPath &&
           other.totalCredit == this.totalCredit &&
           other.totalDebit == this.totalDebit &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class FarmersCompanion extends UpdateCompanion<Farmer> {
@@ -376,6 +401,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
   final Value<double> totalCredit;
   final Value<double> totalDebit;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   const FarmersCompanion({
     this.id = const Value.absent(),
     this.userPhone = const Value.absent(),
@@ -388,6 +414,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     this.totalCredit = const Value.absent(),
     this.totalDebit = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   FarmersCompanion.insert({
     this.id = const Value.absent(),
@@ -401,6 +428,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     this.totalCredit = const Value.absent(),
     this.totalDebit = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   })  : userPhone = Value(userPhone),
         name = Value(name),
         phone = Value(phone);
@@ -416,6 +444,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     Expression<double>? totalCredit,
     Expression<double>? totalDebit,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -429,6 +458,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
       if (totalCredit != null) 'total_credit': totalCredit,
       if (totalDebit != null) 'total_debit': totalDebit,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -443,7 +473,8 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
       Value<String?>? photoPath,
       Value<double>? totalCredit,
       Value<double>? totalDebit,
-      Value<DateTime>? createdAt}) {
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt}) {
     return FarmersCompanion(
       id: id ?? this.id,
       userPhone: userPhone ?? this.userPhone,
@@ -456,6 +487,7 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
       totalCredit: totalCredit ?? this.totalCredit,
       totalDebit: totalDebit ?? this.totalDebit,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -495,6 +527,9 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     return map;
   }
 
@@ -511,7 +546,8 @@ class FarmersCompanion extends UpdateCompanion<Farmer> {
           ..write('photoPath: $photoPath, ')
           ..write('totalCredit: $totalCredit, ')
           ..write('totalDebit: $totalDebit, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -617,6 +653,14 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -632,7 +676,8 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
         seasonalWagePaid,
         seasonStart,
         seasonEnd,
-        createdAt
+        createdAt,
+        updatedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -711,6 +756,10 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     return context;
   }
 
@@ -748,6 +797,8 @@ class $WorkersTable extends Workers with TableInfo<$WorkersTable, Worker> {
           .read(DriftSqlType.dateTime, data['${effectivePrefix}season_end']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -772,6 +823,7 @@ class Worker extends DataClass implements Insertable<Worker> {
   final DateTime? seasonStart;
   final DateTime? seasonEnd;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const Worker(
       {required this.id,
       required this.userPhone,
@@ -786,7 +838,8 @@ class Worker extends DataClass implements Insertable<Worker> {
       required this.seasonalWagePaid,
       this.seasonStart,
       this.seasonEnd,
-      required this.createdAt});
+      required this.createdAt,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -812,6 +865,7 @@ class Worker extends DataClass implements Insertable<Worker> {
       map['season_end'] = Variable<DateTime>(seasonEnd);
     }
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -839,6 +893,7 @@ class Worker extends DataClass implements Insertable<Worker> {
           ? const Value.absent()
           : Value(seasonEnd),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -860,6 +915,7 @@ class Worker extends DataClass implements Insertable<Worker> {
       seasonStart: serializer.fromJson<DateTime?>(json['seasonStart']),
       seasonEnd: serializer.fromJson<DateTime?>(json['seasonEnd']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -880,6 +936,7 @@ class Worker extends DataClass implements Insertable<Worker> {
       'seasonStart': serializer.toJson<DateTime?>(seasonStart),
       'seasonEnd': serializer.toJson<DateTime?>(seasonEnd),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -897,7 +954,8 @@ class Worker extends DataClass implements Insertable<Worker> {
           double? seasonalWagePaid,
           Value<DateTime?> seasonStart = const Value.absent(),
           Value<DateTime?> seasonEnd = const Value.absent(),
-          DateTime? createdAt}) =>
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
       Worker(
         id: id ?? this.id,
         userPhone: userPhone ?? this.userPhone,
@@ -913,6 +971,7 @@ class Worker extends DataClass implements Insertable<Worker> {
         seasonStart: seasonStart.present ? seasonStart.value : this.seasonStart,
         seasonEnd: seasonEnd.present ? seasonEnd.value : this.seasonEnd,
         createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
   String toString() {
@@ -930,7 +989,8 @@ class Worker extends DataClass implements Insertable<Worker> {
           ..write('seasonalWagePaid: $seasonalWagePaid, ')
           ..write('seasonStart: $seasonStart, ')
           ..write('seasonEnd: $seasonEnd, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -950,7 +1010,8 @@ class Worker extends DataClass implements Insertable<Worker> {
       seasonalWagePaid,
       seasonStart,
       seasonEnd,
-      createdAt);
+      createdAt,
+      updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -968,7 +1029,8 @@ class Worker extends DataClass implements Insertable<Worker> {
           other.seasonalWagePaid == this.seasonalWagePaid &&
           other.seasonStart == this.seasonStart &&
           other.seasonEnd == this.seasonEnd &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class WorkersCompanion extends UpdateCompanion<Worker> {
@@ -986,6 +1048,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
   final Value<DateTime?> seasonStart;
   final Value<DateTime?> seasonEnd;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   const WorkersCompanion({
     this.id = const Value.absent(),
     this.userPhone = const Value.absent(),
@@ -1001,6 +1064,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     this.seasonStart = const Value.absent(),
     this.seasonEnd = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   WorkersCompanion.insert({
     this.id = const Value.absent(),
@@ -1017,6 +1081,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     this.seasonStart = const Value.absent(),
     this.seasonEnd = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   })  : userPhone = Value(userPhone),
         name = Value(name),
         phone = Value(phone);
@@ -1035,6 +1100,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     Expression<DateTime>? seasonStart,
     Expression<DateTime>? seasonEnd,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1051,6 +1117,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
       if (seasonStart != null) 'season_start': seasonStart,
       if (seasonEnd != null) 'season_end': seasonEnd,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -1068,7 +1135,8 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
       Value<double>? seasonalWagePaid,
       Value<DateTime?>? seasonStart,
       Value<DateTime?>? seasonEnd,
-      Value<DateTime>? createdAt}) {
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt}) {
     return WorkersCompanion(
       id: id ?? this.id,
       userPhone: userPhone ?? this.userPhone,
@@ -1084,6 +1152,7 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
       seasonStart: seasonStart ?? this.seasonStart,
       seasonEnd: seasonEnd ?? this.seasonEnd,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -1132,6 +1201,9 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     return map;
   }
 
@@ -1151,7 +1223,8 @@ class WorkersCompanion extends UpdateCompanion<Worker> {
           ..write('seasonalWagePaid: $seasonalWagePaid, ')
           ..write('seasonStart: $seasonStart, ')
           ..write('seasonEnd: $seasonEnd, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -1869,11 +1942,25 @@ class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
       type: DriftSqlType.string,
       requiredDuringInsert: false,
       defaultValue: const Constant(''));
+  static const VerificationMeta _voiceNotePathMeta =
+      const VerificationMeta('voiceNotePath');
+  @override
+  late final GeneratedColumn<String> voiceNotePath = GeneratedColumn<String>(
+      'voice_note_path', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   static const VerificationMeta _createdAtMeta =
       const VerificationMeta('createdAt');
   @override
   late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
       'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
@@ -1892,7 +1979,9 @@ class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
         offerPrice,
         farmerName,
         message,
-        createdAt
+        voiceNotePath,
+        createdAt,
+        updatedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1971,9 +2060,19 @@ class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
       context.handle(_messageMeta,
           message.isAcceptableOrUnknown(data['message']!, _messageMeta));
     }
+    if (data.containsKey('voice_note_path')) {
+      context.handle(
+          _voiceNotePathMeta,
+          voiceNotePath.isAcceptableOrUnknown(
+              data['voice_note_path']!, _voiceNotePathMeta));
+    }
     if (data.containsKey('created_at')) {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
     }
     return context;
   }
@@ -2010,8 +2109,12 @@ class $DealsTable extends Deals with TableInfo<$DealsTable, Deal> {
           .read(DriftSqlType.string, data['${effectivePrefix}farmer_name'])!,
       message: attachedDatabase.typeMapping
           .read(DriftSqlType.string, data['${effectivePrefix}message'])!,
+      voiceNotePath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}voice_note_path']),
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -2035,7 +2138,9 @@ class Deal extends DataClass implements Insertable<Deal> {
   final double offerPrice;
   final String farmerName;
   final String message;
+  final String? voiceNotePath;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const Deal(
       {required this.id,
       required this.operatorPhone,
@@ -2050,7 +2155,9 @@ class Deal extends DataClass implements Insertable<Deal> {
       required this.offerPrice,
       required this.farmerName,
       required this.message,
-      required this.createdAt});
+      this.voiceNotePath,
+      required this.createdAt,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2069,7 +2176,11 @@ class Deal extends DataClass implements Insertable<Deal> {
     map['offer_price'] = Variable<double>(offerPrice);
     map['farmer_name'] = Variable<String>(farmerName);
     map['message'] = Variable<String>(message);
+    if (!nullToAbsent || voiceNotePath != null) {
+      map['voice_note_path'] = Variable<String>(voiceNotePath);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -2090,7 +2201,11 @@ class Deal extends DataClass implements Insertable<Deal> {
       offerPrice: Value(offerPrice),
       farmerName: Value(farmerName),
       message: Value(message),
+      voiceNotePath: voiceNotePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voiceNotePath),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -2111,7 +2226,9 @@ class Deal extends DataClass implements Insertable<Deal> {
       offerPrice: serializer.fromJson<double>(json['offerPrice']),
       farmerName: serializer.fromJson<String>(json['farmerName']),
       message: serializer.fromJson<String>(json['message']),
+      voiceNotePath: serializer.fromJson<String?>(json['voiceNotePath']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -2131,7 +2248,9 @@ class Deal extends DataClass implements Insertable<Deal> {
       'offerPrice': serializer.toJson<double>(offerPrice),
       'farmerName': serializer.toJson<String>(farmerName),
       'message': serializer.toJson<String>(message),
+      'voiceNotePath': serializer.toJson<String?>(voiceNotePath),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -2149,7 +2268,9 @@ class Deal extends DataClass implements Insertable<Deal> {
           double? offerPrice,
           String? farmerName,
           String? message,
-          DateTime? createdAt}) =>
+          Value<String?> voiceNotePath = const Value.absent(),
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
       Deal(
         id: id ?? this.id,
         operatorPhone: operatorPhone ?? this.operatorPhone,
@@ -2164,7 +2285,10 @@ class Deal extends DataClass implements Insertable<Deal> {
         offerPrice: offerPrice ?? this.offerPrice,
         farmerName: farmerName ?? this.farmerName,
         message: message ?? this.message,
+        voiceNotePath:
+            voiceNotePath.present ? voiceNotePath.value : this.voiceNotePath,
         createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
   String toString() {
@@ -2182,7 +2306,9 @@ class Deal extends DataClass implements Insertable<Deal> {
           ..write('offerPrice: $offerPrice, ')
           ..write('farmerName: $farmerName, ')
           ..write('message: $message, ')
-          ..write('createdAt: $createdAt')
+          ..write('voiceNotePath: $voiceNotePath, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -2202,7 +2328,9 @@ class Deal extends DataClass implements Insertable<Deal> {
       offerPrice,
       farmerName,
       message,
-      createdAt);
+      voiceNotePath,
+      createdAt,
+      updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2220,7 +2348,9 @@ class Deal extends DataClass implements Insertable<Deal> {
           other.offerPrice == this.offerPrice &&
           other.farmerName == this.farmerName &&
           other.message == this.message &&
-          other.createdAt == this.createdAt);
+          other.voiceNotePath == this.voiceNotePath &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class DealsCompanion extends UpdateCompanion<Deal> {
@@ -2237,7 +2367,9 @@ class DealsCompanion extends UpdateCompanion<Deal> {
   final Value<double> offerPrice;
   final Value<String> farmerName;
   final Value<String> message;
+  final Value<String?> voiceNotePath;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   const DealsCompanion({
     this.id = const Value.absent(),
     this.operatorPhone = const Value.absent(),
@@ -2252,7 +2384,9 @@ class DealsCompanion extends UpdateCompanion<Deal> {
     this.offerPrice = const Value.absent(),
     this.farmerName = const Value.absent(),
     this.message = const Value.absent(),
+    this.voiceNotePath = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   DealsCompanion.insert({
     this.id = const Value.absent(),
@@ -2268,7 +2402,9 @@ class DealsCompanion extends UpdateCompanion<Deal> {
     this.offerPrice = const Value.absent(),
     this.farmerName = const Value.absent(),
     this.message = const Value.absent(),
+    this.voiceNotePath = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   })  : operatorPhone = Value(operatorPhone),
         farmerPhone = Value(farmerPhone);
   static Insertable<Deal> custom({
@@ -2285,7 +2421,9 @@ class DealsCompanion extends UpdateCompanion<Deal> {
     Expression<double>? offerPrice,
     Expression<String>? farmerName,
     Expression<String>? message,
+    Expression<String>? voiceNotePath,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2301,7 +2439,9 @@ class DealsCompanion extends UpdateCompanion<Deal> {
       if (offerPrice != null) 'offer_price': offerPrice,
       if (farmerName != null) 'farmer_name': farmerName,
       if (message != null) 'message': message,
+      if (voiceNotePath != null) 'voice_note_path': voiceNotePath,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -2319,7 +2459,9 @@ class DealsCompanion extends UpdateCompanion<Deal> {
       Value<double>? offerPrice,
       Value<String>? farmerName,
       Value<String>? message,
-      Value<DateTime>? createdAt}) {
+      Value<String?>? voiceNotePath,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt}) {
     return DealsCompanion(
       id: id ?? this.id,
       operatorPhone: operatorPhone ?? this.operatorPhone,
@@ -2334,7 +2476,9 @@ class DealsCompanion extends UpdateCompanion<Deal> {
       offerPrice: offerPrice ?? this.offerPrice,
       farmerName: farmerName ?? this.farmerName,
       message: message ?? this.message,
+      voiceNotePath: voiceNotePath ?? this.voiceNotePath,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -2380,8 +2524,14 @@ class DealsCompanion extends UpdateCompanion<Deal> {
     if (message.present) {
       map['message'] = Variable<String>(message.value);
     }
+    if (voiceNotePath.present) {
+      map['voice_note_path'] = Variable<String>(voiceNotePath.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
     return map;
   }
@@ -2402,7 +2552,9 @@ class DealsCompanion extends UpdateCompanion<Deal> {
           ..write('offerPrice: $offerPrice, ')
           ..write('farmerName: $farmerName, ')
           ..write('message: $message, ')
-          ..write('createdAt: $createdAt')
+          ..write('voiceNotePath: $voiceNotePath, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -2592,6 +2744,14 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
       requiredDuringInsert: false,
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'REFERENCES deals (id) ON DELETE SET NULL'));
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -2617,7 +2777,8 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
         jobDate,
         jobStartDate,
         jobEndDate,
-        dealId
+        dealId,
+        updatedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -2754,6 +2915,10 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
       context.handle(_dealIdMeta,
           dealId.isAcceptableOrUnknown(data['deal_id']!, _dealIdMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     return context;
   }
 
@@ -2811,6 +2976,8 @@ class $JobsTable extends Jobs with TableInfo<$JobsTable, Job> {
           .read(DriftSqlType.dateTime, data['${effectivePrefix}job_end_date']),
       dealId: attachedDatabase.typeMapping
           .read(DriftSqlType.int, data['${effectivePrefix}deal_id']),
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -2845,6 +3012,7 @@ class Job extends DataClass implements Insertable<Job> {
   final DateTime? jobStartDate;
   final DateTime? jobEndDate;
   final int? dealId;
+  final DateTime updatedAt;
   const Job(
       {required this.id,
       required this.userPhone,
@@ -2869,7 +3037,8 @@ class Job extends DataClass implements Insertable<Job> {
       required this.jobDate,
       this.jobStartDate,
       this.jobEndDate,
-      this.dealId});
+      this.dealId,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -2905,6 +3074,7 @@ class Job extends DataClass implements Insertable<Job> {
     if (!nullToAbsent || dealId != null) {
       map['deal_id'] = Variable<int>(dealId);
     }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -2941,6 +3111,7 @@ class Job extends DataClass implements Insertable<Job> {
           : Value(jobEndDate),
       dealId:
           dealId == null && nullToAbsent ? const Value.absent() : Value(dealId),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -2972,6 +3143,7 @@ class Job extends DataClass implements Insertable<Job> {
       jobStartDate: serializer.fromJson<DateTime?>(json['jobStartDate']),
       jobEndDate: serializer.fromJson<DateTime?>(json['jobEndDate']),
       dealId: serializer.fromJson<int?>(json['dealId']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -3002,6 +3174,7 @@ class Job extends DataClass implements Insertable<Job> {
       'jobStartDate': serializer.toJson<DateTime?>(jobStartDate),
       'jobEndDate': serializer.toJson<DateTime?>(jobEndDate),
       'dealId': serializer.toJson<int?>(dealId),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -3029,7 +3202,8 @@ class Job extends DataClass implements Insertable<Job> {
           DateTime? jobDate,
           Value<DateTime?> jobStartDate = const Value.absent(),
           Value<DateTime?> jobEndDate = const Value.absent(),
-          Value<int?> dealId = const Value.absent()}) =>
+          Value<int?> dealId = const Value.absent(),
+          DateTime? updatedAt}) =>
       Job(
         id: id ?? this.id,
         userPhone: userPhone ?? this.userPhone,
@@ -3056,6 +3230,7 @@ class Job extends DataClass implements Insertable<Job> {
             jobStartDate.present ? jobStartDate.value : this.jobStartDate,
         jobEndDate: jobEndDate.present ? jobEndDate.value : this.jobEndDate,
         dealId: dealId.present ? dealId.value : this.dealId,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
   String toString() {
@@ -3083,7 +3258,8 @@ class Job extends DataClass implements Insertable<Job> {
           ..write('jobDate: $jobDate, ')
           ..write('jobStartDate: $jobStartDate, ')
           ..write('jobEndDate: $jobEndDate, ')
-          ..write('dealId: $dealId')
+          ..write('dealId: $dealId, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -3113,7 +3289,8 @@ class Job extends DataClass implements Insertable<Job> {
         jobDate,
         jobStartDate,
         jobEndDate,
-        dealId
+        dealId,
+        updatedAt
       ]);
   @override
   bool operator ==(Object other) =>
@@ -3142,7 +3319,8 @@ class Job extends DataClass implements Insertable<Job> {
           other.jobDate == this.jobDate &&
           other.jobStartDate == this.jobStartDate &&
           other.jobEndDate == this.jobEndDate &&
-          other.dealId == this.dealId);
+          other.dealId == this.dealId &&
+          other.updatedAt == this.updatedAt);
 }
 
 class JobsCompanion extends UpdateCompanion<Job> {
@@ -3170,6 +3348,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
   final Value<DateTime?> jobStartDate;
   final Value<DateTime?> jobEndDate;
   final Value<int?> dealId;
+  final Value<DateTime> updatedAt;
   const JobsCompanion({
     this.id = const Value.absent(),
     this.userPhone = const Value.absent(),
@@ -3195,6 +3374,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
     this.jobStartDate = const Value.absent(),
     this.jobEndDate = const Value.absent(),
     this.dealId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   JobsCompanion.insert({
     this.id = const Value.absent(),
@@ -3221,6 +3401,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
     this.jobStartDate = const Value.absent(),
     this.jobEndDate = const Value.absent(),
     this.dealId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   })  : userPhone = Value(userPhone),
         farmerId = Value(farmerId),
         cropType = Value(cropType),
@@ -3250,6 +3431,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
     Expression<DateTime>? jobStartDate,
     Expression<DateTime>? jobEndDate,
     Expression<int>? dealId,
+    Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3276,6 +3458,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
       if (jobStartDate != null) 'job_start_date': jobStartDate,
       if (jobEndDate != null) 'job_end_date': jobEndDate,
       if (dealId != null) 'deal_id': dealId,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -3303,7 +3486,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
       Value<DateTime>? jobDate,
       Value<DateTime?>? jobStartDate,
       Value<DateTime?>? jobEndDate,
-      Value<int?>? dealId}) {
+      Value<int?>? dealId,
+      Value<DateTime>? updatedAt}) {
     return JobsCompanion(
       id: id ?? this.id,
       userPhone: userPhone ?? this.userPhone,
@@ -3329,6 +3513,7 @@ class JobsCompanion extends UpdateCompanion<Job> {
       jobStartDate: jobStartDate ?? this.jobStartDate,
       jobEndDate: jobEndDate ?? this.jobEndDate,
       dealId: dealId ?? this.dealId,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -3407,6 +3592,9 @@ class JobsCompanion extends UpdateCompanion<Job> {
     if (dealId.present) {
       map['deal_id'] = Variable<int>(dealId.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     return map;
   }
 
@@ -3436,7 +3624,8 @@ class JobsCompanion extends UpdateCompanion<Job> {
           ..write('jobDate: $jobDate, ')
           ..write('jobStartDate: $jobStartDate, ')
           ..write('jobEndDate: $jobEndDate, ')
-          ..write('dealId: $dealId')
+          ..write('dealId: $dealId, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -3507,9 +3696,25 @@ class $JobWorkersTable extends JobWorkers
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
   @override
-  List<GeneratedColumn> get $columns =>
-      [id, jobId, workerId, daysWorked, wagesAmount, isPaid, createdAt];
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        jobId,
+        workerId,
+        daysWorked,
+        wagesAmount,
+        isPaid,
+        createdAt,
+        updatedAt
+      ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -3555,6 +3760,10 @@ class $JobWorkersTable extends JobWorkers
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     return context;
   }
 
@@ -3578,6 +3787,8 @@ class $JobWorkersTable extends JobWorkers
           .read(DriftSqlType.bool, data['${effectivePrefix}is_paid'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -3595,6 +3806,7 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
   final double wagesAmount;
   final bool isPaid;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const JobWorker(
       {required this.id,
       required this.jobId,
@@ -3602,7 +3814,8 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
       required this.daysWorked,
       required this.wagesAmount,
       required this.isPaid,
-      required this.createdAt});
+      required this.createdAt,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -3613,6 +3826,7 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
     map['wages_amount'] = Variable<double>(wagesAmount);
     map['is_paid'] = Variable<bool>(isPaid);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -3625,6 +3839,7 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
       wagesAmount: Value(wagesAmount),
       isPaid: Value(isPaid),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -3639,6 +3854,7 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
       wagesAmount: serializer.fromJson<double>(json['wagesAmount']),
       isPaid: serializer.fromJson<bool>(json['isPaid']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -3652,6 +3868,7 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
       'wagesAmount': serializer.toJson<double>(wagesAmount),
       'isPaid': serializer.toJson<bool>(isPaid),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -3662,7 +3879,8 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
           int? daysWorked,
           double? wagesAmount,
           bool? isPaid,
-          DateTime? createdAt}) =>
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
       JobWorker(
         id: id ?? this.id,
         jobId: jobId ?? this.jobId,
@@ -3671,6 +3889,7 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
         wagesAmount: wagesAmount ?? this.wagesAmount,
         isPaid: isPaid ?? this.isPaid,
         createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
   String toString() {
@@ -3681,14 +3900,15 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
           ..write('daysWorked: $daysWorked, ')
           ..write('wagesAmount: $wagesAmount, ')
           ..write('isPaid: $isPaid, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(
-      id, jobId, workerId, daysWorked, wagesAmount, isPaid, createdAt);
+  int get hashCode => Object.hash(id, jobId, workerId, daysWorked, wagesAmount,
+      isPaid, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3699,7 +3919,8 @@ class JobWorker extends DataClass implements Insertable<JobWorker> {
           other.daysWorked == this.daysWorked &&
           other.wagesAmount == this.wagesAmount &&
           other.isPaid == this.isPaid &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
@@ -3710,6 +3931,7 @@ class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
   final Value<double> wagesAmount;
   final Value<bool> isPaid;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   const JobWorkersCompanion({
     this.id = const Value.absent(),
     this.jobId = const Value.absent(),
@@ -3718,6 +3940,7 @@ class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
     this.wagesAmount = const Value.absent(),
     this.isPaid = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   JobWorkersCompanion.insert({
     this.id = const Value.absent(),
@@ -3727,6 +3950,7 @@ class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
     this.wagesAmount = const Value.absent(),
     this.isPaid = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   })  : jobId = Value(jobId),
         workerId = Value(workerId);
   static Insertable<JobWorker> custom({
@@ -3737,6 +3961,7 @@ class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
     Expression<double>? wagesAmount,
     Expression<bool>? isPaid,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -3746,6 +3971,7 @@ class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
       if (wagesAmount != null) 'wages_amount': wagesAmount,
       if (isPaid != null) 'is_paid': isPaid,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -3756,7 +3982,8 @@ class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
       Value<int>? daysWorked,
       Value<double>? wagesAmount,
       Value<bool>? isPaid,
-      Value<DateTime>? createdAt}) {
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt}) {
     return JobWorkersCompanion(
       id: id ?? this.id,
       jobId: jobId ?? this.jobId,
@@ -3765,6 +3992,7 @@ class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
       wagesAmount: wagesAmount ?? this.wagesAmount,
       isPaid: isPaid ?? this.isPaid,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -3792,6 +4020,9 @@ class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     return map;
   }
 
@@ -3804,7 +4035,8 @@ class JobWorkersCompanion extends UpdateCompanion<JobWorker> {
           ..write('daysWorked: $daysWorked, ')
           ..write('wagesAmount: $wagesAmount, ')
           ..write('isPaid: $isPaid, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -3897,6 +4129,14 @@ class $MachinePartsTable extends MachineParts
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -3909,7 +4149,8 @@ class $MachinePartsTable extends MachineParts
         mechanicName,
         mechanicPhone,
         notes,
-        repairDate
+        repairDate,
+        updatedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -3974,6 +4215,10 @@ class $MachinePartsTable extends MachineParts
           repairDate.isAcceptableOrUnknown(
               data['repair_date']!, _repairDateMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     return context;
   }
 
@@ -4005,6 +4250,8 @@ class $MachinePartsTable extends MachineParts
           .read(DriftSqlType.string, data['${effectivePrefix}notes'])!,
       repairDate: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}repair_date'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -4026,6 +4273,7 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
   final String mechanicPhone;
   final String notes;
   final DateTime repairDate;
+  final DateTime updatedAt;
   const MachinePart(
       {required this.id,
       required this.userPhone,
@@ -4037,7 +4285,8 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
       required this.mechanicName,
       required this.mechanicPhone,
       required this.notes,
-      required this.repairDate});
+      required this.repairDate,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -4056,6 +4305,7 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
     map['mechanic_phone'] = Variable<String>(mechanicPhone);
     map['notes'] = Variable<String>(notes);
     map['repair_date'] = Variable<DateTime>(repairDate);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -4075,6 +4325,7 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
       mechanicPhone: Value(mechanicPhone),
       notes: Value(notes),
       repairDate: Value(repairDate),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -4093,6 +4344,7 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
       mechanicPhone: serializer.fromJson<String>(json['mechanicPhone']),
       notes: serializer.fromJson<String>(json['notes']),
       repairDate: serializer.fromJson<DateTime>(json['repairDate']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -4110,6 +4362,7 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
       'mechanicPhone': serializer.toJson<String>(mechanicPhone),
       'notes': serializer.toJson<String>(notes),
       'repairDate': serializer.toJson<DateTime>(repairDate),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -4124,7 +4377,8 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
           String? mechanicName,
           String? mechanicPhone,
           String? notes,
-          DateTime? repairDate}) =>
+          DateTime? repairDate,
+          DateTime? updatedAt}) =>
       MachinePart(
         id: id ?? this.id,
         userPhone: userPhone ?? this.userPhone,
@@ -4137,6 +4391,7 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
         mechanicPhone: mechanicPhone ?? this.mechanicPhone,
         notes: notes ?? this.notes,
         repairDate: repairDate ?? this.repairDate,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
   String toString() {
@@ -4151,14 +4406,26 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
           ..write('mechanicName: $mechanicName, ')
           ..write('mechanicPhone: $mechanicPhone, ')
           ..write('notes: $notes, ')
-          ..write('repairDate: $repairDate')
+          ..write('repairDate: $repairDate, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, userPhone, jobId, partName, photoPath,
-      cost, shopName, mechanicName, mechanicPhone, notes, repairDate);
+  int get hashCode => Object.hash(
+      id,
+      userPhone,
+      jobId,
+      partName,
+      photoPath,
+      cost,
+      shopName,
+      mechanicName,
+      mechanicPhone,
+      notes,
+      repairDate,
+      updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4173,7 +4440,8 @@ class MachinePart extends DataClass implements Insertable<MachinePart> {
           other.mechanicName == this.mechanicName &&
           other.mechanicPhone == this.mechanicPhone &&
           other.notes == this.notes &&
-          other.repairDate == this.repairDate);
+          other.repairDate == this.repairDate &&
+          other.updatedAt == this.updatedAt);
 }
 
 class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
@@ -4188,6 +4456,7 @@ class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
   final Value<String> mechanicPhone;
   final Value<String> notes;
   final Value<DateTime> repairDate;
+  final Value<DateTime> updatedAt;
   const MachinePartsCompanion({
     this.id = const Value.absent(),
     this.userPhone = const Value.absent(),
@@ -4200,6 +4469,7 @@ class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
     this.mechanicPhone = const Value.absent(),
     this.notes = const Value.absent(),
     this.repairDate = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   MachinePartsCompanion.insert({
     this.id = const Value.absent(),
@@ -4213,6 +4483,7 @@ class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
     this.mechanicPhone = const Value.absent(),
     this.notes = const Value.absent(),
     this.repairDate = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   })  : userPhone = Value(userPhone),
         partName = Value(partName);
   static Insertable<MachinePart> custom({
@@ -4227,6 +4498,7 @@ class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
     Expression<String>? mechanicPhone,
     Expression<String>? notes,
     Expression<DateTime>? repairDate,
+    Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4240,6 +4512,7 @@ class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
       if (mechanicPhone != null) 'mechanic_phone': mechanicPhone,
       if (notes != null) 'notes': notes,
       if (repairDate != null) 'repair_date': repairDate,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -4254,7 +4527,8 @@ class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
       Value<String>? mechanicName,
       Value<String>? mechanicPhone,
       Value<String>? notes,
-      Value<DateTime>? repairDate}) {
+      Value<DateTime>? repairDate,
+      Value<DateTime>? updatedAt}) {
     return MachinePartsCompanion(
       id: id ?? this.id,
       userPhone: userPhone ?? this.userPhone,
@@ -4267,6 +4541,7 @@ class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
       mechanicPhone: mechanicPhone ?? this.mechanicPhone,
       notes: notes ?? this.notes,
       repairDate: repairDate ?? this.repairDate,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -4306,6 +4581,9 @@ class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
     if (repairDate.present) {
       map['repair_date'] = Variable<DateTime>(repairDate.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     return map;
   }
 
@@ -4322,7 +4600,8 @@ class MachinePartsCompanion extends UpdateCompanion<MachinePart> {
           ..write('mechanicName: $mechanicName, ')
           ..write('mechanicPhone: $mechanicPhone, ')
           ..write('notes: $notes, ')
-          ..write('repairDate: $repairDate')
+          ..write('repairDate: $repairDate, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -4385,9 +4664,17 @@ class $WorkerPaymentsTable extends WorkerPayments
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, userPhone, workerId, jobId, amount, note, paidAt];
+      [id, userPhone, workerId, jobId, amount, note, paidAt, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -4431,6 +4718,10 @@ class $WorkerPaymentsTable extends WorkerPayments
       context.handle(_paidAtMeta,
           paidAt.isAcceptableOrUnknown(data['paid_at']!, _paidAtMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     return context;
   }
 
@@ -4454,6 +4745,8 @@ class $WorkerPaymentsTable extends WorkerPayments
           .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
       paidAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}paid_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -4471,6 +4764,7 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
   final double amount;
   final String note;
   final DateTime paidAt;
+  final DateTime updatedAt;
   const WorkerPayment(
       {required this.id,
       required this.userPhone,
@@ -4478,7 +4772,8 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
       this.jobId,
       required this.amount,
       required this.note,
-      required this.paidAt});
+      required this.paidAt,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -4491,6 +4786,7 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
     map['amount'] = Variable<double>(amount);
     map['note'] = Variable<String>(note);
     map['paid_at'] = Variable<DateTime>(paidAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -4504,6 +4800,7 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
       amount: Value(amount),
       note: Value(note),
       paidAt: Value(paidAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -4518,6 +4815,7 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
       amount: serializer.fromJson<double>(json['amount']),
       note: serializer.fromJson<String>(json['note']),
       paidAt: serializer.fromJson<DateTime>(json['paidAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -4531,6 +4829,7 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
       'amount': serializer.toJson<double>(amount),
       'note': serializer.toJson<String>(note),
       'paidAt': serializer.toJson<DateTime>(paidAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -4541,7 +4840,8 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
           Value<int?> jobId = const Value.absent(),
           double? amount,
           String? note,
-          DateTime? paidAt}) =>
+          DateTime? paidAt,
+          DateTime? updatedAt}) =>
       WorkerPayment(
         id: id ?? this.id,
         userPhone: userPhone ?? this.userPhone,
@@ -4550,6 +4850,7 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
         amount: amount ?? this.amount,
         note: note ?? this.note,
         paidAt: paidAt ?? this.paidAt,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
   String toString() {
@@ -4560,14 +4861,15 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
           ..write('jobId: $jobId, ')
           ..write('amount: $amount, ')
           ..write('note: $note, ')
-          ..write('paidAt: $paidAt')
+          ..write('paidAt: $paidAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, userPhone, workerId, jobId, amount, note, paidAt);
+  int get hashCode => Object.hash(
+      id, userPhone, workerId, jobId, amount, note, paidAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -4578,7 +4880,8 @@ class WorkerPayment extends DataClass implements Insertable<WorkerPayment> {
           other.jobId == this.jobId &&
           other.amount == this.amount &&
           other.note == this.note &&
-          other.paidAt == this.paidAt);
+          other.paidAt == this.paidAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
@@ -4589,6 +4892,7 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
   final Value<double> amount;
   final Value<String> note;
   final Value<DateTime> paidAt;
+  final Value<DateTime> updatedAt;
   const WorkerPaymentsCompanion({
     this.id = const Value.absent(),
     this.userPhone = const Value.absent(),
@@ -4597,6 +4901,7 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
     this.amount = const Value.absent(),
     this.note = const Value.absent(),
     this.paidAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   WorkerPaymentsCompanion.insert({
     this.id = const Value.absent(),
@@ -4606,6 +4911,7 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
     required double amount,
     this.note = const Value.absent(),
     this.paidAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   })  : userPhone = Value(userPhone),
         workerId = Value(workerId),
         amount = Value(amount);
@@ -4617,6 +4923,7 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
     Expression<double>? amount,
     Expression<String>? note,
     Expression<DateTime>? paidAt,
+    Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -4626,6 +4933,7 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
       if (amount != null) 'amount': amount,
       if (note != null) 'note': note,
       if (paidAt != null) 'paid_at': paidAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -4636,7 +4944,8 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
       Value<int?>? jobId,
       Value<double>? amount,
       Value<String>? note,
-      Value<DateTime>? paidAt}) {
+      Value<DateTime>? paidAt,
+      Value<DateTime>? updatedAt}) {
     return WorkerPaymentsCompanion(
       id: id ?? this.id,
       userPhone: userPhone ?? this.userPhone,
@@ -4645,6 +4954,7 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
       amount: amount ?? this.amount,
       note: note ?? this.note,
       paidAt: paidAt ?? this.paidAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -4672,6 +4982,9 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
     if (paidAt.present) {
       map['paid_at'] = Variable<DateTime>(paidAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     return map;
   }
 
@@ -4684,7 +4997,8 @@ class WorkerPaymentsCompanion extends UpdateCompanion<WorkerPayment> {
           ..write('jobId: $jobId, ')
           ..write('amount: $amount, ')
           ..write('note: $note, ')
-          ..write('paidAt: $paidAt')
+          ..write('paidAt: $paidAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -4761,6 +5075,14 @@ class $FarmerPaymentsTable extends FarmerPayments
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -4771,7 +5093,8 @@ class $FarmerPaymentsTable extends FarmerPayments
         paidAmount,
         remainingAmount,
         note,
-        paymentDate
+        paymentDate,
+        updatedAt
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4836,6 +5159,10 @@ class $FarmerPaymentsTable extends FarmerPayments
           paymentDate.isAcceptableOrUnknown(
               data['payment_date']!, _paymentDateMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     return context;
   }
 
@@ -4863,6 +5190,8 @@ class $FarmerPaymentsTable extends FarmerPayments
           .read(DriftSqlType.string, data['${effectivePrefix}note'])!,
       paymentDate: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}payment_date'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -4882,6 +5211,7 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
   final double remainingAmount;
   final String note;
   final DateTime paymentDate;
+  final DateTime updatedAt;
   const FarmerPayment(
       {required this.id,
       required this.userPhone,
@@ -4891,7 +5221,8 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
       required this.paidAmount,
       required this.remainingAmount,
       required this.note,
-      required this.paymentDate});
+      required this.paymentDate,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -4906,6 +5237,7 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
     map['remaining_amount'] = Variable<double>(remainingAmount);
     map['note'] = Variable<String>(note);
     map['payment_date'] = Variable<DateTime>(paymentDate);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -4921,6 +5253,7 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
       remainingAmount: Value(remainingAmount),
       note: Value(note),
       paymentDate: Value(paymentDate),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -4937,6 +5270,7 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
       remainingAmount: serializer.fromJson<double>(json['remainingAmount']),
       note: serializer.fromJson<String>(json['note']),
       paymentDate: serializer.fromJson<DateTime>(json['paymentDate']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -4952,6 +5286,7 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
       'remainingAmount': serializer.toJson<double>(remainingAmount),
       'note': serializer.toJson<String>(note),
       'paymentDate': serializer.toJson<DateTime>(paymentDate),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -4964,7 +5299,8 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
           double? paidAmount,
           double? remainingAmount,
           String? note,
-          DateTime? paymentDate}) =>
+          DateTime? paymentDate,
+          DateTime? updatedAt}) =>
       FarmerPayment(
         id: id ?? this.id,
         userPhone: userPhone ?? this.userPhone,
@@ -4975,6 +5311,7 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
         remainingAmount: remainingAmount ?? this.remainingAmount,
         note: note ?? this.note,
         paymentDate: paymentDate ?? this.paymentDate,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
   String toString() {
@@ -4987,14 +5324,15 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
           ..write('paidAmount: $paidAmount, ')
           ..write('remainingAmount: $remainingAmount, ')
           ..write('note: $note, ')
-          ..write('paymentDate: $paymentDate')
+          ..write('paymentDate: $paymentDate, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
   int get hashCode => Object.hash(id, userPhone, farmerId, jobId, totalAmount,
-      paidAmount, remainingAmount, note, paymentDate);
+      paidAmount, remainingAmount, note, paymentDate, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5007,7 +5345,8 @@ class FarmerPayment extends DataClass implements Insertable<FarmerPayment> {
           other.paidAmount == this.paidAmount &&
           other.remainingAmount == this.remainingAmount &&
           other.note == this.note &&
-          other.paymentDate == this.paymentDate);
+          other.paymentDate == this.paymentDate &&
+          other.updatedAt == this.updatedAt);
 }
 
 class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
@@ -5020,6 +5359,7 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
   final Value<double> remainingAmount;
   final Value<String> note;
   final Value<DateTime> paymentDate;
+  final Value<DateTime> updatedAt;
   const FarmerPaymentsCompanion({
     this.id = const Value.absent(),
     this.userPhone = const Value.absent(),
@@ -5030,6 +5370,7 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
     this.remainingAmount = const Value.absent(),
     this.note = const Value.absent(),
     this.paymentDate = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   FarmerPaymentsCompanion.insert({
     this.id = const Value.absent(),
@@ -5041,6 +5382,7 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
     required double remainingAmount,
     this.note = const Value.absent(),
     this.paymentDate = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   })  : userPhone = Value(userPhone),
         farmerId = Value(farmerId),
         totalAmount = Value(totalAmount),
@@ -5056,6 +5398,7 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
     Expression<double>? remainingAmount,
     Expression<String>? note,
     Expression<DateTime>? paymentDate,
+    Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5067,6 +5410,7 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
       if (remainingAmount != null) 'remaining_amount': remainingAmount,
       if (note != null) 'note': note,
       if (paymentDate != null) 'payment_date': paymentDate,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -5079,7 +5423,8 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
       Value<double>? paidAmount,
       Value<double>? remainingAmount,
       Value<String>? note,
-      Value<DateTime>? paymentDate}) {
+      Value<DateTime>? paymentDate,
+      Value<DateTime>? updatedAt}) {
     return FarmerPaymentsCompanion(
       id: id ?? this.id,
       userPhone: userPhone ?? this.userPhone,
@@ -5090,6 +5435,7 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
       remainingAmount: remainingAmount ?? this.remainingAmount,
       note: note ?? this.note,
       paymentDate: paymentDate ?? this.paymentDate,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -5123,6 +5469,9 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
     if (paymentDate.present) {
       map['payment_date'] = Variable<DateTime>(paymentDate.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     return map;
   }
 
@@ -5137,7 +5486,8 @@ class FarmerPaymentsCompanion extends UpdateCompanion<FarmerPayment> {
           ..write('paidAmount: $paidAmount, ')
           ..write('remainingAmount: $remainingAmount, ')
           ..write('note: $note, ')
-          ..write('paymentDate: $paymentDate')
+          ..write('paymentDate: $paymentDate, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -5196,9 +5546,17 @@ class $ReviewsTable extends Reviews with TableInfo<$ReviewsTable, Review> {
       type: DriftSqlType.dateTime,
       requiredDuringInsert: false,
       defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
   @override
   List<GeneratedColumn> get $columns =>
-      [id, fromPhone, toPhone, fromRole, rating, comment, createdAt];
+      [id, fromPhone, toPhone, fromRole, rating, comment, createdAt, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -5244,6 +5602,10 @@ class $ReviewsTable extends Reviews with TableInfo<$ReviewsTable, Review> {
       context.handle(_createdAtMeta,
           createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
     return context;
   }
 
@@ -5267,6 +5629,8 @@ class $ReviewsTable extends Reviews with TableInfo<$ReviewsTable, Review> {
           .read(DriftSqlType.string, data['${effectivePrefix}comment'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
     );
   }
 
@@ -5284,6 +5648,7 @@ class Review extends DataClass implements Insertable<Review> {
   final double rating;
   final String comment;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const Review(
       {required this.id,
       required this.fromPhone,
@@ -5291,7 +5656,8 @@ class Review extends DataClass implements Insertable<Review> {
       required this.fromRole,
       required this.rating,
       required this.comment,
-      required this.createdAt});
+      required this.createdAt,
+      required this.updatedAt});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -5302,6 +5668,7 @@ class Review extends DataClass implements Insertable<Review> {
     map['rating'] = Variable<double>(rating);
     map['comment'] = Variable<String>(comment);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -5314,6 +5681,7 @@ class Review extends DataClass implements Insertable<Review> {
       rating: Value(rating),
       comment: Value(comment),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -5328,6 +5696,7 @@ class Review extends DataClass implements Insertable<Review> {
       rating: serializer.fromJson<double>(json['rating']),
       comment: serializer.fromJson<String>(json['comment']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -5341,6 +5710,7 @@ class Review extends DataClass implements Insertable<Review> {
       'rating': serializer.toJson<double>(rating),
       'comment': serializer.toJson<String>(comment),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -5351,7 +5721,8 @@ class Review extends DataClass implements Insertable<Review> {
           String? fromRole,
           double? rating,
           String? comment,
-          DateTime? createdAt}) =>
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
       Review(
         id: id ?? this.id,
         fromPhone: fromPhone ?? this.fromPhone,
@@ -5360,6 +5731,7 @@ class Review extends DataClass implements Insertable<Review> {
         rating: rating ?? this.rating,
         comment: comment ?? this.comment,
         createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
       );
   @override
   String toString() {
@@ -5370,14 +5742,15 @@ class Review extends DataClass implements Insertable<Review> {
           ..write('fromRole: $fromRole, ')
           ..write('rating: $rating, ')
           ..write('comment: $comment, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, fromPhone, toPhone, fromRole, rating, comment, createdAt);
+  int get hashCode => Object.hash(
+      id, fromPhone, toPhone, fromRole, rating, comment, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -5388,7 +5761,8 @@ class Review extends DataClass implements Insertable<Review> {
           other.fromRole == this.fromRole &&
           other.rating == this.rating &&
           other.comment == this.comment &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ReviewsCompanion extends UpdateCompanion<Review> {
@@ -5399,6 +5773,7 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
   final Value<double> rating;
   final Value<String> comment;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   const ReviewsCompanion({
     this.id = const Value.absent(),
     this.fromPhone = const Value.absent(),
@@ -5407,6 +5782,7 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
     this.rating = const Value.absent(),
     this.comment = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   ReviewsCompanion.insert({
     this.id = const Value.absent(),
@@ -5416,6 +5792,7 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
     required double rating,
     this.comment = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   })  : fromPhone = Value(fromPhone),
         toPhone = Value(toPhone),
         fromRole = Value(fromRole),
@@ -5428,6 +5805,7 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
     Expression<double>? rating,
     Expression<String>? comment,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -5437,6 +5815,7 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
       if (rating != null) 'rating': rating,
       if (comment != null) 'comment': comment,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -5447,7 +5826,8 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
       Value<String>? fromRole,
       Value<double>? rating,
       Value<String>? comment,
-      Value<DateTime>? createdAt}) {
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt}) {
     return ReviewsCompanion(
       id: id ?? this.id,
       fromPhone: fromPhone ?? this.fromPhone,
@@ -5456,6 +5836,7 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
       rating: rating ?? this.rating,
       comment: comment ?? this.comment,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -5483,6 +5864,9 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     return map;
   }
 
@@ -5495,7 +5879,1081 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
           ..write('fromRole: $fromRole, ')
           ..write('rating: $rating, ')
           ..write('comment: $comment, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $EngineHoursTable extends EngineHours
+    with TableInfo<$EngineHoursTable, EngineHour> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EngineHoursTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _userPhoneMeta =
+      const VerificationMeta('userPhone');
+  @override
+  late final GeneratedColumn<String> userPhone = GeneratedColumn<String>(
+      'user_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _currentHoursMeta =
+      const VerificationMeta('currentHours');
+  @override
+  late final GeneratedColumn<double> currentHours = GeneratedColumn<double>(
+      'current_hours', aliasedName, false,
+      type: DriftSqlType.double,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(0.0));
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, userPhone, currentHours, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'engine_hours';
+  @override
+  VerificationContext validateIntegrity(Insertable<EngineHour> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('user_phone')) {
+      context.handle(_userPhoneMeta,
+          userPhone.isAcceptableOrUnknown(data['user_phone']!, _userPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_userPhoneMeta);
+    }
+    if (data.containsKey('current_hours')) {
+      context.handle(
+          _currentHoursMeta,
+          currentHours.isAcceptableOrUnknown(
+              data['current_hours']!, _currentHoursMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EngineHour map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EngineHour(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      userPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_phone'])!,
+      currentHours: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}current_hours'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $EngineHoursTable createAlias(String alias) {
+    return $EngineHoursTable(attachedDatabase, alias);
+  }
+}
+
+class EngineHour extends DataClass implements Insertable<EngineHour> {
+  final int id;
+  final String userPhone;
+  final double currentHours;
+  final DateTime updatedAt;
+  const EngineHour(
+      {required this.id,
+      required this.userPhone,
+      required this.currentHours,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['user_phone'] = Variable<String>(userPhone);
+    map['current_hours'] = Variable<double>(currentHours);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  EngineHoursCompanion toCompanion(bool nullToAbsent) {
+    return EngineHoursCompanion(
+      id: Value(id),
+      userPhone: Value(userPhone),
+      currentHours: Value(currentHours),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory EngineHour.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EngineHour(
+      id: serializer.fromJson<int>(json['id']),
+      userPhone: serializer.fromJson<String>(json['userPhone']),
+      currentHours: serializer.fromJson<double>(json['currentHours']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'userPhone': serializer.toJson<String>(userPhone),
+      'currentHours': serializer.toJson<double>(currentHours),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  EngineHour copyWith(
+          {int? id,
+          String? userPhone,
+          double? currentHours,
+          DateTime? updatedAt}) =>
+      EngineHour(
+        id: id ?? this.id,
+        userPhone: userPhone ?? this.userPhone,
+        currentHours: currentHours ?? this.currentHours,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('EngineHour(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('currentHours: $currentHours, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, userPhone, currentHours, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EngineHour &&
+          other.id == this.id &&
+          other.userPhone == this.userPhone &&
+          other.currentHours == this.currentHours &&
+          other.updatedAt == this.updatedAt);
+}
+
+class EngineHoursCompanion extends UpdateCompanion<EngineHour> {
+  final Value<int> id;
+  final Value<String> userPhone;
+  final Value<double> currentHours;
+  final Value<DateTime> updatedAt;
+  const EngineHoursCompanion({
+    this.id = const Value.absent(),
+    this.userPhone = const Value.absent(),
+    this.currentHours = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  EngineHoursCompanion.insert({
+    this.id = const Value.absent(),
+    required String userPhone,
+    this.currentHours = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  }) : userPhone = Value(userPhone);
+  static Insertable<EngineHour> custom({
+    Expression<int>? id,
+    Expression<String>? userPhone,
+    Expression<double>? currentHours,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userPhone != null) 'user_phone': userPhone,
+      if (currentHours != null) 'current_hours': currentHours,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  EngineHoursCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? userPhone,
+      Value<double>? currentHours,
+      Value<DateTime>? updatedAt}) {
+    return EngineHoursCompanion(
+      id: id ?? this.id,
+      userPhone: userPhone ?? this.userPhone,
+      currentHours: currentHours ?? this.currentHours,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (userPhone.present) {
+      map['user_phone'] = Variable<String>(userPhone.value);
+    }
+    if (currentHours.present) {
+      map['current_hours'] = Variable<double>(currentHours.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EngineHoursCompanion(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('currentHours: $currentHours, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ServiceRemindersTable extends ServiceReminders
+    with TableInfo<$ServiceRemindersTable, ServiceReminder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ServiceRemindersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _userPhoneMeta =
+      const VerificationMeta('userPhone');
+  @override
+  late final GeneratedColumn<String> userPhone = GeneratedColumn<String>(
+      'user_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _serviceNameMeta =
+      const VerificationMeta('serviceName');
+  @override
+  late final GeneratedColumn<String> serviceName = GeneratedColumn<String>(
+      'service_name', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _intervalHoursMeta =
+      const VerificationMeta('intervalHours');
+  @override
+  late final GeneratedColumn<double> intervalHours = GeneratedColumn<double>(
+      'interval_hours', aliasedName, false,
+      type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _lastServicedHoursMeta =
+      const VerificationMeta('lastServicedHours');
+  @override
+  late final GeneratedColumn<double> lastServicedHours =
+      GeneratedColumn<double>('last_serviced_hours', aliasedName, false,
+          type: DriftSqlType.double, requiredDuringInsert: true);
+  static const VerificationMeta _isEnabledMeta =
+      const VerificationMeta('isEnabled');
+  @override
+  late final GeneratedColumn<bool> isEnabled = GeneratedColumn<bool>(
+      'is_enabled', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_enabled" IN (0, 1))'),
+      defaultValue: const Constant(true));
+  @override
+  List<GeneratedColumn> get $columns =>
+      [id, userPhone, serviceName, intervalHours, lastServicedHours, isEnabled];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'service_reminders';
+  @override
+  VerificationContext validateIntegrity(Insertable<ServiceReminder> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('user_phone')) {
+      context.handle(_userPhoneMeta,
+          userPhone.isAcceptableOrUnknown(data['user_phone']!, _userPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_userPhoneMeta);
+    }
+    if (data.containsKey('service_name')) {
+      context.handle(
+          _serviceNameMeta,
+          serviceName.isAcceptableOrUnknown(
+              data['service_name']!, _serviceNameMeta));
+    } else if (isInserting) {
+      context.missing(_serviceNameMeta);
+    }
+    if (data.containsKey('interval_hours')) {
+      context.handle(
+          _intervalHoursMeta,
+          intervalHours.isAcceptableOrUnknown(
+              data['interval_hours']!, _intervalHoursMeta));
+    } else if (isInserting) {
+      context.missing(_intervalHoursMeta);
+    }
+    if (data.containsKey('last_serviced_hours')) {
+      context.handle(
+          _lastServicedHoursMeta,
+          lastServicedHours.isAcceptableOrUnknown(
+              data['last_serviced_hours']!, _lastServicedHoursMeta));
+    } else if (isInserting) {
+      context.missing(_lastServicedHoursMeta);
+    }
+    if (data.containsKey('is_enabled')) {
+      context.handle(_isEnabledMeta,
+          isEnabled.isAcceptableOrUnknown(data['is_enabled']!, _isEnabledMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ServiceReminder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ServiceReminder(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      userPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}user_phone'])!,
+      serviceName: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}service_name'])!,
+      intervalHours: attachedDatabase.typeMapping
+          .read(DriftSqlType.double, data['${effectivePrefix}interval_hours'])!,
+      lastServicedHours: attachedDatabase.typeMapping.read(
+          DriftSqlType.double, data['${effectivePrefix}last_serviced_hours'])!,
+      isEnabled: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_enabled'])!,
+    );
+  }
+
+  @override
+  $ServiceRemindersTable createAlias(String alias) {
+    return $ServiceRemindersTable(attachedDatabase, alias);
+  }
+}
+
+class ServiceReminder extends DataClass implements Insertable<ServiceReminder> {
+  final int id;
+  final String userPhone;
+  final String serviceName;
+  final double intervalHours;
+  final double lastServicedHours;
+  final bool isEnabled;
+  const ServiceReminder(
+      {required this.id,
+      required this.userPhone,
+      required this.serviceName,
+      required this.intervalHours,
+      required this.lastServicedHours,
+      required this.isEnabled});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['user_phone'] = Variable<String>(userPhone);
+    map['service_name'] = Variable<String>(serviceName);
+    map['interval_hours'] = Variable<double>(intervalHours);
+    map['last_serviced_hours'] = Variable<double>(lastServicedHours);
+    map['is_enabled'] = Variable<bool>(isEnabled);
+    return map;
+  }
+
+  ServiceRemindersCompanion toCompanion(bool nullToAbsent) {
+    return ServiceRemindersCompanion(
+      id: Value(id),
+      userPhone: Value(userPhone),
+      serviceName: Value(serviceName),
+      intervalHours: Value(intervalHours),
+      lastServicedHours: Value(lastServicedHours),
+      isEnabled: Value(isEnabled),
+    );
+  }
+
+  factory ServiceReminder.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ServiceReminder(
+      id: serializer.fromJson<int>(json['id']),
+      userPhone: serializer.fromJson<String>(json['userPhone']),
+      serviceName: serializer.fromJson<String>(json['serviceName']),
+      intervalHours: serializer.fromJson<double>(json['intervalHours']),
+      lastServicedHours: serializer.fromJson<double>(json['lastServicedHours']),
+      isEnabled: serializer.fromJson<bool>(json['isEnabled']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'userPhone': serializer.toJson<String>(userPhone),
+      'serviceName': serializer.toJson<String>(serviceName),
+      'intervalHours': serializer.toJson<double>(intervalHours),
+      'lastServicedHours': serializer.toJson<double>(lastServicedHours),
+      'isEnabled': serializer.toJson<bool>(isEnabled),
+    };
+  }
+
+  ServiceReminder copyWith(
+          {int? id,
+          String? userPhone,
+          String? serviceName,
+          double? intervalHours,
+          double? lastServicedHours,
+          bool? isEnabled}) =>
+      ServiceReminder(
+        id: id ?? this.id,
+        userPhone: userPhone ?? this.userPhone,
+        serviceName: serviceName ?? this.serviceName,
+        intervalHours: intervalHours ?? this.intervalHours,
+        lastServicedHours: lastServicedHours ?? this.lastServicedHours,
+        isEnabled: isEnabled ?? this.isEnabled,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('ServiceReminder(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('serviceName: $serviceName, ')
+          ..write('intervalHours: $intervalHours, ')
+          ..write('lastServicedHours: $lastServicedHours, ')
+          ..write('isEnabled: $isEnabled')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+      id, userPhone, serviceName, intervalHours, lastServicedHours, isEnabled);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ServiceReminder &&
+          other.id == this.id &&
+          other.userPhone == this.userPhone &&
+          other.serviceName == this.serviceName &&
+          other.intervalHours == this.intervalHours &&
+          other.lastServicedHours == this.lastServicedHours &&
+          other.isEnabled == this.isEnabled);
+}
+
+class ServiceRemindersCompanion extends UpdateCompanion<ServiceReminder> {
+  final Value<int> id;
+  final Value<String> userPhone;
+  final Value<String> serviceName;
+  final Value<double> intervalHours;
+  final Value<double> lastServicedHours;
+  final Value<bool> isEnabled;
+  const ServiceRemindersCompanion({
+    this.id = const Value.absent(),
+    this.userPhone = const Value.absent(),
+    this.serviceName = const Value.absent(),
+    this.intervalHours = const Value.absent(),
+    this.lastServicedHours = const Value.absent(),
+    this.isEnabled = const Value.absent(),
+  });
+  ServiceRemindersCompanion.insert({
+    this.id = const Value.absent(),
+    required String userPhone,
+    required String serviceName,
+    required double intervalHours,
+    required double lastServicedHours,
+    this.isEnabled = const Value.absent(),
+  })  : userPhone = Value(userPhone),
+        serviceName = Value(serviceName),
+        intervalHours = Value(intervalHours),
+        lastServicedHours = Value(lastServicedHours);
+  static Insertable<ServiceReminder> custom({
+    Expression<int>? id,
+    Expression<String>? userPhone,
+    Expression<String>? serviceName,
+    Expression<double>? intervalHours,
+    Expression<double>? lastServicedHours,
+    Expression<bool>? isEnabled,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userPhone != null) 'user_phone': userPhone,
+      if (serviceName != null) 'service_name': serviceName,
+      if (intervalHours != null) 'interval_hours': intervalHours,
+      if (lastServicedHours != null) 'last_serviced_hours': lastServicedHours,
+      if (isEnabled != null) 'is_enabled': isEnabled,
+    });
+  }
+
+  ServiceRemindersCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? userPhone,
+      Value<String>? serviceName,
+      Value<double>? intervalHours,
+      Value<double>? lastServicedHours,
+      Value<bool>? isEnabled}) {
+    return ServiceRemindersCompanion(
+      id: id ?? this.id,
+      userPhone: userPhone ?? this.userPhone,
+      serviceName: serviceName ?? this.serviceName,
+      intervalHours: intervalHours ?? this.intervalHours,
+      lastServicedHours: lastServicedHours ?? this.lastServicedHours,
+      isEnabled: isEnabled ?? this.isEnabled,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (userPhone.present) {
+      map['user_phone'] = Variable<String>(userPhone.value);
+    }
+    if (serviceName.present) {
+      map['service_name'] = Variable<String>(serviceName.value);
+    }
+    if (intervalHours.present) {
+      map['interval_hours'] = Variable<double>(intervalHours.value);
+    }
+    if (lastServicedHours.present) {
+      map['last_serviced_hours'] = Variable<double>(lastServicedHours.value);
+    }
+    if (isEnabled.present) {
+      map['is_enabled'] = Variable<bool>(isEnabled.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ServiceRemindersCompanion(')
+          ..write('id: $id, ')
+          ..write('userPhone: $userPhone, ')
+          ..write('serviceName: $serviceName, ')
+          ..write('intervalHours: $intervalHours, ')
+          ..write('lastServicedHours: $lastServicedHours, ')
+          ..write('isEnabled: $isEnabled')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MessagesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+      'id', aliasedName, false,
+      hasAutoIncrement: true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('PRIMARY KEY AUTOINCREMENT'));
+  static const VerificationMeta _senderPhoneMeta =
+      const VerificationMeta('senderPhone');
+  @override
+  late final GeneratedColumn<String> senderPhone = GeneratedColumn<String>(
+      'sender_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _receiverPhoneMeta =
+      const VerificationMeta('receiverPhone');
+  @override
+  late final GeneratedColumn<String> receiverPhone = GeneratedColumn<String>(
+      'receiver_phone', aliasedName, false,
+      type: DriftSqlType.string, requiredDuringInsert: true);
+  static const VerificationMeta _dealIdMeta = const VerificationMeta('dealId');
+  @override
+  late final GeneratedColumn<int> dealId = GeneratedColumn<int>(
+      'deal_id', aliasedName, true,
+      type: DriftSqlType.int,
+      requiredDuringInsert: false,
+      defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'REFERENCES deals (id) ON DELETE SET NULL'));
+  static const VerificationMeta _messageMeta =
+      const VerificationMeta('message');
+  @override
+  late final GeneratedColumn<String> message = GeneratedColumn<String>(
+      'message', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant(''));
+  static const VerificationMeta _photoPathMeta =
+      const VerificationMeta('photoPath');
+  @override
+  late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
+      'photo_path', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _voiceNotePathMeta =
+      const VerificationMeta('voiceNotePath');
+  @override
+  late final GeneratedColumn<String> voiceNotePath = GeneratedColumn<String>(
+      'voice_note_path', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
+  static const VerificationMeta _isReadMeta = const VerificationMeta('isRead');
+  @override
+  late final GeneratedColumn<bool> isRead = GeneratedColumn<bool>(
+      'is_read', aliasedName, false,
+      type: DriftSqlType.bool,
+      requiredDuringInsert: false,
+      defaultConstraints:
+          GeneratedColumn.constraintIsAlways('CHECK ("is_read" IN (0, 1))'),
+      defaultValue: const Constant(false));
+  static const VerificationMeta _createdAtMeta =
+      const VerificationMeta('createdAt');
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+      'created_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  static const VerificationMeta _updatedAtMeta =
+      const VerificationMeta('updatedAt');
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+      'updated_at', aliasedName, false,
+      type: DriftSqlType.dateTime,
+      requiredDuringInsert: false,
+      defaultValue: currentDateAndTime);
+  @override
+  List<GeneratedColumn> get $columns => [
+        id,
+        senderPhone,
+        receiverPhone,
+        dealId,
+        message,
+        photoPath,
+        voiceNotePath,
+        isRead,
+        createdAt,
+        updatedAt
+      ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'messages';
+  @override
+  VerificationContext validateIntegrity(Insertable<Message> instance,
+      {bool isInserting = false}) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('sender_phone')) {
+      context.handle(
+          _senderPhoneMeta,
+          senderPhone.isAcceptableOrUnknown(
+              data['sender_phone']!, _senderPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_senderPhoneMeta);
+    }
+    if (data.containsKey('receiver_phone')) {
+      context.handle(
+          _receiverPhoneMeta,
+          receiverPhone.isAcceptableOrUnknown(
+              data['receiver_phone']!, _receiverPhoneMeta));
+    } else if (isInserting) {
+      context.missing(_receiverPhoneMeta);
+    }
+    if (data.containsKey('deal_id')) {
+      context.handle(_dealIdMeta,
+          dealId.isAcceptableOrUnknown(data['deal_id']!, _dealIdMeta));
+    }
+    if (data.containsKey('message')) {
+      context.handle(_messageMeta,
+          message.isAcceptableOrUnknown(data['message']!, _messageMeta));
+    }
+    if (data.containsKey('photo_path')) {
+      context.handle(_photoPathMeta,
+          photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta));
+    }
+    if (data.containsKey('voice_note_path')) {
+      context.handle(
+          _voiceNotePathMeta,
+          voiceNotePath.isAcceptableOrUnknown(
+              data['voice_note_path']!, _voiceNotePathMeta));
+    }
+    if (data.containsKey('is_read')) {
+      context.handle(_isReadMeta,
+          isRead.isAcceptableOrUnknown(data['is_read']!, _isReadMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(_createdAtMeta,
+          createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta));
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(_updatedAtMeta,
+          updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta));
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Message map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Message(
+      id: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}id'])!,
+      senderPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}sender_phone'])!,
+      receiverPhone: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}receiver_phone'])!,
+      dealId: attachedDatabase.typeMapping
+          .read(DriftSqlType.int, data['${effectivePrefix}deal_id']),
+      message: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}message'])!,
+      photoPath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}photo_path']),
+      voiceNotePath: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}voice_note_path']),
+      isRead: attachedDatabase.typeMapping
+          .read(DriftSqlType.bool, data['${effectivePrefix}is_read'])!,
+      createdAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
+      updatedAt: attachedDatabase.typeMapping
+          .read(DriftSqlType.dateTime, data['${effectivePrefix}updated_at'])!,
+    );
+  }
+
+  @override
+  $MessagesTable createAlias(String alias) {
+    return $MessagesTable(attachedDatabase, alias);
+  }
+}
+
+class Message extends DataClass implements Insertable<Message> {
+  final int id;
+  final String senderPhone;
+  final String receiverPhone;
+  final int? dealId;
+  final String message;
+  final String? photoPath;
+  final String? voiceNotePath;
+  final bool isRead;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Message(
+      {required this.id,
+      required this.senderPhone,
+      required this.receiverPhone,
+      this.dealId,
+      required this.message,
+      this.photoPath,
+      this.voiceNotePath,
+      required this.isRead,
+      required this.createdAt,
+      required this.updatedAt});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['sender_phone'] = Variable<String>(senderPhone);
+    map['receiver_phone'] = Variable<String>(receiverPhone);
+    if (!nullToAbsent || dealId != null) {
+      map['deal_id'] = Variable<int>(dealId);
+    }
+    map['message'] = Variable<String>(message);
+    if (!nullToAbsent || photoPath != null) {
+      map['photo_path'] = Variable<String>(photoPath);
+    }
+    if (!nullToAbsent || voiceNotePath != null) {
+      map['voice_note_path'] = Variable<String>(voiceNotePath);
+    }
+    map['is_read'] = Variable<bool>(isRead);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MessagesCompanion toCompanion(bool nullToAbsent) {
+    return MessagesCompanion(
+      id: Value(id),
+      senderPhone: Value(senderPhone),
+      receiverPhone: Value(receiverPhone),
+      dealId:
+          dealId == null && nullToAbsent ? const Value.absent() : Value(dealId),
+      message: Value(message),
+      photoPath: photoPath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoPath),
+      voiceNotePath: voiceNotePath == null && nullToAbsent
+          ? const Value.absent()
+          : Value(voiceNotePath),
+      isRead: Value(isRead),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Message.fromJson(Map<String, dynamic> json,
+      {ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Message(
+      id: serializer.fromJson<int>(json['id']),
+      senderPhone: serializer.fromJson<String>(json['senderPhone']),
+      receiverPhone: serializer.fromJson<String>(json['receiverPhone']),
+      dealId: serializer.fromJson<int?>(json['dealId']),
+      message: serializer.fromJson<String>(json['message']),
+      photoPath: serializer.fromJson<String?>(json['photoPath']),
+      voiceNotePath: serializer.fromJson<String?>(json['voiceNotePath']),
+      isRead: serializer.fromJson<bool>(json['isRead']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'senderPhone': serializer.toJson<String>(senderPhone),
+      'receiverPhone': serializer.toJson<String>(receiverPhone),
+      'dealId': serializer.toJson<int?>(dealId),
+      'message': serializer.toJson<String>(message),
+      'photoPath': serializer.toJson<String?>(photoPath),
+      'voiceNotePath': serializer.toJson<String?>(voiceNotePath),
+      'isRead': serializer.toJson<bool>(isRead),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Message copyWith(
+          {int? id,
+          String? senderPhone,
+          String? receiverPhone,
+          Value<int?> dealId = const Value.absent(),
+          String? message,
+          Value<String?> photoPath = const Value.absent(),
+          Value<String?> voiceNotePath = const Value.absent(),
+          bool? isRead,
+          DateTime? createdAt,
+          DateTime? updatedAt}) =>
+      Message(
+        id: id ?? this.id,
+        senderPhone: senderPhone ?? this.senderPhone,
+        receiverPhone: receiverPhone ?? this.receiverPhone,
+        dealId: dealId.present ? dealId.value : this.dealId,
+        message: message ?? this.message,
+        photoPath: photoPath.present ? photoPath.value : this.photoPath,
+        voiceNotePath:
+            voiceNotePath.present ? voiceNotePath.value : this.voiceNotePath,
+        isRead: isRead ?? this.isRead,
+        createdAt: createdAt ?? this.createdAt,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  @override
+  String toString() {
+    return (StringBuffer('Message(')
+          ..write('id: $id, ')
+          ..write('senderPhone: $senderPhone, ')
+          ..write('receiverPhone: $receiverPhone, ')
+          ..write('dealId: $dealId, ')
+          ..write('message: $message, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('voiceNotePath: $voiceNotePath, ')
+          ..write('isRead: $isRead, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, senderPhone, receiverPhone, dealId,
+      message, photoPath, voiceNotePath, isRead, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Message &&
+          other.id == this.id &&
+          other.senderPhone == this.senderPhone &&
+          other.receiverPhone == this.receiverPhone &&
+          other.dealId == this.dealId &&
+          other.message == this.message &&
+          other.photoPath == this.photoPath &&
+          other.voiceNotePath == this.voiceNotePath &&
+          other.isRead == this.isRead &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MessagesCompanion extends UpdateCompanion<Message> {
+  final Value<int> id;
+  final Value<String> senderPhone;
+  final Value<String> receiverPhone;
+  final Value<int?> dealId;
+  final Value<String> message;
+  final Value<String?> photoPath;
+  final Value<String?> voiceNotePath;
+  final Value<bool> isRead;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  const MessagesCompanion({
+    this.id = const Value.absent(),
+    this.senderPhone = const Value.absent(),
+    this.receiverPhone = const Value.absent(),
+    this.dealId = const Value.absent(),
+    this.message = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.voiceNotePath = const Value.absent(),
+    this.isRead = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  MessagesCompanion.insert({
+    this.id = const Value.absent(),
+    required String senderPhone,
+    required String receiverPhone,
+    this.dealId = const Value.absent(),
+    this.message = const Value.absent(),
+    this.photoPath = const Value.absent(),
+    this.voiceNotePath = const Value.absent(),
+    this.isRead = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  })  : senderPhone = Value(senderPhone),
+        receiverPhone = Value(receiverPhone);
+  static Insertable<Message> custom({
+    Expression<int>? id,
+    Expression<String>? senderPhone,
+    Expression<String>? receiverPhone,
+    Expression<int>? dealId,
+    Expression<String>? message,
+    Expression<String>? photoPath,
+    Expression<String>? voiceNotePath,
+    Expression<bool>? isRead,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (senderPhone != null) 'sender_phone': senderPhone,
+      if (receiverPhone != null) 'receiver_phone': receiverPhone,
+      if (dealId != null) 'deal_id': dealId,
+      if (message != null) 'message': message,
+      if (photoPath != null) 'photo_path': photoPath,
+      if (voiceNotePath != null) 'voice_note_path': voiceNotePath,
+      if (isRead != null) 'is_read': isRead,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  MessagesCompanion copyWith(
+      {Value<int>? id,
+      Value<String>? senderPhone,
+      Value<String>? receiverPhone,
+      Value<int?>? dealId,
+      Value<String>? message,
+      Value<String?>? photoPath,
+      Value<String?>? voiceNotePath,
+      Value<bool>? isRead,
+      Value<DateTime>? createdAt,
+      Value<DateTime>? updatedAt}) {
+    return MessagesCompanion(
+      id: id ?? this.id,
+      senderPhone: senderPhone ?? this.senderPhone,
+      receiverPhone: receiverPhone ?? this.receiverPhone,
+      dealId: dealId ?? this.dealId,
+      message: message ?? this.message,
+      photoPath: photoPath ?? this.photoPath,
+      voiceNotePath: voiceNotePath ?? this.voiceNotePath,
+      isRead: isRead ?? this.isRead,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (senderPhone.present) {
+      map['sender_phone'] = Variable<String>(senderPhone.value);
+    }
+    if (receiverPhone.present) {
+      map['receiver_phone'] = Variable<String>(receiverPhone.value);
+    }
+    if (dealId.present) {
+      map['deal_id'] = Variable<int>(dealId.value);
+    }
+    if (message.present) {
+      map['message'] = Variable<String>(message.value);
+    }
+    if (photoPath.present) {
+      map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (voiceNotePath.present) {
+      map['voice_note_path'] = Variable<String>(voiceNotePath.value);
+    }
+    if (isRead.present) {
+      map['is_read'] = Variable<bool>(isRead.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MessagesCompanion(')
+          ..write('id: $id, ')
+          ..write('senderPhone: $senderPhone, ')
+          ..write('receiverPhone: $receiverPhone, ')
+          ..write('dealId: $dealId, ')
+          ..write('message: $message, ')
+          ..write('photoPath: $photoPath, ')
+          ..write('voiceNotePath: $voiceNotePath, ')
+          ..write('isRead: $isRead, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -5513,6 +6971,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $WorkerPaymentsTable workerPayments = $WorkerPaymentsTable(this);
   late final $FarmerPaymentsTable farmerPayments = $FarmerPaymentsTable(this);
   late final $ReviewsTable reviews = $ReviewsTable(this);
+  late final $EngineHoursTable engineHours = $EngineHoursTable(this);
+  late final $ServiceRemindersTable serviceReminders =
+      $ServiceRemindersTable(this);
+  late final $MessagesTable messages = $MessagesTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5527,7 +6989,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         machineParts,
         workerPayments,
         farmerPayments,
-        reviews
+        reviews,
+        engineHours,
+        serviceReminders,
+        messages
       ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules(
@@ -5600,6 +7065,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
                 limitUpdateKind: UpdateKind.delete),
             result: [
               TableUpdate('farmer_payments', kind: UpdateKind.update),
+            ],
+          ),
+          WritePropagation(
+            on: TableUpdateQuery.onTableName('deals',
+                limitUpdateKind: UpdateKind.delete),
+            result: [
+              TableUpdate('messages', kind: UpdateKind.update),
             ],
           ),
         ],

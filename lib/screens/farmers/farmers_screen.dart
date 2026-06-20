@@ -1,9 +1,7 @@
-import 'dart:io';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Value;
-import 'package:shared_preferences/shared_preferences.dart';
 import '../../db/database.dart';
 import '../../utils/language_manager.dart';
 import '../../widgets/voice_text_field.dart';
@@ -15,6 +13,8 @@ import '../../widgets/worker_qr_sheet.dart';
 import '../../db/database_instance.dart';
 import '../../utils/auth_session.dart';
 import 'qr_scanner_screen.dart';
+import '../../utils/format_helper.dart';
+import '../../utils/call_helper.dart';
 
 class FarmersScreen extends StatefulWidget {
   const FarmersScreen({super.key});
@@ -62,7 +62,6 @@ class _FarmersScreenState extends State<FarmersScreen>
   }
 
   Future<void> _loadUserPhone() async {
-    final prefs = await SharedPreferences.getInstance();
     if (mounted) {
       final phone = await AuthSession.operatorPhoneKey();
       setState(() => _userPhone = phone);
@@ -95,6 +94,9 @@ class _FarmersScreenState extends State<FarmersScreen>
   }
 
   String _formatPhoneForDisplay(String phone) {
+    if (phone.startsWith('+') && !phone.startsWith('+92')) {
+      return phone;
+    }
     String cleaned = phone.replaceAll(RegExp(r'^\+?92'), '');
     if (cleaned.startsWith('0')) {
       cleaned = cleaned.substring(1);
@@ -103,6 +105,9 @@ class _FarmersScreenState extends State<FarmersScreen>
   }
 
   String _getFullPhoneNumber(String phoneWithoutCode) {
+    if (phoneWithoutCode.startsWith('+') && !phoneWithoutCode.startsWith('+92')) {
+      return phoneWithoutCode.replaceAll(RegExp(r'[^\d+]'), '');
+    }
     String cleaned = phoneWithoutCode.replaceAll(RegExp(r'[^\d]'), '');
     if (cleaned.startsWith('0')) {
       cleaned = cleaned.substring(1);
@@ -134,13 +139,13 @@ class _FarmersScreenState extends State<FarmersScreen>
     );
   }
 
-  // ==================== WHATSAPP OPEN FOR PHONE NUMBER ====================
-  Future<void> _openWhatsAppForCall(String phoneNumber) async {
-    await WhatsAppHelper.openWhatsAppForPhone(
+  // ==================== DIRECT PHONE CALL ====================
+  Future<void> _makePhoneCall(String phoneNumber) async {
+    await CallHelper.makeDirectCall(
       phoneNumber,
       context: context,
-      successMessage: _t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'),
-      errorMessage: _t('Cannot open WhatsApp', 'واٹس ایپ نہیں کھل سکا', 'WhatsApp nahi khul saka'),
+      successMessage: _t('Opening phone dialer...', 'فون ڈائلر کھل رہا ہے...', 'Phone dialer khul raha hai...'),
+      errorMessage: _t('Cannot open phone dialer', 'فون ڈائلر نہیں کھل سکا', 'Phone dialer nahi khul saka'),
     );
   }
 
@@ -157,18 +162,13 @@ class _FarmersScreenState extends State<FarmersScreen>
 
   Future<double> _getTotalDue(int farmerId) async {
     final jobs = await appDatabase.getAllJobs(_userPhone);
-    final payments = await appDatabase.getFarmerPayments(farmerId);
     double totalIncome = 0;
-    double totalPaid = 0;
     for (final job in jobs) {
       if (job.farmerId == farmerId) {
         totalIncome += job.totalIncome;
       }
     }
-    for (final payment in payments) {
-      totalPaid += payment.paidAmount;
-    }
-    return totalIncome - totalPaid;
+    return totalIncome;
   }
 
   Future<double> _getTotalPaid(int farmerId) async {
@@ -188,15 +188,10 @@ class _FarmersScreenState extends State<FarmersScreen>
   }
 
   void _showFarmerQr(Farmer farmer) {
-    File? photo;
-    if (farmer.photoPath != null && farmer.photoPath!.isNotEmpty) {
-      final f = File(farmer.photoPath!);
-      if (f.existsSync()) photo = f;
-    }
     showFarmerQrFromRecord(
       context: context,
       farmer: farmer,
-      profilePhoto: photo,
+      profilePhotoPath: farmer.photoPath,
     );
   }
 
@@ -308,7 +303,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                         saveContactPhoto: PersonPhotoHelper.savePhotoBytes,
                         onContactPicked: (result) async {
                           setStateBottomSheet(() {
-                            if (result.name.isNotEmpty) {
+                            if (result.name.isNotEmpty && nameController.text.trim().isEmpty) {
                               nameController.text = result.name;
                             }
                             phoneController.text = _formatPhoneForDisplay(result.phone);
@@ -320,74 +315,94 @@ class _FarmersScreenState extends State<FarmersScreen>
                             }
                           });
                         },
-                        onQrScan: () async {
-                          final result = await Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => const QRScannerScreen()),
-                          );
-
-                          if (result != null && result is Map<String, dynamic>) {
-                            if (result.containsKey('link') && result['link'] != null) {
-                              final link = result['link'].toString();
-                              setStateBottomSheet(() {
-                                whatsappController.text = link;
-                              });
-                              _openWhatsAppLinkDirect(link);
-                              _showSnackBar(
-                                _t('Opening WhatsApp link...', 'واٹس ایپ لنک کھل رہا ہے...', 'WhatsApp link khul raha hai...'),
-                                Colors.green,
-                              );
-                            } else if (result.containsKey('text')) {
-                              final scannedText = result['text'].toString();
-
-                              if (scannedText.contains('wa.me') ||
-                                  scannedText.contains('whatsapp') ||
-                                  RegExp(r'^[\d\s\+\(\)\-]{10,}$').hasMatch(scannedText)) {
-                                setStateBottomSheet(() {
-                                  whatsappController.text = scannedText;
-                                });
-                                _openWhatsAppLinkDirect(scannedText);
-                                _showSnackBar(_t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'), Colors.green);
-                              } else {
-                                setStateBottomSheet(() {
-                                  nameController.text = scannedText;
-                                });
-                                _showSnackBar(_t('Text added to name field', 'نام میں متن شامل کر دیا گیا', 'Name mein text include kar diya gaya'), Colors.orange);
-                              }
-                            }
-                          }
-                        },
                       ),
                       const SizedBox(height: 16),
 
-                      // 3. WHATSAPP FIELD with Open Button
+                        // 3. WHATSAPP FIELD with Open Button
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: VoiceTextField(
-                              controller: whatsappController,
-                              keyboardType: TextInputType.text,
-                              textAlign: TextAlign.left,
-                              maxLines: 2,
-                              decoration: InputDecoration(
-                                labelText: _t('WhatsApp Link / Number', 'واٹس ایپ لنک / نمبر', 'WhatsApp Link / Number'),
-                                labelStyle: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
-                                prefixIcon: const Icon(Icons.link, color: Colors.green),
-                                hintText: _t('Paste WhatsApp link or number', 'واٹس ایپ لنک یا نمبر پیسٹ کریں', 'WhatsApp link ya number paste karein'),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  borderSide: BorderSide(color: Colors.green, width: 2),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Directionality(
+                                  textDirection: TextDirection.ltr,
+                                  child: VoiceTextField(
+                                    controller: whatsappController,
+                                    keyboardType: TextInputType.text,
+                                    textAlign: TextAlign.left,
+                                    maxLines: 2,
+                                    decoration: InputDecoration(
+                                      labelText: _t('WhatsApp Link / Number', 'واٹس ایپ لنک / نمبر', 'WhatsApp Link / Number'),
+                                      labelStyle: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                                      prefixIcon: const Icon(Icons.link, color: Colors.green),
+                                      hintText: _t('Paste WhatsApp link or number', 'واٹس ایپ لنک یا نمبر پیسٹ کریں', 'WhatsApp link ya number paste karein'),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Colors.green, width: 2),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              Container(
+                                height: 56,
+                                width: 56,
+                                decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(14)),
+                                child: IconButton(
+                                  onPressed: () async {
+                                    final result = await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(builder: (context) => const QRScannerScreen()),
+                                    );
+
+                                    if (result != null && result is Map<String, dynamic>) {
+                                      if (result.containsKey('link') && result['link'] != null) {
+                                        final link = result['link'].toString();
+                                        setStateBottomSheet(() {
+                                          whatsappController.text = link;
+                                        });
+                                        _openWhatsAppLinkDirect(link);
+                                        _showSnackBar(
+                                          _t('Opening WhatsApp link...', 'واٹس ایپ لنک کھل رہا ہے...', 'WhatsApp link khul raha hai...'),
+                                          Colors.green,
+                                        );
+                                      } else if (result.containsKey('text')) {
+                                        final scannedText = result['text'].toString();
+
+                                        if (scannedText.contains('wa.me') ||
+                                            scannedText.contains('whatsapp') ||
+                                            RegExp(r'^[\d\s\+\(\)\-]{10,}$').hasMatch(scannedText)) {
+                                          setStateBottomSheet(() {
+                                            whatsappController.text = scannedText;
+                                          });
+                                          _openWhatsAppLinkDirect(scannedText);
+                                          _showSnackBar(_t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'), Colors.green);
+                                        } else {
+                                          if (nameController.text.trim().isEmpty) {
+                                            setStateBottomSheet(() {
+                                              nameController.text = scannedText;
+                                            });
+                                            _showSnackBar(_t('Text added to name field', 'نام میں متن شامل کر دیا گیا', 'Name mein text include kar diya gaya'), Colors.orange);
+                                          } else {
+                                            _showSnackBar(_t('QR text scanned but name is already filled', 'QR متن سکین ہوا لیکن نام پہلے سے موجود ہے', 'QR text scanned but name is already filled'), Colors.grey);
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  icon: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 26),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 8),
                           // Open WhatsApp Button
                           if (whatsappController.text.isNotEmpty)
-                            Container(
+                            SizedBox(
                               width: double.infinity,
                               child: ElevatedButton.icon(
                                 onPressed: () {
@@ -474,6 +489,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                               );
                             }
                             if (mounted) {
+                              if (!context.mounted) return;
                               Navigator.pop(context);
                               _showSnackBar(_t('Farmer saved!', 'کسان محفوظ ہو گیا!', 'Kisan save ho gaya!'), Colors.green);
                               dataSyncNotifier.notifyDataChanged(screenName: 'FarmersScreen');
@@ -513,6 +529,8 @@ class _FarmersScreenState extends State<FarmersScreen>
     final farmerJobs = jobs.where((j) => j.farmerId == farmer.id).toList();
     final payments = await appDatabase.getFarmerPayments(farmer.id);
 
+    if (!mounted) return;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -528,7 +546,6 @@ class _FarmersScreenState extends State<FarmersScreen>
               borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
             ),
             child: Column(
-              mainAxisSize: MainAxisSize.min,
               children: [
                 Container(width: 50, height: 4, decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))),
                 const SizedBox(height: 20),
@@ -547,7 +564,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                   onTap: () => _copyToClipboard(farmer.name, _t('Name copied', 'نام کاپی ہو گیا', 'Naam copy ho gaya')),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(color: primary.withOpacity(0.1), borderRadius: BorderRadius.circular(20)),
+                    decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -572,7 +589,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     decoration: BoxDecoration(
-                      color: Colors.green.withOpacity(0.15),
+                      color: Colors.green.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(25),
                       border: Border.all(color: Colors.green, width: 1),
                     ),
@@ -595,7 +612,7 @@ class _FarmersScreenState extends State<FarmersScreen>
 
                 // Phone Number (for WhatsApp chat)
                 GestureDetector(
-                  onTap: () => _openWhatsAppForCall(displayPhone),
+                  onTap: () => _makePhoneCall(farmer.phone),
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     decoration: BoxDecoration(
@@ -607,12 +624,15 @@ class _FarmersScreenState extends State<FarmersScreen>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.call, size: 14, color: Colors.blue),
+                          GestureDetector(
+                            onTap: () => CallHelper.makeDirectCall(farmer.phone, context: context),
+                            child: const Icon(Icons.call, size: 14, color: Colors.blue),
+                          ),
                           const SizedBox(width: 6),
-                          Text('+92 $displayPhone'),
+                          Text(displayPhone.startsWith('+') ? displayPhone : '+92 $displayPhone'),
                           const SizedBox(width: 6),
                           GestureDetector(
-                            onTap: () => _copyToClipboard('+92$displayPhone', _t('Phone copied', 'فون کاپی ہو گیا', 'Phone copy ho gaya')),
+                            onTap: () => _copyToClipboard(displayPhone.startsWith('+') ? displayPhone : '+92$displayPhone', _t('Phone copied', 'فون کاپی ہو گیا', 'Phone copy ho gaya')),
                             child: Icon(Icons.copy_rounded, size: 12, color: Colors.grey[500]),
                           ),
                         ],
@@ -647,20 +667,22 @@ class _FarmersScreenState extends State<FarmersScreen>
                 ],
 
                 const SizedBox(height: 20),
-                Divider(color: Colors.grey.withOpacity(0.2)),
+                Divider(color: Colors.grey.withValues(alpha: 0.2)),
                 const SizedBox(height: 16),
 
-                // Summary Cards
-                Row(
-                  children: [
-                    Expanded(child: _buildSummaryCard(_t('Total Due', 'کل واجب', 'Total Due'), 'Rs ${totalDue.toStringAsFixed(0)}', const Color(0xFF2196F3), isDark)),
-                    const SizedBox(width: 10),
-                    Expanded(child: _buildSummaryCard(_t('Total Paid', 'کل ادائیگی', 'Total Paid'), 'Rs ${totalPaid.toStringAsFixed(0)}', const Color(0xFF4CAF50), isDark)),
-                    const SizedBox(width: 10),
-                    Expanded(child: _buildSummaryCard(_t('Remaining', 'باقی', 'Baqi'), 'Rs ${remaining.toStringAsFixed(0)}', remaining > 0 ? const Color(0xFFFF9800) : const Color(0xFF4CAF50), isDark)),
-                  ],
-                ),
-                const SizedBox(height: 16),
+                if (farmerJobs.isNotEmpty || payments.isNotEmpty) ...[
+                  // Summary Cards
+                  Row(
+                    children: [
+                      Expanded(child: _buildSummaryCard(_t('Total Due', 'کل واجب الادا', 'Kul Wajib'), FormatHelper.formatCurrency(totalDue), const Color(0xFF2196F3), isDark)),
+                      const SizedBox(width: 10),
+                      Expanded(child: _buildSummaryCard(_t('Total Paid', 'کل ادائیگی', 'Kul Ada'), FormatHelper.formatCurrency(totalPaid), const Color(0xFF4CAF50), isDark)),
+                      const SizedBox(width: 10),
+                      Expanded(child: _buildSummaryCard(_t('Remaining', 'باقی', 'Baqi'), FormatHelper.formatCurrency(remaining), remaining > 0 ? const Color(0xFFFF9800) : const Color(0xFF4CAF50), isDark)),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
                 Expanded(
                   child: SingleChildScrollView(
@@ -680,7 +702,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: farmerJobs.length > 3 ? 3 : farmerJobs.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 6),
+                            separatorBuilder: (_, _) => const SizedBox(height: 6),
                             itemBuilder: (context, index) {
                               final job = farmerJobs[index];
                               return Container(
@@ -688,14 +710,14 @@ class _FarmersScreenState extends State<FarmersScreen>
                                 decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(12)),
                                 child: Row(
                                   children: [
-                                    Container(width: 32, height: 32, decoration: BoxDecoration(color: primary.withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: Icon(Icons.agriculture_rounded, color: primary, size: 16)),
+                                    Container(width: 32, height: 32, decoration: BoxDecoration(color: primary.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)), child: Icon(Icons.agriculture_rounded, color: primary, size: 16)),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
                                           Text(_getCropName(job.cropType), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13), overflow: TextOverflow.ellipsis),
-                                          Text('Rs ${job.totalIncome.toStringAsFixed(0)}', style: const TextStyle(fontSize: 11, color: Colors.green), overflow: TextOverflow.ellipsis),
+                                          Text(FormatHelper.formatCurrency(job.totalIncome), style: const TextStyle(fontSize: 11, color: Colors.green), overflow: TextOverflow.ellipsis),
                                         ],
                                       ),
                                     ),
@@ -721,7 +743,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             itemCount: payments.length > 3 ? 3 : payments.length,
-                            separatorBuilder: (_, __) => const SizedBox(height: 6),
+                            separatorBuilder: (_, _) => const SizedBox(height: 6),
                             itemBuilder: (context, index) {
                               final payment = payments[index];
                               return Container(
@@ -729,14 +751,14 @@ class _FarmersScreenState extends State<FarmersScreen>
                                 decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(12)),
                                 child: Row(
                                   children: [
-                                    Container(width: 32, height: 32, decoration: BoxDecoration(color: Colors.green.withOpacity(0.1), borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.payment_rounded, color: Colors.green, size: 16)),
+                                    Container(width: 32, height: 32, decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)), child: const Icon(Icons.payment_rounded, color: Colors.green, size: 16)),
                                     const SizedBox(width: 10),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text('Rs ${payment.paidAmount.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.green), overflow: TextOverflow.ellipsis),
-                                          Text(_formatDate(payment.paymentDate), style: TextStyle(fontSize: 10, color: Colors.grey[500]), overflow: TextOverflow.ellipsis),
+                                          Text(FormatHelper.formatCurrency(payment.paidAmount), style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Colors.green), overflow: TextOverflow.ellipsis),
+                                          Text(FormatHelper.date(payment.paymentDate, lang: _selectedLang), style: TextStyle(fontSize: 11, color: Colors.grey[600]), overflow: TextOverflow.ellipsis),
                                         ],
                                       ),
                                     ),
@@ -834,9 +856,6 @@ class _FarmersScreenState extends State<FarmersScreen>
     return enName;
   }
 
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-  }
 
   // ==================== DELETE FARMER WITH UNDO ====================
   void _deleteFarmer(Farmer farmer) async {
@@ -865,7 +884,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
                       const Icon(Icons.info_outline_rounded, size: 16, color: Colors.red),
@@ -1023,26 +1042,29 @@ class _FarmersScreenState extends State<FarmersScreen>
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
                 child: Container(
                   decoration: BoxDecoration(
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 2))],
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 8, offset: const Offset(0, 2))],
                   ),
-                  child: VoiceTextField(
-                    controller: _searchController,
-                    onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
-                    textAlign: isUrdu ? TextAlign.right : TextAlign.left,
-                    decoration: InputDecoration(
-                      hintText: _t('Search farmers...', 'کسان تلاش کریں...', 'Kisan talash karein...'),
-                      hintStyle: TextStyle(color: Colors.grey[500]),
-                      prefixIcon: isUrdu && _searchQuery.isNotEmpty
-                          ? IconButton(icon: const Icon(Icons.clear_rounded), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
-                          : (isUrdu ? null : Icon(Icons.search_rounded, color: primary)),
-                      suffixIcon: !isUrdu && _searchQuery.isNotEmpty
-                          ? IconButton(icon: const Icon(Icons.clear_rounded), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
-                          : (isUrdu ? Icon(Icons.search_rounded, color: primary) : null),
-                      filled: true,
-                      fillColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: primary, width: 2)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr, // Force LTR for icons
+                    child: VoiceTextField(
+                      controller: _searchController,
+                      onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
+                      textAlign: isUrdu ? TextAlign.right : TextAlign.left,
+                      textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr, // Force text typing direction
+                      decoration: InputDecoration(
+                        hintText: _t('Search farmers...', 'کسان تلاش کریں...', 'Kisan talash karein...'),
+                        hintStyle: TextStyle(color: Colors.grey[500], fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                        hintTextDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                        prefixIcon: Icon(Icons.search_rounded, color: primary),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(icon: const Icon(Icons.clear_rounded), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                            : null,
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: primary, width: 2)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      ),
                     ),
                   ),
                 ),
@@ -1068,7 +1090,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.people_outline_rounded, size: 80, color: Colors.grey.withOpacity(0.4)),
+                            Icon(Icons.people_outline_rounded, size: 80, color: Colors.grey.withValues(alpha: 0.4)),
                             const SizedBox(height: 16),
                             Text(_t('No farmers added yet', 'ابھی کوئی کسان نہیں', 'Abhi koi kisan nahi'), style: TextStyle(fontSize: 16, color: Colors.grey[500], fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
                           ],
@@ -1152,7 +1174,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                                                         onTap: () => _openWhatsAppLinkDirect(displayWhatsApp),
                                                         child: Container(
                                                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                                                          decoration: BoxDecoration(color: Colors.green.withOpacity(0.1), borderRadius: BorderRadius.circular(20)),
+                                                          decoration: BoxDecoration(color: Colors.green.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
                                                           child: Row(
                                                             mainAxisSize: MainAxisSize.min,
                                                             children: [
@@ -1164,19 +1186,21 @@ class _FarmersScreenState extends State<FarmersScreen>
                                                         ),
                                                       ),
                                                       const SizedBox(height: 4),
-                                                      // Phone Number Call Button
-                                                      GestureDetector(
-                                                        onTap: () => _openWhatsAppForCall(displayPhone),
-                                                        child: Container(
-                                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                                                          decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF0F0F0), borderRadius: BorderRadius.circular(8)),
-                                                          child: Row(
-                                                            mainAxisSize: MainAxisSize.min,
-                                                            children: [
-                                                              const Icon(Icons.call, size: 10, color: Colors.blue),
-                                                              const SizedBox(width: 4),
-                                                              Text('+92 $displayPhone', style: TextStyle(fontSize: 11, color: Colors.grey[500])),
-                                                            ],
+                                                      Directionality(
+                                                        textDirection: TextDirection.ltr,
+                                                        child: GestureDetector(
+                                                          onTap: () => _makePhoneCall(farmer.phone),
+                                                          child: Container(
+                                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                                            decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF0F0F0), borderRadius: BorderRadius.circular(8)),
+                                                            child: Row(
+                                                              mainAxisSize: MainAxisSize.min,
+                                                              children: [
+                                                                const Icon(Icons.call, size: 10, color: Colors.blue),
+                                                                const SizedBox(width: 4),
+                                                                Text('+92 $displayPhone', style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+                                                              ],
+                                                            ),
                                                           ),
                                                         ),
                                                       ),
@@ -1217,7 +1241,7 @@ class _FarmersScreenState extends State<FarmersScreen>
                                               borderRadius: BorderRadius.circular(8),
                                               child: LinearProgressIndicator(
                                                 value: paidPercentage.clamp(0.0, 1.0),
-                                                backgroundColor: Colors.grey.withOpacity(0.2),
+                                                backgroundColor: Colors.grey.withValues(alpha: 0.2),
                                                 valueColor: AlwaysStoppedAnimation(primary),
                                                 minHeight: 6,
                                               ),
@@ -1227,9 +1251,9 @@ class _FarmersScreenState extends State<FarmersScreen>
                                               spacing: 8,
                                               runSpacing: 8,
                                               children: [
-                                                _buildInfoChip(Icons.currency_rupee_rounded, _t('Due', 'کل', 'Due'), 'Rs ${totalDue.toStringAsFixed(0)}', isDark, color: Colors.blue),
-                                                _buildInfoChip(Icons.check_circle_rounded, _t('Paid', 'ادا', 'Paid'), 'Rs ${totalPaid.toStringAsFixed(0)}', isDark, color: Colors.green),
-                                                _buildInfoChip(Icons.history_rounded, _t('Remaining', 'باقی', 'Baqi'), 'Rs ${remaining.toStringAsFixed(0)}', isDark, color: remaining > 0 ? Colors.orange : Colors.green),
+                                                _buildInfoChip(Icons.account_balance_wallet_rounded, _t('Due', 'واجب', 'Wajib'), FormatHelper.formatCurrency(totalDue), isDark, color: Colors.blue),
+                                                _buildInfoChip(Icons.check_circle_rounded, _t('Paid', 'ادا شدہ', 'Ada Shuda'), FormatHelper.formatCurrency(totalPaid), isDark, color: Colors.green),
+                                                _buildInfoChip(Icons.history_rounded, _t('Remaining', 'باقی', 'Baqi'), FormatHelper.formatCurrency(remaining), isDark, color: remaining > 0 ? Colors.orange : Colors.green),
                                               ],
                                             ),
                                           ],
@@ -1254,6 +1278,7 @@ class _FarmersScreenState extends State<FarmersScreen>
       floatingActionButton: ScaleTransition(
         scale: _fabAnim,
         child: FloatingActionButton.extended(
+          heroTag: null,
           onPressed: () => _showAddFarmerDialog(),
           backgroundColor: primary,
           foregroundColor: Colors.white,
@@ -1277,8 +1302,8 @@ class _FarmersScreenState extends State<FarmersScreen>
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: isDark ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)] : [Colors.white, const Color(0xFFF8F9FA)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
-        boxShadow: [BoxShadow(color: color.withOpacity(0.1), blurRadius: 6, offset: const Offset(0, 2))],
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.1), blurRadius: 6, offset: const Offset(0, 2))],
       ),
       child: Column(
         children: [
@@ -1292,12 +1317,11 @@ class _FarmersScreenState extends State<FarmersScreen>
 
   Widget _buildInfoChip(IconData icon, String label, String value, bool isDark, {Color? color}) {
     return Container(
-      constraints: const BoxConstraints(maxWidth: 120),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: isDark ? [const Color(0xFF2A2A2A), const Color(0xFF1E1E1E)] : [const Color(0xFFF0F0F0), const Color(0xFFF8F9FA)], begin: Alignment.topLeft, end: Alignment.bottomRight),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: (color ?? Colors.grey).withOpacity(0.2)),
+        border: Border.all(color: (color ?? Colors.grey).withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

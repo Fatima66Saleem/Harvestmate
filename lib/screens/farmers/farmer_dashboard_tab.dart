@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../db/database_instance.dart';
-import '../../utils/app_themes.dart';
 import '../../utils/data_sync_notifier.dart';
 import '../../utils/format_helper.dart';
 import '../../utils/harvestmate_qr.dart';
@@ -20,7 +19,7 @@ import '../../widgets/worker_qr_sheet.dart';
 class FarmerDashboard extends StatefulWidget {
   final String farmerName;
   final String farmerPhone;
-  final File? profilePic;
+  final dynamic profilePic;
   final ValueChanged<int> onNavigate;
 
   const FarmerDashboard({
@@ -69,6 +68,27 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
 
   String? get _fontFamily => urduFontFamily();
 
+  String _cropName(String en) {
+    const urMap = {
+      'Wheat': 'گندم',
+      'Rice': 'چاول',
+      'Cotton': 'کپاس',
+      'Sugarcane': 'گنا',
+      'Corn': 'مکئی',
+    };
+    const romanMap = {
+      'Wheat': 'Gandum',
+      'Rice': 'Chawal',
+      'Cotton': 'Kapaas',
+      'Sugarcane': 'Ganna',
+      'Corn': 'Makai',
+    };
+    final lang = languageNotifier.value;
+    if (lang == 'ur') return urMap[en] ?? en;
+    if (lang == 'roman') return romanMap[en] ?? en;
+    return en;
+  }
+
   Future<void> _loadStats() async {
     setState(() {
       _loading = true;
@@ -91,7 +111,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
 
       final recent = deals.take(5).map((d) {
         final fasal = fasalById[d.fasalInfoId];
-        final cropLabel = fasal?.cropType ?? appTr('Crop', 'فصل', 'Fasal');
+        final cropLabel = fasal?.cropType != null
+            ? _cropName(fasal!.cropType)
+            : appTr('Crop', 'فصل', 'Fasal');
         return {
           'crop': cropLabel,
           'status': d.status,
@@ -108,7 +130,8 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
         _recentDeals = recent;
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
+      debugPrint('ERROR in FarmerDashboard _loadStats: $e');
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -216,7 +239,9 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
       context: context,
       farmerPhone: widget.farmerPhone,
       farmerName: widget.farmerName,
-      profilePhoto: widget.profilePic,
+      profilePhotoPath: widget.profilePic is File
+          ? (widget.profilePic as File).path
+          : (widget.profilePic is String ? widget.profilePic as String : null),
       onEditCard: () {
         Navigator.push(
           context,
@@ -238,21 +263,20 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
     final completion = (_activeDeals + _pendingDeals) == 0
         ? 0.0
         : _activeDeals / (_activeDeals + _pendingDeals);
+    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final textColor = isDark ? Colors.white : const Color(0xFF1F2937);
+    final subColor = isDark ? Colors.grey[400] : const Color(0xFF6B7280);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(UIConstants.paddingLarge),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [primary, primary.withValues(alpha: 0.85)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: cardBg,
         borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 12,
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+            blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
@@ -262,16 +286,33 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 34,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                backgroundImage: widget.profilePic != null
-                    ? FileImage(widget.profilePic!)
-                    : null,
-                child: widget.profilePic == null
-                    ? const Icon(Icons.person_rounded,
-                        size: 34, color: Colors.white)
-                    : null,
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: primary, width: 2),
+                ),
+                child: CircleAvatar(
+                  radius: 32,
+                  backgroundColor: primary.withValues(alpha: 0.1),
+                  backgroundImage: () {
+                    final pic = widget.profilePic;
+                    if (pic == null) return null;
+                    if (pic is File) return FileImage(pic);
+                    if (pic is String && pic.isNotEmpty) {
+                      if (pic.startsWith('http://') || pic.startsWith('https://')) {
+                        return NetworkImage(pic);
+                      }
+                      return FileImage(File(pic));
+                    }
+                    return null;
+                  }() as ImageProvider<Object>?,
+                  child: () {
+                    final pic = widget.profilePic;
+                    if (pic == null) return Icon(Icons.person_rounded, size: 32, color: primary);
+                    if (pic is String && pic.isEmpty) return Icon(Icons.person_rounded, size: 32, color: primary);
+                    return null;
+                  }(),
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -280,16 +321,18 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                   children: [
                     Text(
                       greeting,
-                      style: const TextStyle(
-                          fontSize: 13, color: Colors.white70),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: subColor,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       widget.farmerName,
                       style: TextStyle(
-                        fontSize: 20,
+                        fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: textColor,
                         fontFamily: _fontFamily,
                       ),
                       maxLines: 1,
@@ -298,14 +341,14 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.phone_rounded,
-                            size: 13, color: Colors.white70),
+                        Icon(Icons.phone_rounded,
+                            size: 13, color: subColor),
                         const SizedBox(width: 5),
                         Flexible(
                           child: Text(
                             FormatHelper.phone(widget.farmerPhone),
-                            style: const TextStyle(
-                                fontSize: 12, color: Colors.white70),
+                            style: TextStyle(
+                                fontSize: 12, color: subColor),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -315,14 +358,15 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                 ),
               ),
               Material(
-                color: Colors.white.withValues(alpha: 0.2),
+                color: primary.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(14),
                 child: InkWell(
                   onTap: _openFarmerQr,
                   borderRadius: BorderRadius.circular(14),
-                  child: const Padding(
-                    padding: EdgeInsets.all(10),
-                    child: Icon(Icons.qr_code_2_rounded, color: Colors.white, size: 28),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Icon(Icons.qr_code_2_rounded,
+                        color: primary, size: 28),
                   ),
                 ),
               ),
@@ -331,24 +375,28 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
           const SizedBox(height: 16),
           Row(
             children: [
-              const Icon(Icons.calendar_today_rounded,
-                  size: 14, color: Colors.white70),
+              Icon(Icons.calendar_today_rounded,
+                  size: 14, color: subColor),
               const SizedBox(width: 8),
               Text(
                 FormatHelper.date(DateTime.now(), lang: lang),
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: TextStyle(color: textColor, fontSize: 13),
               ),
               const Spacer(),
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
+                  color: primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   appTr('Farmer', 'کسان', 'Kisan'),
-                  style: const TextStyle(fontSize: 11, color: Colors.white),
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: primary,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -360,9 +408,8 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
               child: LinearProgressIndicator(
                 value: completion,
                 minHeight: 6,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                valueColor:
-                    const AlwaysStoppedAnimation<Color>(Colors.white),
+                backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
+                valueColor: AlwaysStoppedAnimation<Color>(primary),
               ),
             ),
           ],
@@ -397,7 +444,7 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
         isDark: isDark,
         icon: Icons.handshake_rounded,
         iconColor: primary,
-        title: appTr('Pending deals', 'زیر التواء سودے', 'Pending saude'),
+        title: appTr('Pending deals', 'زیر التواء سودے', 'Zair-e-Iltawa saude'),
         subtitle: appTr(
           '$_pendingDeals waiting for reply',
           '$_pendingDeals جواب کے منتظر',
@@ -457,7 +504,7 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                     icon: Icons.agriculture_rounded,
                     color: UIConstants.blue,
                     value: '$_pendingDeals',
-                    label: appTr('Pending', 'زیر التواء', 'Pending'),
+                    label: appTr('Pending', 'زیر التواء', 'Zair-e-Iltawa'),
                     labelFontFamily: _fontFamily,
                     onTap: () => _nav(3),
                   ),
@@ -469,7 +516,7 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
                     icon: Icons.star_rounded,
                     color: UIConstants.amber,
                     value: '$_totalReviews',
-                    label: appTr('Reviews', 'جائزے', 'Reviews'),
+                    label: appTr('Reviews', 'جائزے', 'Jaizay'),
                     labelFontFamily: _fontFamily,
                     onTap: () => _nav(3),
                   ),
@@ -555,7 +602,7 @@ class _FarmerDashboardState extends State<FarmerDashboard> {
     return DashboardSectionCard(
       isDark: isDark,
       icon: Icons.history_rounded,
-      iconColor: AppThemes.farmerPrimary,
+      iconColor: UIConstants.primaryOrange,
       title: appTr('Recent activity', 'حالیہ سرگرمی', 'Haali activity'),
       titleFontFamily: _fontFamily,
       child: Column(

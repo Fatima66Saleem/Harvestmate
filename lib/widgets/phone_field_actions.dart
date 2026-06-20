@@ -7,7 +7,6 @@ import '../widgets/voice_text_field.dart';
 class PhoneFieldActions extends StatelessWidget {
   final TextEditingController phoneController;
   final Color primaryColor;
-  final VoidCallback? onQrScan;
   final Future<void> Function(ContactPickResult result)? onContactPicked;
   final Future<String?> Function(List<int> photoBytes, String prefix) saveContactPhoto;
   final String phoneLabel;
@@ -20,7 +19,6 @@ class PhoneFieldActions extends StatelessWidget {
     required this.saveContactPhoto,
     required this.phoneLabel,
     this.phoneHint = '3XX XXXXXXX',
-    this.onQrScan,
     this.onContactPicked,
   });
 
@@ -65,14 +63,6 @@ class PhoneFieldActions extends StatelessWidget {
             }
           },
         ),
-        if (onQrScan != null) ...[
-          const SizedBox(width: 8),
-          _ActionButton(
-            color: primaryColor,
-            icon: Icons.qr_code_scanner,
-            onPressed: onQrScan ?? () {},
-          ),
-        ],
       ],
     );
   }

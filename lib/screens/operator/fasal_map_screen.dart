@@ -11,7 +11,9 @@ import '../../utils/auth_session.dart';
 import '../../utils/deal_helper.dart';
 import '../../utils/phone_normalize.dart';
 import '../../widgets/voice_text_field.dart';
+import '../../widgets/voice_note_recorder.dart';
 import '../../utils/profile_pic_manager.dart';
+import '../../widgets/language_menu_button.dart';
 
 class FasalMapScreen extends StatefulWidget {
   const FasalMapScreen({super.key});
@@ -33,7 +35,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   bool _isRefreshing = false;
 
   // Farmer Profile Pictures Cache
-  Map<String, Future<File?>> _farmerProfilePicFutures = {};
+  final Map<String, Future<String?>> _farmerProfilePicFutures = {};
 
   // Undo delete for DEALS only (not crops)
   Deal? _lastDeletedDeal;
@@ -152,9 +154,9 @@ class _FasalMapScreenState extends State<FasalMapScreen>
 
   // ==================== PROFILE PICTURE METHODS ====================
 
-  Future<File?> _getFarmerProfilePic(String phone) {
+  Future<String?> _getFarmerProfilePic(String phone) {
     if (!_farmerProfilePicFutures.containsKey(phone)) {
-      _farmerProfilePicFutures[phone] = ProfilePicManager.loadForRole('farmer', phone);
+      _farmerProfilePicFutures[phone] = ProfilePicManager.loadPathForRole('farmer', phone);
     }
     return _farmerProfilePicFutures[phone]!;
   }
@@ -250,8 +252,10 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     final notesController = TextEditingController();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final greenColor = const Color(0xFF2E7D32);
-    final farmerPic = await _getFarmerProfilePic(fasal.farmerPhone);
+    final farmerPicPath = await _getFarmerProfilePic(fasal.farmerPhone);
 
+    String? voiceNotePath;
+    if (!mounted) return;
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => Directionality(
@@ -284,21 +288,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                     children: [
                       Row(
                         children: [
-                          Container(
-                            width: 45, height: 45,
-                            decoration: BoxDecoration(
-                              color: greenColor.withAlpha(25),
-                              shape: BoxShape.circle,
-                            ),
-                            child: ClipOval(
-                              child: farmerPic != null
-                                  ? GestureDetector(
-                                      onTap: () => PersonPhotoHelper.showFullScreen(context, farmerPic),
-                                      child: Image.file(farmerPic, fit: BoxFit.cover, width: 45, height: 45),
-                                    )
-                                  : Icon(Icons.person_rounded, size: 25, color: greenColor),
-                            ),
-                          ),
+                          PersonPhotoHelper.avatar(photoPath: farmerPicPath, name: fasal.farmerName, color: greenColor, size: 45, fontSize: 16),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Column(
@@ -360,6 +350,21 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                   ),
                 ),
+                const SizedBox(height: 16),
+                Center(
+                  child: Column(
+                    children: [
+                      Text(
+                        _t('Hold to record voice note', 'آواز ریکارڈ کرنے کے لیے دبائے رکھیں', 'Awaz record karne ke liye dabaye rakhein'),
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      ),
+                      const SizedBox(height: 8),
+                      VoiceNoteRecorder(
+                        onStop: (path) => voiceNotePath = path,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
@@ -415,6 +420,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
           offerPrice: Value(double.tryParse(priceController.text.trim()) ?? 0),
           farmerName: Value(fasal.farmerName),
           message: Value(notesController.text.trim()),
+          voiceNotePath: Value(voiceNotePath),
           notes: Value(
             DealHelper.buildLegacyNotes(
               offerPrice: double.tryParse(priceController.text.trim()) ?? 0,
@@ -446,9 +452,8 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     final priceController = TextEditingController(text: existingPrice);
     final notesController = TextEditingController(text: existingNotes);
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final greenColor = const Color(0xFF2E7D32);
 
-    final result = await showDialog<bool>(
+    await showDialog<bool>(
       context: context,
       builder: (context) => Directionality(
         textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
@@ -536,6 +541,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                     createdAt: Value(deal.createdAt),
                   ));
                   await _loadData();
+                  if (!context.mounted) return;
                   Navigator.pop(context, true);
                   _showSnackBar(_t('Deal updated!', 'سودا اپڈیٹ!', 'Deal update!'), Colors.green);
                 } else {
@@ -925,6 +931,9 @@ class _FasalMapScreenState extends State<FasalMapScreen>
   // ==================== CROP DETAILS ====================
 
   Future<bool> _checkFileExists(String path) async {
+    if (path.startsWith('http://') || path.startsWith('https://')) {
+      return true;
+    }
     try {
       return await File(path).exists();
     } catch (e) {
@@ -954,7 +963,9 @@ class _FasalMapScreenState extends State<FasalMapScreen>
     final avgRating = _getFarmerAverageRating(fasal.farmerPhone);
     final photoPaths = _getPhotoPaths(fasal);
     final cropDeals = _allDeals.where((d) => d.fasalInfoId == fasal.id).toList();
-    final farmerPic = await _getFarmerProfilePic(fasal.farmerPhone);
+    final farmerPicPath = await _getFarmerProfilePic(fasal.farmerPhone);
+
+    if (!mounted) return;
 
     showModalBottomSheet(
       context: context,
@@ -1017,12 +1028,21 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                       ),
                                       child: ClipRRect(
                                         borderRadius: BorderRadius.circular(20),
-                                        child: Image.file(
-                                          File(photoPaths[index]),
-                                          width: 200,
-                                          height: 220,
-                                          fit: BoxFit.cover,
-                                        ),
+                                        child: photoPaths[index].startsWith('http')
+                                            ? Image.network(
+                                                photoPaths[index],
+                                                width: 200,
+                                                height: 220,
+                                                fit: BoxFit.cover,
+                                                errorBuilder: (context, error, stackTrace) =>
+                                                    const Icon(Icons.broken_image),
+                                              )
+                                            : Image.file(
+                                                File(photoPaths[index]),
+                                                width: 200,
+                                                height: 220,
+                                                fit: BoxFit.cover,
+                                              ),
                                       ),
                                     ),
                                   );
@@ -1065,22 +1085,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                         children: [
                           Row(
                             children: [
-                              Container(
-                                width: 55,
-                                height: 55,
-                                decoration: BoxDecoration(
-                                  color: greenColor.withAlpha(25),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: ClipOval(
-                                  child: farmerPic != null
-                                      ? GestureDetector(
-                                          onTap: () => PersonPhotoHelper.showFullScreen(context, farmerPic),
-                                          child: Image.file(farmerPic, fit: BoxFit.cover, width: 55, height: 55),
-                                        )
-                                      : Icon(Icons.person_rounded, size: 30, color: greenColor),
-                                ),
-                              ),
+                              PersonPhotoHelper.avatar(photoPath: farmerPicPath, name: fasal.farmerName, color: greenColor, size: 55, fontSize: 18),
                               const SizedBox(width: 16),
                               Expanded(
                                 child: Column(
@@ -1383,7 +1388,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(width: 28, child: Icon(icon, size: 16, color: Colors.grey[500])),
+          SizedBox(width: 28, child: Icon(icon, size: 16, color: Colors.grey[500])),
           const SizedBox(width: 10),
           SizedBox(
             width: isUrdu ? 100 : 90,
@@ -1446,6 +1451,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
         appBar: AppBar(
+          actions: const [LanguageMenuButton()],
           title: Text(
             _t('Fasal Map', 'فصل کا نقشہ', 'Fasal Map'),
             style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
@@ -1591,12 +1597,21 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                         onTap: () => _showFullScreenImage(firstPhoto),
                                         child: ClipRRect(
                                           borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
-                                          child: Image.file(
-                                            File(firstPhoto),
-                                            height: 160,
-                                            width: double.infinity,
-                                            fit: BoxFit.cover,
-                                          ),
+                                          child: firstPhoto.startsWith('http')
+                                              ? Image.network(
+                                                  firstPhoto,
+                                                  height: 160,
+                                                  width: double.infinity,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (context, error, stackTrace) =>
+                                                      const SizedBox.shrink(),
+                                                )
+                                              : Image.file(
+                                                  File(firstPhoto),
+                                                  height: 160,
+                                                  width: double.infinity,
+                                                  fit: BoxFit.cover,
+                                                ),
                                         ),
                                       );
                                     }
@@ -1626,28 +1641,7 @@ class _FasalMapScreenState extends State<FasalMapScreen>
                                   children: [
                                     Row(
                                       children: [
-                                        FutureBuilder<File?>(
-                                          future: farmerPicFuture,
-                                          builder: (context, snapshot) {
-                                            final farmerPic = snapshot.data;
-                                            return Container(
-                                              width: 50,
-                                              height: 50,
-                                              decoration: BoxDecoration(
-                                                color: const Color(0xFFF57C00).withAlpha(25),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: ClipOval(
-                                                child: farmerPic != null
-                                                    ? GestureDetector(
-                                                        onTap: () => PersonPhotoHelper.showFullScreen(context, farmerPic),
-                                                        child: Image.file(farmerPic, fit: BoxFit.cover, width: 50, height: 50),
-                                                      )
-                                                    : Icon(Icons.person_rounded, color: const Color(0xFFF57C00), size: 28),
-                                              ),
-                                            );
-                                          },
-                                        ),
+                                        FutureBuilder<String?>(future: farmerPicFuture, builder: (context, picSnapshot) => PersonPhotoHelper.avatar(photoPath: picSnapshot.data, name: fasal.farmerName, color: const Color(0xFFF57C00), size: 50, fontSize: 16)),
                                         const SizedBox(width: 12),
                                         Expanded(
                                           child: Column(

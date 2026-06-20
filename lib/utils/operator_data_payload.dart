@@ -2,6 +2,7 @@ import 'package:drift/drift.dart' show Value, InsertMode;
 
 import '../db/database.dart';
 import '../db/database_instance.dart';
+import '../services/notification_service.dart';
 import 'phone_normalize.dart';
 
 /// JSON snapshot of operator-related SQLite data (backup + cloud sync).
@@ -134,9 +135,15 @@ class OperatorDataPayload {
   ) async {
     final row = Farmer.fromJson(json);
     if (!_operatorOk(row.userPhone, operatorPhone)) return false;
+    try {
+      final existing = await (appDatabase.select(appDatabase.farmers)..where((t) => t.id.equals(row.id))).getSingleOrNull();
+      if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+    } catch (_) {}
+
     await appDatabase.into(appDatabase.farmers).insert(
           FarmersCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             userPhone: Value(operatorPhone),
             name: Value(row.name),
             phone: Value(normalizePhone(row.phone)),
@@ -159,9 +166,15 @@ class OperatorDataPayload {
   ) async {
     final row = Worker.fromJson(json);
     if (!_operatorOk(row.userPhone, operatorPhone)) return false;
+    try {
+      final existing = await (appDatabase.select(appDatabase.workers)..where((t) => t.id.equals(row.id))).getSingleOrNull();
+      if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+    } catch (_) {}
+
     await appDatabase.into(appDatabase.workers).insert(
           WorkersCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             userPhone: Value(operatorPhone),
             name: Value(row.name),
             phone: Value(normalizePhone(row.phone)),
@@ -186,9 +199,15 @@ class OperatorDataPayload {
   ) async {
     final row = Job.fromJson(json);
     if (!_operatorOk(row.userPhone, operatorPhone)) return false;
+    try {
+      final existing = await (appDatabase.select(appDatabase.jobs)..where((t) => t.id.equals(row.id))).getSingleOrNull();
+      if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+    } catch (_) {}
+
     await appDatabase.into(appDatabase.jobs).insert(
           JobsCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             userPhone: Value(operatorPhone),
             farmerId: Value(row.farmerId),
             cropType: Value(row.cropType),
@@ -220,9 +239,15 @@ class OperatorDataPayload {
 
   static Future<bool> _upsertJobWorker(Map<String, dynamic> json) async {
     final row = JobWorker.fromJson(json);
+
+    try {
+      final existing = await (appDatabase.select(appDatabase.jobWorkers)..where((t) => t.id.equals(row.id))).getSingleOrNull();
+      if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+    } catch (_) {}
     await appDatabase.into(appDatabase.jobWorkers).insert(
           JobWorkersCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             jobId: Value(row.jobId),
             workerId: Value(row.workerId),
             daysWorked: Value(row.daysWorked),
@@ -241,9 +266,15 @@ class OperatorDataPayload {
   ) async {
     final row = MachinePart.fromJson(json);
     if (!_operatorOk(row.userPhone, operatorPhone)) return false;
+    try {
+      final existing = await (appDatabase.select(appDatabase.machineParts)..where((t) => t.id.equals(row.id))).getSingleOrNull();
+      if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+    } catch (_) {}
+
     await appDatabase.into(appDatabase.machineParts).insert(
           MachinePartsCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             userPhone: Value(operatorPhone),
             jobId: Value(row.jobId),
             partName: Value(row.partName),
@@ -266,9 +297,15 @@ class OperatorDataPayload {
   ) async {
     final row = FarmerPayment.fromJson(json);
     if (!_operatorOk(row.userPhone, operatorPhone)) return false;
+    try {
+      final existing = await (appDatabase.select(appDatabase.farmerPayments)..where((t) => t.id.equals(row.id))).getSingleOrNull();
+      if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+    } catch (_) {}
+
     await appDatabase.into(appDatabase.farmerPayments).insert(
           FarmerPaymentsCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             userPhone: Value(operatorPhone),
             farmerId: Value(row.farmerId),
             jobId: Value(row.jobId),
@@ -289,9 +326,15 @@ class OperatorDataPayload {
   ) async {
     final row = WorkerPayment.fromJson(json);
     if (!_operatorOk(row.userPhone, operatorPhone)) return false;
+    try {
+      final existing = await (appDatabase.select(appDatabase.workerPayments)..where((t) => t.id.equals(row.id))).getSingleOrNull();
+      if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+    } catch (_) {}
+
     await appDatabase.into(appDatabase.workerPayments).insert(
           WorkerPaymentsCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             userPhone: Value(operatorPhone),
             workerId: Value(row.workerId),
             jobId: Value(row.jobId),
@@ -310,9 +353,23 @@ class OperatorDataPayload {
   ) async {
     final row = Deal.fromJson(json);
     if (!_operatorOk(row.operatorPhone, operatorPhone)) return false;
+
+    // Check existing deal to see if status changes
+    Deal? existing;
+    try {
+      final list = await appDatabase.getAllDeals();
+      final matches = list.where((d) => d.id == row.id);
+      if (matches.isNotEmpty) {
+        existing = matches.first;
+      }
+    } catch (_) {}
+    if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+
+
     await appDatabase.into(appDatabase.deals).insert(
           DealsCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             operatorPhone: Value(operatorPhone),
             farmerPhone: Value(normalizePhone(row.farmerPhone)),
             fasalInfoId: Value(row.fasalInfoId),
@@ -329,14 +386,42 @@ class OperatorDataPayload {
           ),
           mode: InsertMode.insertOrReplace,
         );
+
+    // Fire notification if state changed
+    if (existing == null) {
+      // New deal request
+      try {
+        await NotificationService.instance.showNotification(
+          id: row.id,
+          title: 'New Deal Request',
+          body: 'Farmer ${row.farmerName} requested a deal for ${row.cropType}.',
+        );
+      } catch (_) {}
+    } else if (existing.status != row.status) {
+      // Deal status changed
+      try {
+        await NotificationService.instance.showNotification(
+          id: row.id,
+          title: 'Deal Updated',
+          body: 'Deal for ${row.cropType} has been ${row.status}.',
+        );
+      } catch (_) {}
+    }
+
     return true;
   }
 
   static Future<bool> _upsertFasal(Map<String, dynamic> json) async {
     final row = FasalInfoData.fromJson(json);
+
+    try {
+      final existing = await (appDatabase.select(appDatabase.fasalInfo)..where((t) => t.id.equals(row.id))).getSingleOrNull();
+      if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+    } catch (_) {}
     await appDatabase.into(appDatabase.fasalInfo).insert(
           FasalInfoCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             farmerPhone: Value(normalizePhone(row.farmerPhone)),
             farmerName: Value(row.farmerName),
             cropType: Value(row.cropType),
@@ -348,7 +433,6 @@ class OperatorDataPayload {
             deletedAt: Value(row.deletedAt),
             notes: Value(row.notes),
             photoPath: Value(row.photoPath),
-            updatedAt: Value(row.updatedAt),
           ),
           mode: InsertMode.insertOrReplace,
         );
@@ -357,9 +441,15 @@ class OperatorDataPayload {
 
   static Future<bool> _upsertReview(Map<String, dynamic> json) async {
     final row = Review.fromJson(json);
+
+    try {
+      final existing = await (appDatabase.select(appDatabase.reviews)..where((t) => t.id.equals(row.id))).getSingleOrNull();
+      if (existing != null && existing.updatedAt.isAfter(row.updatedAt)) return false;
+    } catch (_) {}
     await appDatabase.into(appDatabase.reviews).insert(
           ReviewsCompanion(
             id: Value(row.id),
+            updatedAt: Value(row.updatedAt),
             fromPhone: Value(normalizePhone(row.fromPhone)),
             toPhone: Value(normalizePhone(row.toPhone)),
             fromRole: Value(row.fromRole),

@@ -39,18 +39,23 @@ class LanguageMenuButton extends StatelessWidget {
           child: PopupMenuButton<String>(
             tooltip: appTr('Language', 'زبان', 'Zubaan'),
             onSelected: LanguageManager.changeLanguage,
-            icon: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            position: PopupMenuPosition.under,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.translate_rounded, size: 18, color: fg),
-                  const SizedBox(width: 6),
                   Text(
                     _labelFor(lang),
-                    style: TextStyle(color: fg, fontSize: 13),
+                    style: TextStyle(
+                      color: fg, 
+                      fontSize: 14, 
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.3,
+                    ),
                   ),
-                  Icon(Icons.arrow_drop_down, color: fg, size: 20),
+                  const SizedBox(width: 4),
+                  Icon(Icons.keyboard_arrow_down_rounded, color: fg, size: 20),
                 ],
               ),
             ),

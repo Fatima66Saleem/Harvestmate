@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../db/database_instance.dart';
@@ -9,8 +8,13 @@ import '../../utils/language_manager.dart';
 import '../../utils/auth_session.dart';
 import '../../utils/deal_helper.dart';
 import '../../widgets/voice_text_field.dart';
+import '../../widgets/voice_note_player.dart';
 import '../../utils/data_sync_notifier.dart';
+import '../chat/chat_screen.dart';
 import '../../utils/profile_pic_manager.dart';
+import '../../widgets/language_menu_button.dart';
+import '../../utils/person_photo_helper.dart';
+
 
 // Phone number extension
 extension StringExtension on String {
@@ -43,8 +47,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   Deal? _lastDeletedDeal;
   Timer? _undoTimer;
 
-  Map<String, Future<File?>> _farmerProfilePicFutures = {};
-  File? _operatorProfilePic;
+  final Map<String, Future<String?>> _farmerProfilePicFutures = {};
+  String? _operatorProfilePicPath;
   Set<int> _dealsWithJobs = {};
 
   // ==================== LANGUAGE-AWARE GETTERS ====================
@@ -65,22 +69,22 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     final prefs = await SharedPreferences.getInstance();
     final phone = await AuthSession.operatorPhoneKey();
     final name = prefs.getString('name') ?? '';
-    final pic = await ProfilePicManager.loadForRole('operator', phone);
+    final picPath = await ProfilePicManager.loadPathForRole('operator', phone);
 
     if (mounted) {
       setState(() {
         _operatorPhone = phone;
         _operatorName = name.isEmpty ? _t('Operator', 'آپریٹر', 'Operator') : name;
-        _operatorProfilePic = pic;
+        _operatorProfilePicPath = picPath;
       });
     }
   }
 
   // ==================== FARMER PROFILE PICTURE METHODS ====================
 
-  Future<File?> _getFarmerProfilePic(String phone) {
+  Future<String?> _getFarmerProfilePic(String phone) {
     if (!_farmerProfilePicFutures.containsKey(phone)) {
-      _farmerProfilePicFutures[phone] = ProfilePicManager.loadForRole('farmer', phone);
+      _farmerProfilePicFutures[phone] = ProfilePicManager.loadPathForRole('farmer', phone);
     }
     return _farmerProfilePicFutures[phone]!;
   }
@@ -169,33 +173,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
   }
 
   // ==================== HELPER METHODS ====================
-
-  String _formatDateTime(DateTime date) {
-    final now = DateTime.now();
-    final diff = now.difference(date);
-    if (_currentLang == 'ur') {
-      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} سال پہلے';
-      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} مہینے پہلے';
-      if (diff.inDays > 0) return '${diff.inDays} دن پہلے';
-      if (diff.inHours > 0) return '${diff.inHours} گھنٹے پہلے';
-      if (diff.inMinutes > 0) return '${diff.inMinutes} منٹ پہلے';
-      return 'ابھی ابھی';
-    } else if (_currentLang == 'roman') {
-      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} saal pehle';
-      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} mahine pehle';
-      if (diff.inDays > 0) return '${diff.inDays} din pehle';
-      if (diff.inHours > 0) return '${diff.inHours} ghante pehle';
-      if (diff.inMinutes > 0) return '${diff.inMinutes} minute pehle';
-      return 'abhi abhi';
-    } else {
-      if (diff.inDays > 365) return '${(diff.inDays / 365).floor()} years ago';
-      if (diff.inDays > 30) return '${(diff.inDays / 30).floor()} months ago';
-      if (diff.inDays > 0) return '${diff.inDays} days ago';
-      if (diff.inHours > 0) return '${diff.inHours} hours ago';
-      if (diff.inMinutes > 0) return '${diff.inMinutes} minutes ago';
-      return 'Just now';
-    }
-  }
 
   String _getFullDateTime(DateTime date) {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
@@ -302,13 +279,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     return deal.farmerPhone;
   }
 
-  String _parsePriceFromNotes(String notes) {
-    final regex = RegExp(r'Price: Rs (\d+)');
-    final match = regex.firstMatch(notes);
-    if (match != null) return match.group(1)!;
-    return '0';
-  }
-
   String _dealPrice(Deal deal) {
     if (deal.offerPrice > 0) return deal.offerPrice.toStringAsFixed(0);
     final fasal = _getFasalInfo(deal.fasalInfoId);
@@ -321,6 +291,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
       if (!mounted) return;
       if (jobId != null) {
         await _loadData();
+        if (!mounted) return;
         dataSyncNotifier.notifyDataChanged(screenName: 'OperatorDealsScreen');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -408,18 +379,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 40, height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.green.withAlpha(30),
-                        shape: BoxShape.circle,
-                      ),
-                      child: ClipOval(
-                        child: _operatorProfilePic != null
-                            ? Image.file(_operatorProfilePic!, fit: BoxFit.cover)
-                            : Icon(Icons.person_rounded, size: 22, color: Colors.green[700]),
-                      ),
-                    ),
+                    PersonPhotoHelper.avatar(photoPath: _operatorProfilePicPath, name: _operatorName, color: Colors.green[700]!, size: 40, fontSize: 16),
                     const SizedBox(width: 12),
                     Text(
                       _t('My Reviews from Farmers', 'کسانوں کے دیے ہوئے میرے جائزے', 'Kisano ke diye hue mere reviews'),
@@ -434,16 +394,76 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                     style: TextStyle(fontSize: 14, color: Colors.grey[500])),
                 Text('+92 $_operatorPhone',
                     style: TextStyle(fontSize: 12, color: Colors.grey[500])),
-                if (avgRating > 0)
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      ...List.generate(avgRating.floor(), (i) => const Icon(Icons.star, size: 18, color: Color(0xFFF9A825))),
-                      if (avgRating % 1 > 0) const Icon(Icons.star_half, size: 18, color: Color(0xFFF9A825)),
-                      const SizedBox(width: 10),
-                      Text('${avgRating.toStringAsFixed(1)} (${myReviews.length})',
-                          style: TextStyle(fontSize: 13, color: Colors.grey[600])),
-                    ]),
+                // Premium Reviews Breakdown for Operator
+                if (myReviews.isNotEmpty) ...[
+                  Builder(
+                    builder: (context) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.amber.withAlpha(51)),
+                            boxShadow: [
+                              BoxShadow(color: Colors.amber.withAlpha(12), blurRadius: 10, offset: const Offset(0, 4)),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Column(
+                                children: [
+                                  Text(avgRating.toStringAsFixed(1), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.amber)),
+                                  Row(
+                                    children: [
+                                      ...List.generate(avgRating.floor(), (i) => const Icon(Icons.star, size: 14, color: Color(0xFFF9A825))),
+                                      if (avgRating % 1 > 0) const Icon(Icons.star_half, size: 14, color: Color(0xFFF9A825)),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text('${myReviews.length} ${_t('Reviews', 'جائزے', 'Reviews')}', style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                                ],
+                              ),
+                              const SizedBox(width: 20),
+                              Expanded(
+                                child: Column(
+                                  children: List.generate(5, (index) {
+                                    final starCount = 5 - index;
+                                    final count = myReviews.where((r) => r.rating.round() == starCount).length;
+                                    final percent = myReviews.isEmpty ? 0.0 : count / myReviews.length;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Row(
+                                        children: [
+                                          Text('$starCount', style: TextStyle(fontSize: 12, color: Colors.grey[600], fontWeight: FontWeight.bold)),
+                                          const SizedBox(width: 4),
+                                          const Icon(Icons.star_rounded, size: 12, color: Colors.amber),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: ClipRRect(
+                                              borderRadius: BorderRadius.circular(4),
+                                              child: LinearProgressIndicator(
+                                                value: percent,
+                                                minHeight: 6,
+                                                backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
+                                                valueColor: const AlwaysStoppedAnimation<Color>(Colors.amber),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
                   ),
+                ],
                 const Divider(thickness: 1, height: 20),
                 Expanded(child: myReviews.isEmpty
                     ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -458,10 +478,9 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                       final farmerName = _getFarmerNameByPhone(rev.fromPhone);
                       final farmerPicFuture = _getFarmerProfilePic(rev.fromPhone);
 
-                      return FutureBuilder<File?>(
+                      return FutureBuilder<String?>(
                         future: farmerPicFuture,
                         builder: (context, picSnapshot) {
-                          final farmerPic = picSnapshot.data;
                           return Container(
                             margin: const EdgeInsets.only(bottom: 14),
                             padding: const EdgeInsets.all(16),
@@ -475,18 +494,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                               children: [
                                 Row(
                                   children: [
-                                    Container(
-                                      width: 48, height: 48,
-                                      decoration: BoxDecoration(
-                                        color: Colors.green.withAlpha(30),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: ClipOval(
-                                        child: farmerPic != null
-                                            ? Image.file(farmerPic, fit: BoxFit.cover)
-                                            : Icon(Icons.person_rounded, size: 24, color: Colors.green[700]),
-                                      ),
-                                    ),
+                                    PersonPhotoHelper.avatar(photoPath: picSnapshot.data, name: farmerName, color: Colors.green[700]!, size: 48, fontSize: 16),
                                     const SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
@@ -692,6 +700,115 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
     }
   }
 
+  Future<void> _updateDealStatus(int dealId, String status) async {
+    final success = await appDatabase.updateDealStatus(dealId, status);
+    if (success) {
+      await _loadData();
+      dataSyncNotifier.notifyDataChanged(screenName: 'OperatorDealsScreen');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(status == 'accepted' ? _t('Deal accepted!', 'سودا منظور ہو گیا!', 'Deal accepted!') : _t('Deal rejected!', 'سودا مسترد ہو گیا!', 'Deal rejected!')),
+            backgroundColor: status == 'accepted' ? Colors.green : Colors.red,
+          )
+        );
+      }
+    }
+  }
+
+  void _showCounterOfferDialog(Deal deal) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final priceStr = deal.offerPrice > 0 ? deal.offerPrice.toStringAsFixed(0) : _dealPrice(deal);
+    final TextEditingController priceCtrl = TextEditingController(text: priceStr);
+    final TextEditingController msgCtrl = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (context) => Directionality(
+        textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+        child: AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Row(
+            children: [
+              const Icon(Icons.handshake_rounded, color: Colors.orange),
+              const SizedBox(width: 8),
+              Text(_t('Counter Offer', 'جوابی پیشکش', 'Counter Offer'), style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null, fontSize: 16, fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: priceCtrl,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: _t('New Price (Rs)', 'نئی قیمت (روپے)', 'Nai Qeemat (Rs)'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  prefixIcon: const Icon(Icons.attach_money_rounded),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: msgCtrl,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: _t('Message to Farmer', 'کسان کے لیے پیغام', 'Kisan ke liye paigham'),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  prefixIcon: const Icon(Icons.message_rounded),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(_t('Cancel', 'منسوخ', 'Cancel'), style: const TextStyle(color: Colors.grey)),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final newPrice = double.tryParse(priceCtrl.text) ?? deal.offerPrice;
+                final newMsg = "${_t('Operator:', 'آپریٹر:', 'Operator:')} ${msgCtrl.text}";
+                
+                await appDatabase.updateDeal(DealsCompanion(
+                  id: Value(deal.id),
+                  operatorPhone: Value(deal.operatorPhone),
+                  farmerPhone: Value(deal.farmerPhone),
+                  fasalInfoId: Value(deal.fasalInfoId),
+                  status: const Value('pending'),
+                  notes: Value(deal.notes),
+                  cropType: Value(deal.cropType),
+                  acres: Value(deal.acres),
+                  location: Value(deal.location),
+                  readyPercent: Value(deal.readyPercent),
+                  offerPrice: Value(newPrice),
+                  farmerName: Value(deal.farmerName),
+                  message: Value(newMsg),
+                ));
+                await _loadData();
+                dataSyncNotifier.notifyDataChanged(screenName: 'OperatorDealsScreen');
+                if (!context.mounted) return;
+                Navigator.pop(context);
+                ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(_t('Counter offer sent!', 'جوابی پیشکش بھیج دی گئی!', 'Counter offer sent!')),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.orange,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: Text(_t('Send', 'بھیجیں', 'Bhejein'), style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _viewAllReviewsAboutFarmer(String farmerName, String farmerPhone, List<Review> allReviews) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     double avgRating = allReviews.isEmpty ? 0 : allReviews.fold(0.0, (s, r) => s + r.rating) / allReviews.length;
@@ -723,16 +840,75 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                 const SizedBox(height: 8),
                 Text(farmerName,
                     style: TextStyle(fontSize: 14, color: Colors.grey[500])),
-                if (avgRating > 0)
-                  Padding(padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      ...List.generate(avgRating.floor(), (i) => const Icon(Icons.star, size: 18, color: Color(0xFFF9A825))),
-                      if (avgRating % 1 > 0) const Icon(Icons.star_half, size: 18, color: Color(0xFFF9A825)),
-                      const SizedBox(width: 10),
-                      Text('${avgRating.toStringAsFixed(1)} (${allReviews.length})',
-                          style: TextStyle(fontSize: 13, color: Colors.grey[600])),
-                    ]),
+                if (allReviews.isNotEmpty) ...[
+                  Builder(
+                    builder: (context) {
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF2A2A2A) : Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: Colors.amber.withAlpha(51)),
+                            boxShadow: [
+                              BoxShadow(color: Colors.amber.withAlpha(12), blurRadius: 10, offset: const Offset(0, 4)),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              Column(
+                                children: [
+                                  Text(avgRating.toStringAsFixed(1), style: const TextStyle(fontSize: 36, fontWeight: FontWeight.bold, color: Colors.amber)),
+                                  Row(
+                                    children: [
+                                      ...List.generate(avgRating.floor(), (i) => const Icon(Icons.star, size: 14, color: Color(0xFFF9A825))),
+                                      if (avgRating % 1 > 0) const Icon(Icons.star_half, size: 14, color: Color(0xFFF9A825)),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text('${allReviews.length} ${_t('Reviews', 'جائزے', 'Reviews')}', style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                                ],
+                              ),
+                              const SizedBox(width: 20),
+                              Expanded(
+                                child: Column(
+                                  children: List.generate(5, (index) {
+                                    final starCount = 5 - index;
+                                    final count = allReviews.where((r) => r.rating.round() == starCount).length;
+                                    final percent = allReviews.isEmpty ? 0.0 : count / allReviews.length;
+                                    return Padding(
+                                      padding: const EdgeInsets.only(bottom: 4),
+                                      child: Row(
+                                        children: [
+                                          Text('$starCount', style: TextStyle(fontSize: 12, color: Colors.grey[600], fontWeight: FontWeight.bold)),
+                                          const SizedBox(width: 4),
+                                          const Icon(Icons.star_rounded, size: 12, color: Colors.amber),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: ClipRRect(
+                                              borderRadius: BorderRadius.circular(4),
+                                              child: LinearProgressIndicator(
+                                                value: percent,
+                                                minHeight: 6,
+                                                backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
+                                                valueColor: const AlwaysStoppedAnimation<Color>(Colors.amber),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
                   ),
+                ],
                 const Divider(thickness: 1, height: 20),
                 Expanded(child: allReviews.isEmpty
                     ? Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -857,7 +1033,9 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
 
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final farmerPhone = _getFarmerPhoneFromDeal(deal);
-    final farmerPic = await _getFarmerProfilePic(farmerPhone);
+    final farmerPicPath = await _getFarmerProfilePic(farmerPhone);
+
+    if (!mounted) return;
 
     await showDialog(
       context: context,
@@ -874,17 +1052,12 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
               title: Row(
                 children: [
                   // OPERATOR PICTURE
-                  Container(
-                    width: 45, height: 45,
-                    decoration: BoxDecoration(
-                      color: Colors.green.withAlpha(30),
-                      shape: BoxShape.circle,
-                    ),
-                    child: ClipOval(
-                      child: _operatorProfilePic != null
-                          ? Image.file(_operatorProfilePic!, fit: BoxFit.cover)
-                          : Icon(Icons.person_rounded, size: 24, color: Colors.green[700]),
-                    ),
+                  PersonPhotoHelper.avatar(
+                    photoPath: _operatorProfilePicPath,
+                    name: _operatorName,
+                    color: Colors.green[700]!,
+                    size: 45,
+                    fontSize: 16,
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -933,18 +1106,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                     // Farmer Profile Picture and Name
                     Row(
                       children: [
-                        Container(
-                          width: 50, height: 50,
-                          decoration: BoxDecoration(
-                            color: Colors.green.withAlpha(25),
-                            shape: BoxShape.circle,
-                          ),
-                          child: ClipOval(
-                            child: farmerPic != null
-                                ? Image.file(farmerPic, fit: BoxFit.cover, width: 50, height: 50)
-                                : Icon(Icons.person_rounded, size: 28, color: Colors.green[700]),
-                          ),
-                        ),
+                        PersonPhotoHelper.avatar(photoPath: farmerPicPath, name: farmerName, color: Colors.green[700]!, size: 50, fontSize: 16),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Column(
@@ -1046,8 +1208,8 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                 ));
                               }
                               await _loadData();
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
                                     content: Text(isEditing
                                         ? _t('Review updated!', 'جائزہ اپ ڈیٹ!', 'Review updated!')
@@ -1056,7 +1218,6 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                     duration: const Duration(seconds: 2),
                                   ),
                                 );
-                              }
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: isEditing ? Colors.blue : Colors.green,
@@ -1093,6 +1254,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
         appBar: AppBar(
+          actions: const [LanguageMenuButton()],
           title: Text(
             _t('My Deals', 'میرے سودے', 'My Deals'),
             style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
@@ -1133,18 +1295,7 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            width: 28, height: 28,
-                            decoration: BoxDecoration(
-                              color: Colors.white.withAlpha(51),
-                              shape: BoxShape.circle,
-                            ),
-                            child: ClipOval(
-                              child: _operatorProfilePic != null
-                                  ? Image.file(_operatorProfilePic!, fit: BoxFit.cover)
-                                  : Icon(Icons.person_rounded, size: 18, color: Colors.white),
-                            ),
-                          ),
+                          PersonPhotoHelper.avatar(photoPath: _operatorProfilePicPath, name: _operatorName, color: Colors.green[700]!, size: 28, fontSize: 12),
                           const SizedBox(width: 8),
                           Text(
                             myReviewsCount > 0
@@ -1249,18 +1400,27 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                         ),
                         confirmDismiss: (_) async { _deleteDeal(deal); return false; },
                         child: Container(
-                          margin: const EdgeInsets.only(bottom: 12),
+                          margin: const EdgeInsets.only(bottom: 16),
                           decoration: BoxDecoration(
-                            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(24),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withAlpha(15),
-                                blurRadius: 8,
-                                offset: const Offset(0, 3),
+                                color: statusColor.withAlpha(isDark ? 30 : 15),
+                                blurRadius: 15,
+                                offset: const Offset(0, 6),
                               ),
                             ],
-                            border: Border.all(color: statusColor.withAlpha(64), width: 1.5),
+                            gradient: LinearGradient(
+                              colors: isDark
+                                  ? [const Color(0xFF1E1E1E), const Color(0xFF252525)]
+                                  : [Colors.white, const Color(0xFFFAFAFA)],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                            ),
+                            border: Border.all(
+                              color: isDark ? Colors.white.withAlpha(15) : statusColor.withAlpha(20),
+                              width: 1,
+                            ),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(14),
@@ -1339,24 +1499,12 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                   ],
                                 ),
                                 const SizedBox(height: 10),
-                                FutureBuilder<File?>(
+                                FutureBuilder<String?>(
                                   future: farmerPicFuture,
                                   builder: (context, snapshot) {
-                                    final farmerPic = snapshot.data;
                                     return Row(
                                       children: [
-                                        Container(
-                                          width: 40, height: 40,
-                                          decoration: BoxDecoration(
-                                            color: Colors.green.withAlpha(25),
-                                            shape: BoxShape.circle,
-                                          ),
-                                          child: ClipOval(
-                                            child: farmerPic != null
-                                                ? Image.file(farmerPic, fit: BoxFit.cover, width: 40, height: 40)
-                                                : Icon(Icons.person_rounded, size: 22, color: Colors.green[700]),
-                                          ),
-                                        ),
+                                        PersonPhotoHelper.avatar(photoPath: snapshot.data, name: farmerName, color: Colors.green[700]!, size: 40, fontSize: 14),
                                         const SizedBox(width: 10),
                                         Expanded(
                                           child: Column(
@@ -1447,19 +1595,34 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                           ),
                                         ),
                                       if (deal.message.isNotEmpty) ...[
-                                        const Divider(height: 12),
-                                        Row(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            Icon(Icons.chat_bubble_outline_rounded, size: 14, color: Colors.orange),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                              child: Text(
-                                                '${_t('My Message', 'میرا پیغام', 'Mera paigham')}: "${deal.message}"',
-                                                style: TextStyle(fontSize: 12, fontStyle: FontStyle.italic, color: isDark ? Colors.grey[300] : Colors.grey[700]),
-                                              ),
-                                            ),
-                                          ],
+                                        const SizedBox(height: 10),
+                                        Container(
+                                          padding: const EdgeInsets.all(10),
+                                          decoration: BoxDecoration(
+                                            color: Colors.orange.withAlpha(20),
+                                            borderRadius: BorderRadius.circular(12),
+                                            border: Border.all(color: Colors.orange.withAlpha(51)),
+                                          ),
+                                          child: Row(
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                               const Icon(Icons.message_rounded, size: 14, color: Colors.orange),
+                                               const SizedBox(width: 8),
+                                               Expanded(
+                                                 child: Text(deal.message, style: TextStyle(fontSize: 12, color: isDark ? Colors.white : Colors.black87, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+                                               ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                      if (deal.voiceNotePath != null && deal.voiceNotePath!.isNotEmpty) ...[
+                                        const SizedBox(height: 10),
+                                        Align(
+                                          alignment: isUrdu ? Alignment.centerRight : Alignment.centerLeft,
+                                          child: VoiceNotePlayer(
+                                            audioPath: deal.voiceNotePath!,
+                                            isDark: isDark,
+                                          ),
                                         ),
                                       ],
                                     ],
@@ -1474,40 +1637,135 @@ class _OperatorDealsScreenState extends State<OperatorDealsScreen>
                                         style: TextStyle(fontSize: 9, color: Colors.grey[500])),
                                   ],
                                 ),
-                                if (deal.status == 'accepted') ...[
-                                  const SizedBox(height: 12),
-                                  if (!_dealsWithJobs.contains(deal.id))
-                                    SizedBox(
-                                      width: double.infinity,
-                                      child: ElevatedButton.icon(
-                                        onPressed: () => _createJobFromDeal(deal),
-                                        icon: const Icon(Icons.work_outline_rounded, size: 16),
-                                        label: Text(_t('Create Job', 'کام بنائیں', 'Kaam Banayein'),
-                                            style: const TextStyle(fontSize: 12)),
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: primary,
-                                          foregroundColor: Colors.white,
-                                          padding: const EdgeInsets.symmetric(vertical: 10),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(8),
-                                          ),
-                                        ),
-                                      ),
-                                    )
-                                  else
-                                    Padding(
-                                      padding: const EdgeInsets.only(bottom: 8),
-                                      child: Row(
+                                    if (deal.status == 'pending') ...[
+                                      const SizedBox(height: 12),
+                                      Row(
                                         children: [
-                                          Icon(Icons.check_circle, size: 14, color: Colors.green[600]),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            _t('Job created', 'کام بن چکا', 'Kaam ban chuka'),
-                                            style: TextStyle(fontSize: 11, color: Colors.green[700]),
+                                          Expanded(
+                                            child: OutlinedButton.icon(
+                                              onPressed: () => _updateDealStatus(deal.id, 'rejected'),
+                                              icon: const Icon(Icons.close_rounded, size: 16, color: Colors.red),
+                                              label: Text(_t('Reject', 'مسترد', 'Reject'), style: const TextStyle(fontSize: 12, color: Colors.red)),
+                                              style: OutlinedButton.styleFrom(
+                                                side: const BorderSide(color: Colors.red),
+                                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: ElevatedButton.icon(
+                                              onPressed: () => _updateDealStatus(deal.id, 'accepted'),
+                                              icon: const Icon(Icons.check_rounded, size: 16),
+                                              label: Text(_t('Accept', 'قبول', 'Accept'), style: const TextStyle(fontSize: 12)),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: Colors.green,
+                                                foregroundColor: Colors.white,
+                                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                              ),
+                                            ),
                                           ),
                                         ],
                                       ),
-                                    ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: OutlinedButton.icon(
+                                              onPressed: () => _showCounterOfferDialog(deal),
+                                              icon: const Icon(Icons.handshake_rounded, size: 16, color: Colors.orange),
+                                              label: Text(_t('Counter Offer', 'جوابی پیشکش', 'Counter Offer'), style: const TextStyle(fontSize: 12, color: Colors.orange)),
+                                              style: OutlinedButton.styleFrom(
+                                                side: const BorderSide(color: Colors.orange),
+                                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: OutlinedButton.icon(
+                                              onPressed: () {
+                                                Navigator.push(context, MaterialPageRoute(
+                                                  builder: (_) => ChatScreen(
+                                                    currentPhone: _operatorPhone,
+                                                    otherPhone: farmerPhone,
+                                                    otherName: farmerName,
+                                                  ),
+                                                ));
+                                              },
+                                              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: Colors.blue),
+                                              label: Text(_t('Chat', 'چیٹ', 'Chat'), style: const TextStyle(fontSize: 12, color: Colors.blue)),
+                                              style: OutlinedButton.styleFrom(
+                                                side: const BorderSide(color: Colors.blue),
+                                                padding: const EdgeInsets.symmetric(vertical: 8),
+                                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  if (deal.status == 'accepted') ...[
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      if (!_dealsWithJobs.contains(deal.id))
+                                        Expanded(
+                                          child: ElevatedButton.icon(
+                                            onPressed: () => _createJobFromDeal(deal),
+                                            icon: const Icon(Icons.work_outline_rounded, size: 16),
+                                            label: Text(_t('Create Job', 'کام بنائیں', 'Kaam Banayein'),
+                                                style: const TextStyle(fontSize: 12)),
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: primary,
+                                              foregroundColor: Colors.white,
+                                              padding: const EdgeInsets.symmetric(vertical: 10),
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(8),
+                                              ),
+                                            ),
+                                          ),
+                                        )
+                                      else
+                                        Expanded(
+                                          child: Row(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            children: [
+                                              Icon(Icons.check_circle, size: 14, color: Colors.green[600]),
+                                              const SizedBox(width: 6),
+                                              Text(
+                                                _t('Job created', 'کام بن چکا', 'Kaam ban chuka'),
+                                                style: TextStyle(fontSize: 11, color: Colors.green[700]),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: OutlinedButton.icon(
+                                          onPressed: () {
+                                            Navigator.push(context, MaterialPageRoute(
+                                              builder: (_) => ChatScreen(
+                                                currentPhone: _operatorPhone,
+                                                otherPhone: farmerPhone,
+                                                otherName: farmerName,
+                                              ),
+                                            ));
+                                          },
+                                          icon: const Icon(Icons.chat_bubble_outline_rounded, size: 16, color: Colors.blue),
+                                          label: Text(_t('Chat', 'چیٹ', 'Chat'), style: const TextStyle(fontSize: 12, color: Colors.blue)),
+                                          style: OutlinedButton.styleFrom(
+                                            side: const BorderSide(color: Colors.blue),
+                                            padding: const EdgeInsets.symmetric(vertical: 8),
+                                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                   Row(
                                     children: [
                                       Expanded(

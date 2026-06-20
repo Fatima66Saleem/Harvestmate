@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
-
+import 'dart:io';
 import 'tabs/fasal_status_screen.dart';
 import 'tabs/operators_screen.dart';
 import 'tabs/my_deals_screen.dart';
-import 'tabs/farmer_profile_screen.dart';
+import '../settings/settings_screen.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:io';
 import 'dart:async';
 import '../../utils/language_manager.dart';
 import '../../utils/data_sync_notifier.dart';
 import '../../utils/profile_pic_manager.dart';
-import '../../utils/session_helper.dart';
+
 import '../../utils/ui_constants.dart';
 import '../../widgets/language_menu_button.dart';
 import 'farmer_dashboard_tab.dart';
@@ -69,8 +68,13 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
   ];
 
   String _getScreenTitle() {
-    final item = _navItems[_currentIndex];
-    return _t(item.label, item.ur, item.ro);
+    switch (_currentIndex) {
+      case 0:
+        return _t('Home', 'ہوم', 'Home');
+      default:
+        final item = _navItems[_currentIndex];
+        return _t(item.label, item.ur, item.ro);
+    }
   }
 
   String _t(String en, String ur, String roman) {
@@ -94,6 +98,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
 
   void _onDataSync() {
     if (mounted) {
+      _loadData();
       _loadProfilePic();
       setState(() {});
     }
@@ -128,11 +133,12 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
         });
       }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _error = e.toString();
           _isLoading = false;
         });
+      }
     }
   }
 
@@ -172,19 +178,6 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
     return shouldExit ?? false;
   }
 
-  Future<void> _logout() async {
-    await SessionHelper.confirmLogout(
-      context,
-      title: _t('Logout', 'لاگ آؤٹ', 'Logout'),
-      message: _t(
-        'Are you sure?',
-        'کیا آپ یقین رکھتے ہیں؟',
-        'Kya aap yaqeen rakhte hain?',
-      ),
-      confirmLabel: _t('Logout', 'لاگ آؤٹ', 'Logout'),
-      cancelLabel: _t('Cancel', 'منسوخ', 'Cancel'),
-    );
-  }
 
   void _navigate(int index) {
     if (_currentIndex == index) return;
@@ -228,19 +221,7 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
         farmerPhone: _farmerPhone,
         profilePic: _profilePic,
       ),
-      FarmerProfileScreen(
-        key: ValueKey('profile-$lk'),
-        selectedLang: _selectedLang,
-        t: _t,
-        isUrdu: isUrdu,
-        isRoman: isRoman,
-        farmerPhone: _farmerPhone,
-        farmerName: _farmerName,
-        profilePic: _profilePic,
-        onLogout: _logout,
-        onNameUpdated: (name) => setState(() => _farmerName = name),
-        onProfilePicUpdated: (pic) => setState(() => _profilePic = pic),
-      ),
+      SettingsScreen(isTab: true, key: ValueKey('settings-$lk')),
     ];
   }
 
@@ -310,6 +291,16 @@ class _FarmerHomeScreenState extends State<FarmerHomeScreen> {
           backgroundColor:
               isDark ? const Color(0xFF121212) : const Color(0xFFF5F8F5),
           appBar: AppBar(
+            backgroundColor: primary,
+            foregroundColor: Colors.white,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              tooltip: _t('Exit', 'باہر جائیں', 'Exit'),
+              onPressed: () async {
+                final shouldExit = await _onWillPop();
+                if (shouldExit) SystemNavigator.pop();
+              },
+            ),
             title: Text(
               _getScreenTitle(),
               style: TextStyle(

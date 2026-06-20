@@ -43,11 +43,11 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   Future<void> _navigateToNext() async {
     await Future.delayed(const Duration(seconds: 3));
-    if (!mounted) return;
-
     final valid = await AuthSession.hasValidSession();
     final prefs = await SharedPreferences.getInstance();
     final role = prefs.getString('role');
+
+    if (!mounted) return;
 
     if (valid && role != null) {
       updateUserRole(role);
@@ -79,8 +79,8 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: isDark 
-              ? [const Color(0xFF121212), const Color(0xFF1B3022)]
-              : [Colors.white, const Color(0xFFE8F5E9)],
+              ? [const Color(0xFF0F172A), const Color(0xFF1E293B)]
+              : [Colors.white, const Color(0xFFFFF7ED)],
           ),
         ),
         child: Stack(
@@ -107,7 +107,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
                     height: 40,
                     child: CircularProgressIndicator(
                       strokeWidth: 3,
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF2E7D32)),
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFF57C00)),
                     ),
                   ),
                   const SizedBox(height: 20),

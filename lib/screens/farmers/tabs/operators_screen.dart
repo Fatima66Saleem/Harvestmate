@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io';
 import 'dart:async';
 import '../../../widgets/voice_text_field.dart';
 import '../../../utils/data_sync_notifier.dart';
 import '../../../utils/profile_pic_manager.dart';
+import '../../../utils/person_photo_helper.dart';
 import 'package:harvestmate/db/database.dart';
 import '../../../db/database_instance.dart';
 import '../../shared/harvestmate_qr_scanner_screen.dart';
@@ -67,18 +67,17 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   List<Deal> _allDeals                         = [];
   List<Review> _allReviews                     = [];
   bool _isLoading                              = true;
-  Map<String, String>      _farmerNames        = {};
-  Map<String, FasalInfoData> _farmerCrops      = {};
-  Map<String, File?> _farmerProfilePics        = {};
-  Map<String, File?> _operatorProfilePics      = {};
-  Map<String, String> _operatorNames           = {};
+  final Map<String, String>      _farmerNames        = {};
+  final Map<String, FasalInfoData> _farmerCrops      = {};
+  final Map<String, String?> _farmerProfilePics      = {};
+  final Map<String, String?> _operatorProfilePics    = {};
+  final Map<String, String> _operatorNames           = {};
 
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
   // ── Colour palette (matches previous screens) ─────────────
   static const Color _orange = Color(0xFFE87722);
-  static const Color _green  = Color(0xFF2D7A45);
   static const Color _red    = Color(0xFFCB3333);
   static const Color _amber  = Color(0xFFD4870F);
   static const Color _blue   = Color(0xFF1976D2);
@@ -135,11 +134,8 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     }
   }
 
-  Future<File?> _getOperatorProfilePic(String phone) async {
-    final prefs   = await SharedPreferences.getInstance();
-    final picPath = prefs.getString('operator_profile_pic_$phone');
-    if (picPath != null && File(picPath).existsSync()) return File(picPath);
-    return null;
+  Future<String?> _getOperatorProfilePic(String phone) async {
+    return ProfilePicManager.loadPathForRole('operator', phone);
   }
 
   Future<void> _load() async {
@@ -152,10 +148,12 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
 
       for (final fasal in _allFasals) {
         if (fasal.farmerPhone.isNotEmpty) {
-          if (fasal.farmerName.isNotEmpty)
+          if (fasal.farmerName.isNotEmpty) {
             _farmerNames[fasal.farmerPhone] = fasal.farmerName;
-          if (!_farmerCrops.containsKey(fasal.farmerPhone))
+          }
+          if (!_farmerCrops.containsKey(fasal.farmerPhone)) {
             _farmerCrops[fasal.farmerPhone] = fasal;
+          }
         }
       }
 
@@ -233,7 +231,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   Future<void> _loadFarmerProfilePics() async {
     final phones = _allFasals.map((f) => f.farmerPhone).toSet();
     for (final phone in phones) {
-      final pic = await ProfilePicManager.loadForRole('farmer', phone);
+      final pic = await ProfilePicManager.loadPathForRole('farmer', phone);
       if (pic != null) _farmerProfilePics[phone] = pic;
     }
   }
@@ -244,7 +242,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
       orElse: () => Deal(id: 0, operatorPhone: '', farmerPhone: '',
           fasalInfoId: 0, status: '', notes: '', cropType: '', acres: 0,
           location: '', readyPercent: 0, offerPrice: 0, farmerName: '',
-          message: '', createdAt: DateTime.now()),
+          message: '', createdAt: DateTime.now(), updatedAt: DateTime.now()),
     );
     if (deal.notes.isNotEmpty) {
       final match = RegExp(r'Operator: (.+)').firstMatch(deal.notes);
@@ -254,12 +252,13 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   }
 
   String _getFarmerNameByPhone(String phone) {
-    if (_farmerNames.containsKey(phone) && _farmerNames[phone]!.isNotEmpty)
+    if (_farmerNames.containsKey(phone) && _farmerNames[phone]!.isNotEmpty) {
       return _farmerNames[phone]!;
+    }
     return _t('Farmer', 'کسان', 'Kisan');
   }
 
-  File?         _getFarmerProfilePic(String phone) => _farmerProfilePics[phone];
+  String?         _getFarmerProfilePic(String phone) => _farmerProfilePics[phone];
   FasalInfoData? _getFarmerCrop(String phone)       => _farmerCrops[phone];
 
   String _getCropNameForDeal(String farmerPhone, String operatorPhone) {
@@ -268,7 +267,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
       orElse: () => Deal(id: 0, operatorPhone: '', farmerPhone: '',
           fasalInfoId: 0, status: '', notes: '', cropType: '', acres: 0,
           location: '', readyPercent: 0, offerPrice: 0, farmerName: '',
-          message: '', createdAt: DateTime.now()),
+          message: '', createdAt: DateTime.now(), updatedAt: DateTime.now()),
     );
     if (deal.id != 0) {
       try {
@@ -288,7 +287,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
         orElse: () => Deal(id: 0, operatorPhone: '', farmerPhone: '',
             fasalInfoId: 0, status: '', notes: '', cropType: '', acres: 0,
             location: '', readyPercent: 0, offerPrice: 0, farmerName: '',
-            message: '', createdAt: DateTime.now()),
+            message: '', createdAt: DateTime.now(), updatedAt: DateTime.now()),
       );
       bool isCropDeleted = false;
       if (deal.id != 0) {
@@ -405,35 +404,33 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   // SHARED SMALL WIDGETS
   // ══════════════════════════════════════════════════════════
 
-  Widget _avatar(File? pic, double size, Color accent) => Container(
-    width: size, height: size,
-    decoration: BoxDecoration(
-      color: accent.withOpacity(0.1), shape: BoxShape.circle,
-      border: Border.all(color: accent.withOpacity(0.25), width: 1.4),
-    ),
-    child: ClipOval(
-      child: pic != null
-          ? Image.file(pic, fit: BoxFit.cover, width: size, height: size)
-          : Icon(Icons.person_rounded, size: size * 0.54, color: accent),
-    ),
-  );
+  Widget _avatar(String? pic, String name, double size, Color accent) =>
+      PersonPhotoHelper.avatar(
+        photoPath: pic,
+        name: name,
+        color: accent,
+        size: size,
+        fontSize: size * 0.35,
+      );
 
   Widget _stars(double rating, {double size = 14}) => Row(
     mainAxisSize: MainAxisSize.min,
     children: List.generate(5, (i) {
-      if (i < rating.floor())
+      if (i < rating.floor()) {
         return Icon(Icons.star_rounded, size: size, color: _amber);
-      if (i < rating && rating % 1 > 0)
+      }
+      if (i < rating && rating % 1 > 0) {
         return Icon(Icons.star_half_rounded, size: size, color: _amber);
+      }
       return Icon(Icons.star_outline_rounded, size: size,
-          color: _amber.withOpacity(0.35));
+          color: _amber.withValues(alpha: 0.35));
     }),
   );
 
   Widget _ratingPill(double rating) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
-      color: _amber.withOpacity(0.12),
+      color: _amber.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(16),
     ),
     child: Text(_getRatingText(rating),
@@ -446,9 +443,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
+        color: color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.25)),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -495,7 +492,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     final iconBox = Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-          color: _orange.withOpacity(0.1),
+          color: _orange.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10)),
       child: Icon(icon, size: 18, color: _orange),
     );
@@ -526,7 +523,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   // ══════════════════════════════════════════════════════════
 
   void _showFarmerInfo(String farmerName, String farmerPhone,
-      FasalInfoData? crop, File? pic) {
+      FasalInfoData? crop, String? pic) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     showModalBottomSheet(
@@ -554,9 +551,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: _orange.withOpacity(0.1),
+                    color: _orange.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: _orange.withOpacity(0.2)),
+                    border: Border.all(color: _orange.withValues(alpha: 0.2)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -595,8 +592,8 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                   color: Colors.grey[500]))),
                     ])),
                   const SizedBox(width: 14),
-                  _avatar(pic, 58, _orange)]
-                    : [_avatar(pic, 58, _orange),
+                  _avatar(pic, farmerName, 58, _orange)]
+                    : [_avatar(pic, farmerName, 58, _orange),
                   const SizedBox(width: 14),
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -617,9 +614,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
-                    color: _orange.withOpacity(0.06),
+                    color: _orange.withValues(alpha: 0.06),
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _orange.withOpacity(0.14)),
+                    border: Border.all(color: _orange.withValues(alpha: 0.14)),
                   ),
                   child: Column(
                     crossAxisAlignment: _ca,
@@ -688,7 +685,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
 
   void _showAllReviews(String operatorPhone,
       List<Map<String, dynamic>> enrichedReviews,
-      String operatorName, File? operatorPic) {
+      String operatorName, String? operatorPic) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final double avg = enrichedReviews.isEmpty ? 0
         : enrichedReviews.fold(0.0, (s, r) =>
@@ -725,10 +722,10 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                          colors: [_orange, _orange.withOpacity(0.8)],
+                          colors: [_orange, _orange.withValues(alpha: 0.8)],
                           begin: Alignment.topLeft, end: Alignment.bottomRight),
                       borderRadius: BorderRadius.circular(20),
-                      boxShadow: [BoxShadow(color: _orange.withOpacity(0.3),
+                      boxShadow: [BoxShadow(color: _orange.withValues(alpha: 0.3),
                           blurRadius: 10, offset: const Offset(0, 4))],
                     ),
                     child: Row(
@@ -748,28 +745,22 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                           ],
                         )),
                         const SizedBox(width: 14),
-                        Container(width: 54, height: 54,
-                            decoration: BoxDecoration(color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [BoxShadow(
-                                    color: Colors.black.withOpacity(0.1),
-                                    blurRadius: 8)]),
-                            child: ClipOval(child: operatorPic != null
-                                ? Image.file(operatorPic, fit: BoxFit.cover)
-                                : const Icon(Icons.person_rounded,
-                                size: 30, color: _orange))),
+                        PersonPhotoHelper.avatar(
+                          photoPath: operatorPic,
+                          name: operatorName,
+                          color: _orange,
+                          size: 54,
+                          fontSize: 18,
+                        ),
                       ]
                           : [
-                        Container(width: 54, height: 54,
-                            decoration: BoxDecoration(color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: [BoxShadow(
-                                    color: Colors.black.withOpacity(0.1),
-                                    blurRadius: 8)]),
-                            child: ClipOval(child: operatorPic != null
-                                ? Image.file(operatorPic, fit: BoxFit.cover)
-                                : const Icon(Icons.person_rounded,
-                                size: 30, color: _orange))),
+                        PersonPhotoHelper.avatar(
+                          photoPath: operatorPic,
+                          name: operatorName,
+                          color: _orange,
+                          size: 54,
+                          fontSize: 18,
+                        ),
                         const SizedBox(width: 14),
                         Expanded(child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -798,9 +789,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 12),
                       decoration: BoxDecoration(
-                        color: _amber.withOpacity(0.08),
+                        color: _amber.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: _amber.withOpacity(0.2)),
+                        border: Border.all(color: _amber.withValues(alpha: 0.2)),
                       ),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -817,7 +808,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 10, vertical: 4),
                             decoration: BoxDecoration(
-                              color: _amber.withOpacity(0.15),
+                              color: _amber.withValues(alpha: 0.15),
                               borderRadius: BorderRadius.circular(20),
                             ),
                             child: Text(
@@ -834,7 +825,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                 ],
 
                 const SizedBox(height: 12),
-                Divider(height: 1, color: Colors.grey.withOpacity(0.12)),
+                Divider(height: 1, color: Colors.grey.withValues(alpha: 0.12)),
 
                 // Section label
                 Padding(
@@ -870,7 +861,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                         final rev            = item['review'] as Review;
                         final farmerName     = item['farmerName'] as String;
                         final farmerPhone    = item['farmerPhone'] as String;
-                        final farmerPic      = item['farmerProfilePic'] as File?;
+                        final farmerPic      = item['farmerProfilePic'] as String?;
                         final cropName       = item['cropName'] as String;
                         final isCropDeleted  = item['isCropDeleted'] as bool;
                         final reviewDate     = item['date'] as DateTime;
@@ -912,7 +903,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
   Widget _buildReviewCard({
     required Review rev,
     required String name,
-    required File? pic,
+    required String? pic,
     required String cropName,
     required bool isCropDeleted,
     required DateTime reviewDate,
@@ -921,7 +912,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     final dateBadge = Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-          color: Colors.grey.withOpacity(0.1),
+          color: Colors.grey.withValues(alpha: 0.1),
           borderRadius: BorderRadius.circular(10)),
       child: Text(_getRelativeTime(reviewDate),
           style: TextStyle(fontSize: 10, color: Colors.grey[500],
@@ -933,9 +924,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF2A2A2A) : Colors.white,
         borderRadius: BorderRadius.circular(18),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.04),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8, offset: const Offset(0, 2))],
-        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+        border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -952,8 +943,8 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                         fontFamily: _ff),
                     textAlign: TextAlign.right)),
                 const SizedBox(width: 10),
-                _avatar(pic, 44, _orange)]
-                  : [_avatar(pic, 44, _orange),
+                _avatar(pic, name, 44, _orange)]
+                  : [_avatar(pic, name, 44, _orange),
                 const SizedBox(width: 10),
                 Expanded(child: Text(name,
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold,
@@ -1028,7 +1019,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                   decoration: BoxDecoration(
                     color: isDark ? const Color(0xFF2A2A2D) : Colors.white,
                     borderRadius: BorderRadius.circular(30),
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05),
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 8, offset: const Offset(0, 2))],
                   ),
                   child: VoiceTextField(
@@ -1115,9 +1106,9 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
       Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-            color: _orange.withOpacity(0.06), shape: BoxShape.circle),
+            color: _orange.withValues(alpha: 0.06), shape: BoxShape.circle),
         child: Icon(Icons.people_outline_rounded, size: 52,
-            color: _orange.withOpacity(0.35)),
+            color: _orange.withValues(alpha: 0.35)),
       ),
       const SizedBox(height: 16),
       Text(_t('No operators found', 'کوئی آپریٹر نہیں ملا', 'Koi operator nahi mila'),
@@ -1137,16 +1128,16 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
     final rating      = op['rating'] as double;
     final reviewCount = op['reviewCount'] as int;
     final allReviews  = op['allReviews'] as List<Map<String, dynamic>>;
-    final opPic       = op['profilePic'] as File?;
+    final opPic       = op['profilePic'] as String?;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06),
+        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 12, offset: const Offset(0, 4))],
-        border: Border.all(color: Colors.grey.withOpacity(0.1)),
+        border: Border.all(color: Colors.grey.withValues(alpha: 0.1)),
       ),
       child: Column(
         children: [
@@ -1164,7 +1155,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                 // ── Operator header row ───────────────────
                 Row(
                   children: [
-                    _avatar(opPic, 62, _orange),
+                    _avatar(opPic, name, 62, _orange),
                     const SizedBox(width: 14),
 
                     Expanded(
@@ -1197,10 +1188,10 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 10, vertical: 5),
                               decoration: BoxDecoration(
-                                color: _amber.withOpacity(0.1),
+                                color: _amber.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(20),
                                 border: Border.all(
-                                    color: _amber.withOpacity(0.25)),
+                                    color: _amber.withValues(alpha: 0.25)),
                               ),
                               child: Row(mainAxisSize: MainAxisSize.min,
                                   children: [
@@ -1224,7 +1215,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                 ),
 
                 const SizedBox(height: 14),
-                Divider(height: 1, color: Colors.grey.withOpacity(0.1)),
+                Divider(height: 1, color: Colors.grey.withValues(alpha: 0.1)),
                 const SizedBox(height: 12),
 
                 // ── Recent reviews preview ────────────────
@@ -1250,7 +1241,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                   ...allReviews.take(2).map((item) {
                     final rev           = item['review'] as Review;
                     final farmerName    = item['farmerName'] as String;
-                    final farmerPic     = item['farmerProfilePic'] as File?;
+                    final farmerPic     = item['farmerProfilePic'] as String?;
                     final cropName      = item['cropName'] as String;
                     final isCropDeleted = item['isCropDeleted'] as bool;
                     final reviewDate    = item['date'] as DateTime;
@@ -1269,7 +1260,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                               : const Color(0xFFF8F9FA),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                              color: Colors.grey.withOpacity(0.08)),
+                              color: Colors.grey.withValues(alpha: 0.08)),
                         ),
                         child: Column(
                           crossAxisAlignment: _ca,
@@ -1282,7 +1273,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
-                                      color: Colors.grey.withOpacity(0.1),
+                                      color: Colors.grey.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8)),
                                   child: Text(_getRelativeTime(reviewDate),
                                       style: TextStyle(fontSize: 10,
@@ -1300,10 +1291,10 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                       textAlign: TextAlign.right),
                                 ),
                                 const SizedBox(width: 8),
-                                _avatar(farmerPic, 34, _orange),
+                                _avatar(farmerPic, farmerName, 34, _orange),
                               ]
                                   : [
-                                _avatar(farmerPic, 34, _orange),
+                                _avatar(farmerPic, farmerName, 34, _orange),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(farmerName,
@@ -1319,7 +1310,7 @@ class _OperatorsScreenState extends State<OperatorsScreen> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
-                                      color: Colors.grey.withOpacity(0.1),
+                                      color: Colors.grey.withValues(alpha: 0.1),
                                       borderRadius: BorderRadius.circular(8)),
                                   child: Text(_getRelativeTime(reviewDate),
                                       style: TextStyle(fontSize: 10,

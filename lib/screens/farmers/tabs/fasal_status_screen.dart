@@ -7,9 +7,11 @@ import 'dart:convert';
 import '../../../widgets/voice_text_field.dart';
 import '../../../utils/data_sync_notifier.dart';
 import '../../../utils/profile_pic_manager.dart';
+import '../../../utils/person_photo_helper.dart';
 import '../../../db/database.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../../db/database_instance.dart';
+import '../../../widgets/language_menu_button.dart';
 
 // ============================================================
 // UTILITY EXTENSIONS
@@ -46,7 +48,7 @@ class FasalStatusScreen extends StatefulWidget {
   final bool isRoman;
   final String farmerPhone;
   final String farmerName;
-  final File? profilePic;
+  final dynamic profilePic;
 
   const FasalStatusScreen({
     super.key,
@@ -86,9 +88,15 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
   FasalInfoData? _editingFasal;
   FasalInfoData? _lastDeletedCrop;
   Timer? _undoTimer;
-  File? _profilePic;
+  String? _profilePicPath;
+  String? get _widgetProfilePicPath {
+    final pic = widget.profilePic;
+    if (pic is File) return pic.path;
+    if (pic is String) return pic;
+    return null;
+  }
 
-  Map<int, File?> _cropFarmerProfilePics = {};
+  final Map<int, String?> _cropFarmerProfilePics = {};
 
   final FocusNode _nameFocus = FocusNode();
   final FocusNode _acresFocus = FocusNode();
@@ -266,17 +274,17 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
   }
 
   Future<void> _loadProfilePic() async {
-    final pic = await ProfilePicManager.loadForRole('farmer', widget.farmerPhone);
+    final pic = await ProfilePicManager.loadPathForRole('farmer', widget.farmerPhone);
     if (mounted && pic != null) {
-      setState(() => _profilePic = pic);
-    } else if (widget.profilePic != null) {
-      setState(() => _profilePic = widget.profilePic);
+      setState(() => _profilePicPath = pic);
+    } else if (_widgetProfilePicPath != null) {
+      setState(() => _profilePicPath = _widgetProfilePicPath);
     }
   }
 
   Future<void> _loadFarmerProfilePicsForCrops() async {
     for (final crop in _myFasals) {
-      final pic = await ProfilePicManager.loadForRole('farmer', crop.farmerPhone);
+      final pic = await ProfilePicManager.loadPathForRole('farmer', crop.farmerPhone);
       if (pic != null) {
         _cropFarmerProfilePics[crop.id] = pic;
       }
@@ -366,7 +374,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       if (picked != null) {
         await ProfilePicManager.saveProfilePic(widget.farmerPhone, picked.path);
         if (mounted) {
-          setState(() => _profilePic = File(picked.path));
+          setState(() => _profilePicPath = picked.path);
           dataSyncNotifier.notifyDataChanged(screenName: 'FasalStatusScreen');
         }
         _showSnackBar(
@@ -421,7 +429,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
     if (confirm == true) {
       await ProfilePicManager.deleteProfilePic(widget.farmerPhone);
       if (mounted) {
-        setState(() => _profilePic = null);
+        setState(() => _profilePicPath = null);
         dataSyncNotifier.notifyDataChanged(screenName: 'FasalStatusScreen');
       }
       _showSnackBar(
@@ -507,11 +515,11 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
   }
 
   Future<void> _pickMultipleImages() async {
-    final List<XFile>? pickedImages = await ImagePicker().pickMultiImage(
+    final List<XFile> pickedImages = await ImagePicker().pickMultiImage(
       imageQuality: 70,
       limit: 5 - _cropImages.length,
     );
-    if (pickedImages != null && pickedImages.isNotEmpty) {
+    if (pickedImages.isNotEmpty) {
       setState(
         () => _cropImages.addAll(pickedImages.map((img) => File(img.path))),
       );
@@ -553,7 +561,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFCB3333),
+              backgroundColor: Theme.of(context).colorScheme.primary,
               foregroundColor: Colors.white,
             ),
             child: Text(
@@ -597,8 +605,9 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           });
         }
       } catch (e) {
-        if (mounted)
+        if (mounted) {
           _showSnackBar(_t('Error', 'خرابی', 'Error'), const Color(0xFFCB3333));
+        }
       }
     }
   }
@@ -621,14 +630,16 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       );
       await _loadFasals();
       dataSyncNotifier.notifyDataChanged(screenName: 'FasalStatusScreen');
-      if (mounted)
+      if (mounted) {
         _showSnackBar(
           _t('Crop restored!', 'فصل واپس آ گئی!', 'Fasal wapas aa gayi!'),
           const Color(0xFF2D7A45),
         );
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         _showSnackBar(_t('Error', 'خرابی', 'Error'), const Color(0xFFCB3333));
+      }
     } finally {
       _lastDeletedCrop = null;
       _undoTimer?.cancel();
@@ -697,14 +708,14 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
                               colors: [
-                                const Color(0xFFE87722).withOpacity(0.15),
-                                const Color(0xFFE87722).withOpacity(0.05),
+                                const Color(0xFFE87722).withValues(alpha: 0.15),
+                                const Color(0xFFE87722).withValues(alpha: 0.05),
                               ],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFE87722).withOpacity(0.3)),
+                            border: Border.all(color: const Color(0xFFE87722).withValues(alpha: 0.3)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -732,7 +743,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -745,7 +756,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE87722).withOpacity(0.1),
+                                  color: const Color(0xFFE87722).withValues(alpha: 0.1),
                                   borderRadius: const BorderRadius.only(
                                     topLeft: Radius.circular(20),
                                     topRight: Radius.circular(20),
@@ -775,28 +786,12 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                     // Profile Row
                                     Row(
                                       children: [
-                                        Container(
-                                          width: 65,
-                                          height: 65,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFE87722).withOpacity(0.1),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(color: const Color(0xFFE87722), width: 2),
-                                          ),
-                                          child: ClipOval(
-                                            child: farmerProfilePic != null
-                                                ? Image.file(
-                                              farmerProfilePic,
-                                              fit: BoxFit.cover,
-                                              width: 65,
-                                              height: 65,
-                                            )
-                                                : Icon(
-                                              Icons.person_rounded,
-                                              size: 38,
-                                              color: const Color(0xFFE87722),
-                                            ),
-                                          ),
+                                        PersonPhotoHelper.avatar(
+                                          photoPath: farmerProfilePic,
+                                          name: fasal.farmerName,
+                                          color: const Color(0xFFE87722),
+                                          size: 65,
+                                          fontSize: 22,
                                         ),
                                         const SizedBox(width: 18),
                                         Expanded(
@@ -827,7 +822,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                       ],
                                     ),
                                     const SizedBox(height: 18),
-                                    Divider(color: Colors.grey.withOpacity(0.2)),
+                                    Divider(color: Colors.grey.withValues(alpha: 0.2)),
                                     const SizedBox(height: 14),
 
                                     // Phone Number
@@ -836,14 +831,14 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                       decoration: BoxDecoration(
                                         color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                                         borderRadius: BorderRadius.circular(14),
-                                        border: Border.all(color: Colors.grey.withOpacity(0.2)),
+                                        border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
                                       ),
                                       child: Row(
                                         children: [
                                           Container(
                                             padding: const EdgeInsets.all(10),
                                             decoration: BoxDecoration(
-                                              color: const Color(0xFFE87722).withOpacity(0.1),
+                                              color: const Color(0xFFE87722).withValues(alpha: 0.1),
                                               borderRadius: BorderRadius.circular(12),
                                             ),
                                             child: Icon(Icons.phone_rounded, size: 20, color: const Color(0xFFE87722)),
@@ -888,14 +883,14 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                         decoration: BoxDecoration(
                                           color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                                           borderRadius: BorderRadius.circular(14),
-                                          border: Border.all(color: Colors.grey.withOpacity(0.2)),
+                                          border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
                                         ),
                                         child: Row(
                                           children: [
                                             Container(
                                               padding: const EdgeInsets.all(10),
                                               decoration: BoxDecoration(
-                                                color: const Color(0xFFE87722).withOpacity(0.1),
+                                                color: const Color(0xFFE87722).withValues(alpha: 0.1),
                                                 borderRadius: BorderRadius.circular(12),
                                               ),
                                               child: Icon(Icons.location_on_rounded, size: 20, color: const Color(0xFFE87722)),
@@ -969,23 +964,39 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                   child: ListView.builder(
                                     scrollDirection: Axis.horizontal,
                                     itemCount: photoPaths.length,
-                                    itemBuilder: (context, index) => Container(
-                                      margin: const EdgeInsets.only(right: 12),
-                                      width: 130,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(14),
-                                        boxShadow: [
-                                          BoxShadow(
-                                            color: Colors.black.withOpacity(0.1),
-                                            blurRadius: 8,
-                                          ),
-                                        ],
-                                      ),
-                                      child: ClipRRect(
-                                        borderRadius: BorderRadius.circular(14),
-                                        child: Image.file(
-                                          File(photoPaths[index]),
-                                          fit: BoxFit.cover,
+                                    itemBuilder: (context, index) => GestureDetector(
+                                      onTap: () => PersonPhotoHelper.showFullScreen(context, photoPaths[index]),
+                                      child: Container(
+                                        margin: const EdgeInsets.only(right: 12),
+                                        width: 130,
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(14),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: Colors.black.withValues(alpha: 0.1),
+                                              blurRadius: 8,
+                                            ),
+                                          ],
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(14),
+                                          child: PersonPhotoHelper.isRemoteUrl(photoPaths[index])
+                                              ? Image.network(
+                                                  photoPaths[index],
+                                                  fit: BoxFit.cover,
+                                                  loadingBuilder: (context, child, progress) =>
+                                                      progress == null
+                                                          ? child
+                                                          : const Center(child: CircularProgressIndicator(color: Color(0xFFE87722))),
+                                                  errorBuilder: (context, error, stackTrace) =>
+                                                      const Icon(Icons.broken_image, size: 40, color: Colors.grey),
+                                                )
+                                              : Image.file(
+                                                  File(photoPaths[index]),
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (context, error, stackTrace) =>
+                                                      const Icon(Icons.broken_image, size: 40, color: Colors.grey),
+                                                ),
                                         ),
                                       ),
                                     ),
@@ -1005,7 +1016,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.05),
+                                color: Colors.black.withValues(alpha: 0.05),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
                               ),
@@ -1072,9 +1083,9 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                         Container(
                           padding: const EdgeInsets.all(18),
                           decoration: BoxDecoration(
-                            color: readyColor.withOpacity(0.05),
+                            color: readyColor.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(18),
-                            border: Border.all(color: readyColor.withOpacity(0.25)),
+                            border: Border.all(color: readyColor.withValues(alpha: 0.25)),
                           ),
                           child: Column(
                             children: [
@@ -1092,7 +1103,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                   Container(
                                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                     decoration: BoxDecoration(
-                                      color: readyColor.withOpacity(0.15),
+                                      color: readyColor.withValues(alpha: 0.15),
                                       borderRadius: BorderRadius.circular(25),
                                     ),
                                     child: Text(
@@ -1111,7 +1122,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                 borderRadius: BorderRadius.circular(10),
                                 child: LinearProgressIndicator(
                                   value: fasal.readyPercent / 100,
-                                  backgroundColor: Colors.grey.withOpacity(0.2),
+                                  backgroundColor: Colors.grey.withValues(alpha: 0.2),
                                   valueColor: AlwaysStoppedAnimation<Color>(readyColor),
                                   minHeight: 10,
                                 ),
@@ -1154,7 +1165,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                   padding: const EdgeInsets.symmetric(vertical: 16),
-                                  side: BorderSide(color: Colors.grey.withOpacity(0.5)),
+                                  side: BorderSide(color: Colors.grey.withValues(alpha: 0.5)),
                                 ),
                                 child: Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
@@ -1182,7 +1193,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                   style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                                 ),
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF1976D2),
+                                  backgroundColor: Theme.of(context).colorScheme.primary,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
                                     borderRadius: BorderRadius.circular(16),
@@ -1221,7 +1232,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: const Color(0xFFE87722).withOpacity(0.1),
+              color: const Color(0xFFE87722).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(14),
             ),
             child: Icon(icon, size: 22, color: const Color(0xFFE87722)),
@@ -1291,7 +1302,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
           : _getEnglishCrop(_cropType);
       String? photoPathsJson = _cropImages.isNotEmpty
           ? jsonEncode(_cropImages.map((f) => f.path).toList())
-          : (_editingFasal?.photoPath ?? null);
+          : (_editingFasal?.photoPath);
       final now = DateTime.now();
 
       if (_editingFasal != null) {
@@ -1348,31 +1359,35 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
 
   Widget _getCropThumbnail(FasalInfoData fasal) {
     if (fasal.photoPath != null && fasal.photoPath!.isNotEmpty) {
+      List<String> paths = [];
       try {
-        final List<String> paths = List<String>.from(
-          jsonDecode(fasal.photoPath!),
-        );
-        if (paths.isNotEmpty && File(paths.first).existsSync()) {
-          return ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Image.file(
-              File(paths.first),
-              fit: BoxFit.cover,
-              width: 55,
-              height: 55,
-            ),
-          );
-        }
+        paths = List<String>.from(jsonDecode(fasal.photoPath!));
       } catch (e) {
-        if (File(fasal.photoPath!).existsSync()) {
+        paths = [fasal.photoPath!];
+      }
+      if (paths.isNotEmpty) {
+        final path = paths.first;
+        final isRemote = PersonPhotoHelper.isRemoteUrl(path);
+        if (isRemote || File(path).existsSync()) {
           return ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.file(
-              File(fasal.photoPath!),
-              fit: BoxFit.cover,
-              width: 55,
-              height: 55,
-            ),
+            child: isRemote
+                ? Image.network(
+                    path,
+                    fit: BoxFit.cover,
+                    width: 55,
+                    height: 55,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(Icons.broken_image, size: 28, color: Colors.grey),
+                  )
+                : Image.file(
+                    File(path),
+                    fit: BoxFit.cover,
+                    width: 55,
+                    height: 55,
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(Icons.broken_image, size: 28, color: Colors.grey),
+                  ),
           );
         }
       }
@@ -1471,7 +1486,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       _loadFasals();
     }
     if (oldWidget.profilePic != widget.profilePic) {
-      setState(() => _profilePic = widget.profilePic);
+      setState(() => _profilePicPath = _widgetProfilePicPath);
     }
   }
 
@@ -1503,6 +1518,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
       onTap: () => FocusScope.of(context).unfocus(),
       child: Scaffold(
         appBar: AppBar(
+          actions: const [LanguageMenuButton()],
           title: null,
           centerTitle: true,
           elevation: 0,
@@ -1568,10 +1584,10 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                         padding: const EdgeInsets.all(10),
                         margin: const EdgeInsets.only(bottom: 16),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1976D2).withOpacity(0.1),
+                          color: const Color(0xFF1976D2).withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: const Color(0xFF1976D2).withOpacity(0.3),
+                            color: const Color(0xFF1976D2).withValues(alpha: 0.3),
                           ),
                         ),
                         child: Row(
@@ -1617,7 +1633,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                         borderRadius: BorderRadius.circular(18),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.06),
+                            color: Colors.black.withValues(alpha: 0.06),
                             blurRadius: 8,
                           ),
                         ],
@@ -1630,34 +1646,15 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                               children: [
                                 GestureDetector(
                                   onTap: _pickProfilePic,
-                                  onLongPress: _profilePic != null
+                                  onLongPress: _profilePicPath != null
                                       ? _deleteProfilePic
                                       : null,
-                                  child: Container(
-                                    width: 90,
-                                    height: 90,
-                                    decoration: BoxDecoration(
-                                      color: const Color(
-                                        0xFFE87722,
-                                      ).withOpacity(0.1),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: const Color(0xFFE87722),
-                                        width: 2.5,
-                                      ),
-                                    ),
-                                    child: ClipOval(
-                                      child: _profilePic != null
-                                          ? Image.file(
-                                              _profilePic!,
-                                              fit: BoxFit.cover,
-                                            )
-                                          : Icon(
-                                              Icons.person_rounded,
-                                              size: 50,
-                                              color: const Color(0xFFE87722),
-                                            ),
-                                    ),
+                                  child: PersonPhotoHelper.avatar(
+                                    photoPath: _profilePicPath,
+                                    name: _nameCtrl.text,
+                                    color: const Color(0xFFE87722),
+                                    size: 90,
+                                    fontSize: 30,
                                   ),
                                 ),
                                 Positioned(
@@ -1680,7 +1677,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                     ),
                                   ),
                                 ),
-                                if (_profilePic != null)
+                                if (_profilePicPath != null)
                                   Positioned(
                                     top: 0,
                                     right: 5,
@@ -1766,7 +1763,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                   child: ElevatedButton(
                                     onPressed: _savePersonalInfo,
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: const Color(0xFFE87722),
+                                      backgroundColor: Theme.of(context).colorScheme.primary,
                                       foregroundColor: Colors.white,
                                       padding: const EdgeInsets.symmetric(
                                         vertical: 12,
@@ -1810,7 +1807,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE87722).withOpacity(0.1),
+                            color: const Color(0xFFE87722).withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Icon(
@@ -1868,7 +1865,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                 border: Border.all(
                                   color: const Color(
                                     0xFFE87722,
-                                  ).withOpacity(0.3),
+                                  ).withValues(alpha: 0.3),
                                   width: 1.5,
                                 ),
                               ),
@@ -1879,7 +1876,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                     size: 42,
                                     color: const Color(
                                       0xFFE87722,
-                                    ).withOpacity(0.6),
+                                    ).withValues(alpha: 0.6),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
@@ -1940,7 +1937,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                         child: Container(
                                           padding: const EdgeInsets.all(2),
                                           decoration: BoxDecoration(
-                                            color: Colors.black.withOpacity(
+                                            color: Colors.black.withValues(alpha: 
                                               0.6,
                                             ),
                                             shape: BoxShape.circle,
@@ -2175,7 +2172,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                         color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
-                          color: const Color(0xFFE87722).withOpacity(0.2),
+                          color: const Color(0xFFE87722).withValues(alpha: 0.2),
                         ),
                       ),
                       child: Column(
@@ -2202,7 +2199,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                 decoration: BoxDecoration(
                                   color: _getReadyColor(
                                     _readyPercent,
-                                  ).withOpacity(0.15),
+                                  ).withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
@@ -2224,7 +2221,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                             activeColor: _getReadyColor(_readyPercent),
                             inactiveColor: _getReadyColor(
                               _readyPercent,
-                            ).withOpacity(0.2),
+                            ).withValues(alpha: 0.2),
                             onChanged: (v) => setState(() => _readyPercent = v),
                           ),
                           Row(
@@ -2323,13 +2320,13 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                     Container(
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE87722).withOpacity(0.1),
+                        color: const Color(0xFFE87722).withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.grass_rounded,
                         size: 60,
-                        color: const Color(0xFFE87722).withOpacity(0.6),
+                        color: const Color(0xFFE87722).withValues(alpha: 0.6),
                       ),
                     ),
                     const SizedBox(height: 20),
@@ -2373,7 +2370,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                       ),
                       iconAlignment: widget.isUrdu ? IconAlignment.end : IconAlignment.start,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFE87722),
+                        backgroundColor: Theme.of(context).colorScheme.primary,
                         foregroundColor: Colors.white,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
@@ -2441,12 +2438,12 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                           borderRadius: BorderRadius.circular(16),
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withOpacity(0.05),
+                              color: Colors.black.withValues(alpha: 0.05),
                               blurRadius: 6,
                             ),
                           ],
                           border: Border.all(
-                            color: readyColor.withOpacity(0.2),
+                            color: readyColor.withValues(alpha: 0.2),
                             width: 1,
                           ),
                         ),
@@ -2459,18 +2456,25 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                 width: 60,
                                 height: 60,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE87722).withOpacity(0.12),
+                                  color: const Color(0xFFE87722).withValues(alpha: 0.12),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(12),
                                   child: farmerProfilePic != null
-                                      ? Image.file(
-                                    farmerProfilePic,
-                                    fit: BoxFit.cover,
-                                    width: 60,
-                                    height: 60,
-                                  )
+                                      ? (farmerProfilePic.startsWith('http://') || farmerProfilePic.startsWith('https://')
+                                          ? Image.network(
+                                              farmerProfilePic,
+                                              fit: BoxFit.cover,
+                                              width: 60,
+                                              height: 60,
+                                            )
+                                          : Image.file(
+                                              File(farmerProfilePic),
+                                              fit: BoxFit.cover,
+                                              width: 60,
+                                              height: 60,
+                                            ))
                                       : _getCropThumbnail(crop),
                                 ),
                               ),
@@ -2554,7 +2558,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: readyColor.withOpacity(0.1),
+                                  color: readyColor.withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Text(
@@ -2572,7 +2576,7 @@ class _FasalStatusScreenState extends State<FasalStatusScreen>
                               // Edit Button
                               Container(
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFF1976D2).withOpacity(0.1),
+                                  color: const Color(0xFF1976D2).withValues(alpha: 0.1),
                                   borderRadius: BorderRadius.circular(10),
                                 ),
                                 child: IconButton(

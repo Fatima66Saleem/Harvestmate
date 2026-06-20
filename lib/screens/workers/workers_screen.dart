@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:drift/drift.dart' show Value;
@@ -14,6 +13,9 @@ import '../../widgets/worker_qr_sheet.dart';
 import '../../db/database_instance.dart';
 import '../../utils/auth_session.dart';
 import 'worker_qr_scanner_screen.dart';
+import '../../widgets/language_menu_button.dart';
+import '../../utils/format_helper.dart';
+import '../../utils/call_helper.dart';
 
 class WorkersScreen extends StatefulWidget {
   const WorkersScreen({super.key});
@@ -34,6 +36,8 @@ class _WorkersScreenState extends State<WorkersScreen>
   Worker? _lastDeletedWorker;
   List<WorkerPayment>? _lastDeletedPayments;
   Timer? _undoTimer;
+  List<Job> _jobsList = [];
+  Map<int, String> _jobDescriptions = {};
 
   final List<Map<String, String>> _roles = [
     {'en': 'driver', 'ur': 'ڈرائیور', 'roman': 'Driver'},
@@ -65,13 +69,29 @@ class _WorkersScreenState extends State<WorkersScreen>
 
   Future<void> _loadUserPhone() async {
     final phone = await AuthSession.operatorPhoneKey();
-    if (mounted) setState(() => _userPhone = phone);
+    if (!mounted) return;
+    setState(() => _userPhone = phone);
+    
+    try {
+      final farmers = await appDatabase.getAllFarmers(phone);
+      final jobs = await appDatabase.getAllJobs(phone);
+      final farmerMap = {for (var f in farmers) f.id: f.name};
+      final jobMap = <int, String>{};
+      for (var j in jobs) {
+        final farmerName = farmerMap[j.farmerId] ?? _t('Farmer', 'کسان', 'Farmer');
+        jobMap[j.id] = '$farmerName - ${j.cropType} (${FormatHelper.money(j.acres)} ac)';
+      }
+      if (mounted) {
+        setState(() {
+          _jobsList = jobs;
+          _jobDescriptions = jobMap;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading jobs for workers screen: $e');
+    }
   }
 
-  Future<void> _loadLanguage() async {
-    final lang = await LanguageManager.getSavedLanguage();
-    if (mounted) setState(() => _selectedLang = lang);
-  }
 
   String _t(String en, String ur, String roman) {
     if (_selectedLang == 'ur') return ur;
@@ -106,6 +126,9 @@ class _WorkersScreenState extends State<WorkersScreen>
   }
 
   String _formatPhoneForDisplay(String phone) {
+    if (phone.startsWith('+') && !phone.startsWith('+92')) {
+      return phone;
+    }
     String cleaned = phone.replaceAll(RegExp(r'^\+?92'), '');
     if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
     return cleaned.isEmpty ? phone : cleaned;
@@ -126,6 +149,9 @@ class _WorkersScreenState extends State<WorkersScreen>
   }
 
   String _getFullPhoneNumber(String phoneWithoutCode) {
+    if (phoneWithoutCode.startsWith('+') && !phoneWithoutCode.startsWith('+92')) {
+      return phoneWithoutCode.replaceAll(RegExp(r'[^\d+]'), '');
+    }
     String cleaned = phoneWithoutCode.replaceAll(RegExp(r'[^\d]'), '');
     if (cleaned.startsWith('0')) cleaned = cleaned.substring(1);
     if (cleaned.startsWith('92')) cleaned = cleaned.substring(2);
@@ -183,30 +209,25 @@ class _WorkersScreenState extends State<WorkersScreen>
     );
   }
 
-  // ==================== WHATSAPP OPEN FOR PHONE NUMBER ====================
-  Future<void> _openWhatsAppForCall(String phoneNumber) async {
-    await WhatsAppHelper.openWhatsAppForPhone(
+  // ==================== DIRECT PHONE CALL ====================
+  Future<void> _makePhoneCall(String phoneNumber) async {
+    await CallHelper.makeDirectCall(
       phoneNumber,
       context: context,
-      successMessage: _t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'),
-      errorMessage: _t('Cannot open WhatsApp', 'واٹس ایپ نہیں کھل سکا', 'WhatsApp nahi khul saka'),
+      successMessage: _t('Opening phone dialer...', 'فون ڈائلر کھل رہا ہے...', 'Phone dialer khul raha hai...'),
+      errorMessage: _t('Cannot open phone dialer', 'فون ڈائلر نہیں کھل سکا', 'Phone dialer nahi khul saka'),
     );
   }
 
   // ==================== QR CODE ====================
   Future<void> _showWorkerQr(Worker worker, String displayPhone, bool isDark) async {
     final roleDisplay = _getRoleDisplayName(worker.role);
-    File? photo;
-    if (worker.photoPath != null && worker.photoPath!.isNotEmpty) {
-      final f = File(worker.photoPath!);
-      if (f.existsSync()) photo = f;
-    }
     await showWorkerQrSheet(
       context: context,
       worker: worker,
       operatorPhone: _userPhone,
       roleLabel: roleDisplay,
-      profilePhoto: photo,
+      profilePhotoPath: worker.photoPath,
     );
   }
 
@@ -238,258 +259,447 @@ class _WorkersScreenState extends State<WorkersScreen>
   }
 
   void _showWorkerDetails(Worker worker, Color cardColor) async {
-    final payments = await _getWorkerPayments(worker.id);
-    final totalPaid = await _getTotalPaid(worker.id);
+    List<WorkerPayment> payments = await _getWorkerPayments(worker.id);
+    double totalPaid = await _getTotalPaid(worker.id);
+    double totalEarned = await appDatabase.getTotalEarnedByWorker(worker.id);
+
+    if (!mounted) return;
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = const Color(0xFF2E7D32);
     final roleDisplay = _getRoleDisplayName(worker.role);
     final displayPhone = _formatPhoneForDisplay(worker.phone);
     final whatsappContact = _whatsappContact(worker);
-    final pending = worker.seasonalWageTotal - totalPaid;
+    
     final seasonDays = _getSeasonDays(worker);
     final dailyWage = _calculateDailyWage(worker);
 
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return Directionality(
-          textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
-          child: SingleChildScrollView(
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 50,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey[300],
-                      borderRadius: BorderRadius.circular(2),
-                    ),
+        String activeTab = 'Payments';
+
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final isFixed = worker.seasonalWageTotal > 0;
+            final total = isFixed ? worker.seasonalWageTotal : totalEarned;
+            final pending = isFixed ? (worker.seasonalWageTotal - totalPaid) : (totalEarned - totalPaid);
+
+            Future<void> reloadData() async {
+              final newPayments = await _getWorkerPayments(worker.id);
+              final newTotalPaid = await _getTotalPaid(worker.id);
+              final newTotalEarned = await appDatabase.getTotalEarnedByWorker(worker.id);
+              setSheetState(() {
+                payments = newPayments;
+                totalPaid = newTotalPaid;
+                totalEarned = newTotalEarned;
+              });
+            }
+
+            final filteredPayments = payments.where((p) => !p.note.startsWith('[Attendance]')).toList();
+            final attendanceLogs = payments.where((p) => p.note.startsWith('[Attendance]')).toList();
+            final activeList = activeTab == 'Payments' ? filteredPayments : attendanceLogs;
+
+            return Directionality(
+              textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+              child: SingleChildScrollView(
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                   ),
-                  const SizedBox(height: 20),
-                  PersonPhotoHelper.avatar(
-                    photoPath: worker.photoPath,
-                    name: worker.name,
-                    color: cardColor,
-                    size: 85,
-                    fontSize: 34,
-                  ),
-                  const SizedBox(height: 12),
-                  GestureDetector(
-                    onTap: () => _copyToClipboard(worker.name, _t('Name copied', 'نام کاپی ہو گیا', 'Naam copy ho gaya')),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                      decoration: BoxDecoration(color: cardColor.withOpacity(0.1), borderRadius: BorderRadius.circular(20)),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              worker.name,
-                              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: cardColor, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Icon(Icons.copy, size: 16, color: cardColor),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _openWhatsAppLinkDirect(whatsappContact),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(25),
-                        border: Border.all(color: Colors.green, width: 1),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(Icons.link, size: 20, color: Colors.green),
-                          const SizedBox(width: 10),
-                          Text(
-                            _t('Open WhatsApp Link', 'واٹس ایپ لنک کھولیں', 'WhatsApp Link Kholain'),
-                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.green),
-                          ),
-                          const SizedBox(width: 8),
-                          const Icon(Icons.arrow_forward, size: 16, color: Colors.green),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  GestureDetector(
-                    onTap: () => _openWhatsAppForCall(worker.phone),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      decoration: BoxDecoration(
-                        color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Directionality(
-                        textDirection: TextDirection.ltr,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.call, size: 14, color: Colors.blue),
-                            const SizedBox(width: 6),
-                            Text('+92 $displayPhone'),
-                            const SizedBox(width: 6),
-                            GestureDetector(
-                              onTap: () => _copyToClipboard('+92$displayPhone', _t('Phone copied', 'فون کاپی ہو گیا', 'Phone copy ho gaya')),
-                              child: Icon(Icons.copy, size: 12, color: Colors.grey[500]),
-                            ),
-                          ],
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 50,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey[300],
+                          borderRadius: BorderRadius.circular(2),
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: cardColor.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Text(
-                      roleDisplay,
-                      style: TextStyle(fontSize: 12, color: cardColor, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                  if (worker.address.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    GestureDetector(
-                      onTap: () => _copyToClipboard(worker.address, _t('Address copied', 'پتہ کاپی ہو گیا', 'Pata copy ho gaya')),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(16)),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(Icons.copy, size: 14, color: Colors.grey[500]),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                worker.address,
-                                style: TextStyle(fontSize: 12, color: Colors.grey[600], fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
-                                overflow: TextOverflow.ellipsis,
+                      const SizedBox(height: 20),
+                      PersonPhotoHelper.avatar(
+                        photoPath: worker.photoPath,
+                        name: worker.name,
+                        color: cardColor,
+                        size: 85,
+                        fontSize: 34,
+                      ),
+                      const SizedBox(height: 12),
+                      GestureDetector(
+                        onTap: () => _copyToClipboard(worker.name, _t('Name copied', 'نام کاپی ہو گیا', 'Naam copy ho gaya')),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(color: cardColor.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(20)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  worker.name,
+                                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: cardColor, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
+                              const SizedBox(width: 6),
+                              Icon(Icons.copy, size: 16, color: cardColor),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _openWhatsAppLinkDirect(whatsappContact),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.green.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(25),
+                            border: Border.all(color: Colors.green, width: 1),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.link, size: 20, color: Colors.green),
+                              const SizedBox(width: 10),
+                              Text(
+                                _t('Open WhatsApp Link', 'واٹس ایپ لنک کھولیں', 'WhatsApp Link Kholain'),
+                                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Colors.green),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(Icons.arrow_forward, size: 16, color: Colors.green),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      GestureDetector(
+                        onTap: () => _makePhoneCall(worker.phone),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                GestureDetector(
+                                  onTap: () => CallHelper.makeDirectCall(worker.phone, context: context),
+                                  child: const Icon(Icons.call, size: 14, color: Colors.blue),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(displayPhone.startsWith('+') ? displayPhone : '+92 $displayPhone'),
+                                const SizedBox(width: 6),
+                                GestureDetector(
+                                  onTap: () => _copyToClipboard(displayPhone.startsWith('+') ? displayPhone : '+92$displayPhone', _t('Phone copied', 'فون کاپی ہو گیا', 'Phone copy ho gaya')),
+                                  child: Icon(Icons.copy, size: 12, color: Colors.grey[500]),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  Divider(color: Colors.grey.withOpacity(0.2)),
-                  const SizedBox(height: 16),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      _buildSummaryCard(_t('Season Total', 'سیزن کل', 'Season Kul'), 'Rs ${worker.seasonalWageTotal.toStringAsFixed(0)}', const Color(0xFF2196F3), isDark),
-                      _buildSummaryCard(_t('Total Paid', 'کل ادائیگی', 'Kul Adaigi'), 'Rs ${totalPaid.toStringAsFixed(0)}', const Color(0xFF4CAF50), isDark),
-                      _buildSummaryCard(_t('Pending', 'بقایا', 'Baqiya'), 'Rs ${pending.toStringAsFixed(0)}', pending > 0 ? const Color(0xFFFF9800) : const Color(0xFF4CAF50), isDark),
-                      _buildSummaryCard(_t('Season Days', 'سیزن دن', 'Season Din'), seasonDays > 0 ? '$seasonDays ${_t('days', 'دن', 'din')}' : _t('Not set', 'سیٹ نہیں', 'Set nahi'), const Color(0xFF9C27B0), isDark),
-                      _buildSummaryCard(_t('Daily Wage', 'یومیہ اجرت', 'Daily Ujrat'), dailyWage > 0 ? 'Rs ${dailyWage.toStringAsFixed(0)}/${_t('day', 'دن', 'din')}' : _t('Not set', 'سیٹ نہیں', 'Set nahi'), const Color(0xFF00BCD4), isDark),
-                    ],
-                  ),
-                  if (worker.seasonStart != null && worker.seasonEnd != null) ...[
-                    const SizedBox(height: 10),
-                    _buildSummaryCard(
-                      _t('Season Period', 'سیزن مدت', 'Season Muddat'),
-                      '${_formatDate(worker.seasonStart!)} - ${_formatDate(worker.seasonEnd!)}',
-                      const Color(0xFF607D8B),
-                      isDark,
-                      fullWidth: true,
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton.icon(
-                      onPressed: () => _showAddPaymentDialog(worker),
-                      icon: const Icon(Icons.add, size: 20),
-                      label: Text(_t('Add Payment', 'ادائیگی شامل کریں', 'Adaiygi Shamil Karein')),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Icon(Icons.history, size: 18, color: Colors.grey[500]),
-                      const SizedBox(width: 8),
-                      Text(
-                        _t('Payment History', 'ادائیگی کی تاریخ', 'Adaiygi Ki Tareekh'),
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: isDark ? Colors.white70 : Colors.grey[700],
+                      const SizedBox(height: 4),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: cardColor.withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          roleDisplay,
+                          style: TextStyle(fontSize: 12, color: cardColor, fontWeight: FontWeight.w600),
                         ),
                       ),
-                      const Spacer(),
-                      Text(
-                        '${payments.length} ${_t('records', 'ریکارڈز', 'Records')}',
-                        style: TextStyle(fontSize: 11, color: Colors.grey[500]),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  payments.isEmpty
-                      ? Container(
-                    padding: const EdgeInsets.all(40),
-                    child: Column(
-                      children: [
-                        Icon(Icons.receipt_long, size: 48, color: Colors.grey.withOpacity(0.4)),
-                        const SizedBox(height: 12),
-                        Text(
-                          _t('No payments yet', 'ابھی کوئی ادائیگی نہیں', 'Abhi koi adaiygi nahi'),
-                          style: TextStyle(color: Colors.grey[500], fontSize: 13, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                      if (worker.address.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        GestureDetector(
+                          onTap: () => _copyToClipboard(worker.address, _t('Address copied', 'پتہ کاپی ہو گیا', 'Pata copy ho gaya')),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5), borderRadius: BorderRadius.circular(16)),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.copy, size: 14, color: Colors.grey[500]),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    worker.address,
+                                    style: TextStyle(fontSize: 12, color: Colors.grey[600], fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
                       ],
-                    ),
-                  )
-                      : ListView.separated(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: payments.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) {
-                      final payment = payments[index];
-                      return _buildPaymentCard(payment, index, worker, isDark);
-                    },
+                      const SizedBox(height: 20),
+                      Divider(color: Colors.grey.withValues(alpha: 0.2)),
+                      const SizedBox(height: 16),
+                      if (worker.seasonalWageTotal > 0 || totalEarned > 0 || totalPaid > 0 || seasonDays > 0) ...[
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          children: [
+                            _buildSummaryCard(isFixed ? _t('Season Total', 'سیزن کل', 'Season Kul') : _t('Total Earned', 'کل کمایا', 'Kul Kamaya'), FormatHelper.formatCurrency(total), const Color(0xFF2196F3), isDark),
+                            _buildSummaryCard(_t('Total Paid', 'کل ادائیگی', 'Kul Adaigi'), FormatHelper.formatCurrency(totalPaid), const Color(0xFF4CAF50), isDark),
+                            _buildSummaryCard(_t('Pending', 'بقایا', 'Baqiya'), FormatHelper.formatCurrency(pending), pending > 0 ? const Color(0xFFFF9800) : const Color(0xFF4CAF50), isDark),
+                            _buildSummaryCard(_t('Season Days', 'سیزن دن', 'Season Din'), seasonDays > 0 ? '$seasonDays ${_t('days', 'دن', 'din')}' : _t('Not set', 'سیٹ نہیں', 'Set nahi'), const Color(0xFF9C27B0), isDark),
+                            _buildSummaryCard(_t('Daily Wage', 'یومیہ اجرت', 'Daily Ujrat'), dailyWage > 0 ? '${FormatHelper.formatCurrency(dailyWage)}/${_t('day', 'دن', 'din')}' : _t('Not set', 'سیٹ نہیں', 'Set nahi'), const Color(0xFF00BCD4), isDark),
+                          ],
+                        ),
+                      ],
+                      if (worker.seasonStart != null && worker.seasonEnd != null) ...[
+                        const SizedBox(height: 10),
+                        _buildSummaryCard(
+                          _t('Season Period', 'سیزن مدت', 'Season Muddat'),
+                          '${_formatDate(worker.seasonStart!)} - ${_formatDate(worker.seasonEnd!)}',
+                          const Color(0xFF607D8B),
+                          isDark,
+                          fullWidth: true,
+                        ),
+                      ],
+                      const SizedBox(height: 24),
+                      
+                      // Segmented Tab Selector
+                      Row(
+                        children: [
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => setSheetState(() => activeTab = 'Payments'),
+                              borderRadius: BorderRadius.circular(14),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: activeTab == 'Payments'
+                                      ? Colors.green.withValues(alpha: 0.15)
+                                      : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5)),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: activeTab == 'Payments' ? Colors.green : Colors.transparent,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.payments_rounded, color: activeTab == 'Payments' ? Colors.green : Colors.grey, size: 18),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      _t('Payments', 'ادائیگیاں', 'Payments'),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: activeTab == 'Payments' ? Colors.green : (isDark ? Colors.white70 : Colors.black87),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: InkWell(
+                              onTap: () => setSheetState(() => activeTab = 'Attendance'),
+                              borderRadius: BorderRadius.circular(14),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: activeTab == 'Attendance'
+                                      ? Colors.orange.withValues(alpha: 0.15)
+                                      : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5)),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: activeTab == 'Attendance' ? Colors.orange : Colors.transparent,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.assignment_turned_in_rounded, color: activeTab == 'Attendance' ? Colors.orange : Colors.grey, size: 18),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      _t('Attendance Logs', 'حاضری لاگ', 'Hazri Log'),
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.bold,
+                                        color: activeTab == 'Attendance' ? Colors.orange : (isDark ? Colors.white70 : Colors.black87),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Add Button based on activeTab
+                      SizedBox(
+                        width: double.infinity,
+                        height: 48,
+                        child: ElevatedButton.icon(
+                          onPressed: () async {
+                            if (activeTab == 'Payments') {
+                              await _showAddPaymentDialog(worker);
+                            } else {
+                              await _showAddAttendanceDialog(worker, cardColor);
+                            }
+                            await reloadData();
+                          },
+                          icon: const Icon(Icons.add, size: 20),
+                          label: Text(
+                            activeTab == 'Payments'
+                                ? _t('Add Payment', 'ادائیگی شامل کریں', 'Adaiygi Shamil Karein')
+                                : _t('Add Attendance / Work Log', 'حاضری شامل کریں', 'Hazri Shamil Karein'),
+                            style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: activeTab == 'Payments' ? Colors.green[700]! : Colors.orange[800]!,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+
+                      // History Header
+                      Row(
+                        children: [
+                          Icon(activeTab == 'Payments' ? Icons.history : Icons.calendar_month, size: 18, color: Colors.grey[500]),
+                          const SizedBox(width: 8),
+                          Text(
+                            activeTab == 'Payments'
+                                ? _t('Payment History', 'ادائیگی کی تاریخ', 'Adaiygi Ki Tareekh')
+                                : _t('Attendance History', 'حاضری کی تاریخ', 'Hazri Ki Tareekh'),
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: isDark ? Colors.white70 : Colors.grey[700],
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '${activeList.length} ${_t('records', 'ریکارڈز', 'Records')}',
+                            style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+
+                      // List representation based on activeTab
+                      activeList.isEmpty
+                          ? Container(
+                              padding: const EdgeInsets.all(40),
+                              child: Column(
+                                children: [
+                                  Icon(
+                                    activeTab == 'Payments' ? Icons.receipt_long : Icons.assignment_late_rounded,
+                                    size: 48,
+                                    color: Colors.grey.withValues(alpha: 0.4),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  Text(
+                                    activeTab == 'Payments'
+                                        ? _t('No payments yet', 'ابھی کوئی ادائیگی نہیں', 'Abhi koi adaiygi nahi')
+                                        : _t('No attendance logs yet', 'ابھی کوئی حاضری نہیں', 'Abhi koi hazri nahi'),
+                                    style: TextStyle(color: Colors.grey[500], fontSize: 13, fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : ListView.separated(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              itemCount: activeList.length,
+                              separatorBuilder: (_, _) => const SizedBox(height: 8),
+                              itemBuilder: (context, index) {
+                                final payment = activeList[index];
+                                return _buildPaymentCard(payment, index, worker, isDark, cardColor, reloadData);
+                              },
+                            ),
+                      const SizedBox(height: 30),
+                    ],
                   ),
-                  const SizedBox(height: 30),
-                ],
+                ),
               ),
-            ),
-          ),
+            );
+          },
         );
       },
     );
   }
 
-  Widget _buildPaymentCard(WorkerPayment payment, int index, Worker worker, bool isDark) {
+  String _getStatusFromNote(String note) {
+    final reg = RegExp(r'Status:\s*([^|]+)');
+    final match = reg.firstMatch(note);
+    return match?.group(1)?.trim() ?? 'Present';
+  }
+
+  double _getHoursFromNote(String note) {
+    final reg = RegExp(r'Hours:\s*([^|]+)');
+    final match = reg.firstMatch(note);
+    return double.tryParse(match?.group(1)?.trim() ?? '') ?? 8.0;
+  }
+
+  String _getCleanNotesFromNote(String note) {
+    final reg = RegExp(r'Notes:\s*(.*)$');
+    final match = reg.firstMatch(note);
+    return match?.group(1)?.trim() ?? '';
+  }
+
+  Widget _buildPaymentCard(WorkerPayment payment, int index, Worker worker, bool isDark, Color cardColor, VoidCallback onRefresh) {
     final primary = const Color(0xFF2E7D32);
     final displayDate = _formatDateTime(payment.paidAt);
+    final isAttendance = payment.note.startsWith('[Attendance]');
+
+    IconData leadingIcon = Icons.payment;
+    Color leadingColor = Colors.green;
+    String amtText = 'Rs ${payment.amount.toStringAsFixed(0)}';
+    Color amtColor = Colors.green;
+    String cleanNote = payment.note;
+
+    if (isAttendance) {
+      final status = _getStatusFromNote(payment.note);
+      final notes = _getCleanNotesFromNote(payment.note);
+      
+      cleanNote = notes;
+      amtText = 'Rs ${payment.amount.abs().toStringAsFixed(0)}';
+
+      if (status == 'Present') {
+        leadingIcon = Icons.check_circle_rounded;
+        leadingColor = Colors.green[700]!;
+        amtColor = Colors.green[700]!;
+      } else if (status == 'Half Day') {
+        leadingIcon = Icons.watch_later_rounded;
+        leadingColor = Colors.amber[800]!;
+        amtColor = Colors.amber[800]!;
+      } else if (status == 'Overtime') {
+        leadingIcon = Icons.star_rounded;
+        leadingColor = Colors.blue[800]!;
+        amtColor = Colors.blue[800]!;
+      } else {
+        leadingIcon = Icons.cancel_rounded;
+        leadingColor = Colors.red[800]!;
+        amtColor = Colors.red[800]!;
+      }
+    }
 
     return Dismissible(
       key: Key(payment.id.toString()),
@@ -505,8 +715,11 @@ class _WorkersScreenState extends State<WorkersScreen>
         child: const Icon(Icons.delete, color: Colors.white, size: 28),
       ),
       confirmDismiss: (_) async {
-        await _deletePayment(payment, worker);
-        return false;
+        final success = await _deletePayment(payment, worker);
+        if (success) {
+          onRefresh();
+        }
+        return success;
       },
       child: Container(
         padding: const EdgeInsets.all(12),
@@ -520,32 +733,52 @@ class _WorkersScreenState extends State<WorkersScreen>
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.green.withOpacity(0.1),
+                color: leadingColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.payment, color: Colors.green, size: 20),
+              child: Icon(leadingIcon, color: leadingColor, size: 20),
             ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Rs ${payment.amount.toStringAsFixed(0)}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 14,
-                      color: Colors.green,
-                    ),
+                  Row(
+                    children: [
+                      Text(
+                        amtText,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                          color: amtColor,
+                        ),
+                      ),
+                      if (isAttendance) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: leadingColor.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            _t(_getStatusFromNote(payment.note), _getStatusFromNote(payment.note), _getStatusFromNote(payment.note)),
+                            style: TextStyle(color: leadingColor, fontSize: 9, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    displayDate,
+                    isAttendance
+                        ? '${_getHoursFromNote(payment.note)} ${_t('hours', 'گھنٹے', 'hours')} • $displayDate'
+                        : displayDate,
                     style: TextStyle(fontSize: 10, color: Colors.grey[500]),
                   ),
-                  if (payment.note.isNotEmpty)
+                  if (cleanNote.isNotEmpty)
                     Text(
-                      payment.note,
+                      cleanNote,
                       style: TextStyle(fontSize: 11, color: Colors.grey[500]),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -553,27 +786,348 @@ class _WorkersScreenState extends State<WorkersScreen>
                 ],
               ),
             ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: primary.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.edit, size: 12, color: primary),
-                  const SizedBox(width: 4),
-                  Text(
-                    _t('Edit', 'ترمیم', 'Edit'),
-                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: primary),
-                  ),
-                ],
+            GestureDetector(
+              onTap: () async {
+                if (isAttendance) {
+                  await _showAddAttendanceDialog(worker, cardColor, logToEdit: payment);
+                } else {
+                  await _showAddPaymentDialog(worker, paymentToEdit: payment);
+                }
+                onRefresh();
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(
+                  color: (isAttendance ? Colors.orange[800]! : primary).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.edit, size: 12, color: isAttendance ? Colors.orange[800]! : primary),
+                    const SizedBox(width: 4),
+                    Text(
+                      _t('Edit', 'ترمیم', 'Edit'),
+                      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: isAttendance ? Colors.orange[800]! : primary),
+                    ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Future<void> _showAddAttendanceDialog(Worker worker, Color cardColor, {WorkerPayment? logToEdit}) async {
+    final isEdit = logToEdit != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = Colors.orange[800]!;
+
+    double dailyRate = 0;
+    final seasonDays = _getSeasonDays(worker);
+    if (worker.seasonalWageTotal > 0 && seasonDays > 0) {
+      dailyRate = worker.seasonalWageTotal / seasonDays;
+    } else {
+      dailyRate = 2000.0;
+    }
+
+    String selectedStatus = 'Present';
+    double selectedHours = 8.0;
+    double calculatedWage = dailyRate;
+    String userNotes = '';
+    int? selectedJobId;
+    DateTime selectedDate = DateTime.now();
+
+    if (isEdit) {
+      selectedStatus = _getStatusFromNote(logToEdit.note);
+      selectedHours = _getHoursFromNote(logToEdit.note);
+      calculatedWage = logToEdit.amount.abs();
+      userNotes = _getCleanNotesFromNote(logToEdit.note);
+      selectedJobId = logToEdit.jobId;
+      selectedDate = logToEdit.paidAt;
+    }
+
+    final wageController = TextEditingController(text: calculatedWage.toStringAsFixed(0));
+    final hoursController = TextEditingController(text: selectedHours.toStringAsFixed(1));
+    final notesController = TextEditingController(text: userNotes);
+
+    final formKey = GlobalKey<FormState>();
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return Container(
+              decoration: BoxDecoration(
+                color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+              ),
+              padding: EdgeInsets.fromLTRB(20, 16, 20, 20 + MediaQuery.of(ctx).viewInsets.bottom),
+              child: SingleChildScrollView(
+                child: Form(
+                  key: formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 48,
+                          height: 4,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[400],
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        isEdit 
+                            ? _t('Edit Attendance / Work Log', 'حاضری میں ترمیم', 'Edit Hazri Log')
+                            : _t('Add Attendance / Work Log', 'حاضری / روزانہ کام کا لاگ', 'Add Attendance / Work Log'),
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? Colors.white : Colors.black87,
+                          fontFamily: _selectedLang == 'ur' ? 'NotoNastaliqUrdu' : null,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedStatus,
+                        decoration: InputDecoration(
+                          labelText: _t('Attendance Status', 'حاضری کی صورتحال', 'Hazri Status'),
+                          prefixIcon: Icon(Icons.check_circle_rounded, color: accent),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        items: ['Present', 'Half Day', 'Overtime', 'Absent'].map((st) {
+                          return DropdownMenuItem<String>(
+                            value: st,
+                            child: Text(
+                              st == 'Present' ? _t('Present (Full Day)', 'حاضر (پورے دن)', 'Present (Full Day)') :
+                              st == 'Half Day' ? _t('Half Day', 'آدھا دن', 'Half Day') :
+                              st == 'Overtime' ? _t('Overtime', 'اوور ٹائم', 'Overtime') :
+                              _t('Absent', 'غیر حاضر', 'Absent')
+                            ),
+                          );
+                        }).toList(),
+                        onChanged: (val) {
+                          if (val != null) {
+                            setDialogState(() {
+                              selectedStatus = val;
+                              if (val == 'Present') {
+                                selectedHours = 8.0;
+                                calculatedWage = dailyRate;
+                              } else if (val == 'Half Day') {
+                                selectedHours = 4.0;
+                                calculatedWage = dailyRate / 2;
+                              } else if (val == 'Overtime') {
+                                selectedHours = 12.0;
+                                calculatedWage = dailyRate * 1.5;
+                              } else {
+                                selectedHours = 0.0;
+                                calculatedWage = 0.0;
+                              }
+                              hoursController.text = selectedHours.toStringAsFixed(1);
+                              wageController.text = calculatedWage.toStringAsFixed(0);
+                            });
+                          }
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      InkWell(
+                        onTap: () async {
+                          final picked = await showDatePicker(
+                            context: context,
+                            initialDate: selectedDate,
+                            firstDate: DateTime(2020),
+                            lastDate: DateTime.now().add(const Duration(days: 305)),
+                          );
+                          if (picked != null) {
+                            setDialogState(() => selectedDate = picked);
+                          }
+                        },
+                        borderRadius: BorderRadius.circular(16),
+                        child: Ink(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: isDark ? Colors.white24 : Colors.grey[400]!),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.calendar_today_rounded, color: Colors.grey[600]),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      _t('Date', 'تاریخ', 'Date'),
+                                      style: TextStyle(color: Colors.grey[500], fontSize: 11),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _formatDate(selectedDate),
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: isDark ? Colors.white : Colors.black87,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Icon(Icons.chevron_right, color: Colors.grey[400]),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: hoursController,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: InputDecoration(
+                          labelText: _t('Hours Worked', 'کام کے گھنٹے', 'Kaam Ke Ghantay'),
+                          prefixIcon: Icon(Icons.more_time_rounded, color: accent),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        validator: (val) {
+                          if (val == null || val.trim().isEmpty) return _t('Required', 'ضروری', 'Zaroori');
+                          final hours = double.tryParse(val.trim());
+                          if (hours == null || hours < 0 || hours > 24) return _t('Enter valid hours (0-24)', 'صحیح گھنٹے درج کریں (0-24)', 'Enter valid hours (0-24)');
+                          return null;
+                        },
+                        onChanged: (val) {
+                          final hours = double.tryParse(val.trim()) ?? 0;
+                          setDialogState(() {
+                            selectedHours = hours;
+                            if (dailyRate > 0) {
+                              calculatedWage = (hours / 8.0) * dailyRate;
+                              wageController.text = calculatedWage.toStringAsFixed(0);
+                            }
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: wageController,
+                        keyboardType: TextInputType.number,
+                        decoration: InputDecoration(
+                          labelText: _t('Wage Earned (Rs)', 'اجرت (روپے)', 'Ujrat (Rs)'),
+                          prefixIcon: Icon(Icons.money_rounded, color: accent),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                        validator: (val) {
+                          if (val == null || val.trim().isEmpty) return _t('Required', 'ضروری', 'Zaroori');
+                          final wage = double.tryParse(val.trim());
+                          if (wage == null || wage < 0) return _t('Enter valid amount', 'صحیح رقم درج کریں', 'Enter valid amount');
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      if (_jobsList.isNotEmpty) ...[
+                        DropdownButtonFormField<int?>(
+                          initialValue: selectedJobId,
+                          decoration: InputDecoration(
+                            labelText: _t('Link to Job (Optional)', 'کام کے ساتھ منسلک کریں (اختیاری)', 'Link to Job (Optional)'),
+                            prefixIcon: Icon(Icons.link_rounded, color: accent),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                          ),
+                          items: [
+                            DropdownMenuItem<int?>(
+                              value: null,
+                              child: Text(_t('Do not link to job', 'کسی کام سے منسلک نہ کریں', 'Do not link to job')),
+                            ),
+                            ..._jobsList.map((job) {
+                              return DropdownMenuItem<int?>(
+                                value: job.id,
+                                child: Text(_jobDescriptions[job.id] ?? 'Job #${job.id}'),
+                              );
+                            }),
+                          ],
+                          onChanged: (val) {
+                            setDialogState(() => selectedJobId = val);
+                          },
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      TextFormField(
+                        controller: notesController,
+                        maxLines: 2,
+                        decoration: InputDecoration(
+                          labelText: _t('Notes (Optional)', 'تفصیل (اختیاری)', 'Notes (Optional)'),
+                          prefixIcon: Icon(Icons.note_rounded, color: accent),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            if (formKey.currentState!.validate()) {
+                              final wageVal = double.tryParse(wageController.text.trim()) ?? 0.0;
+                              final hoursVal = double.tryParse(hoursController.text.trim()) ?? 8.0;
+                              final notesField = '[Attendance] Status: $selectedStatus | Hours: $hoursVal | Wage: $wageVal | Notes: ${notesController.text.trim()}';
+
+                              if (isEdit) {
+                                final companion = logToEdit.copyWith(
+                                  amount: -wageVal,
+                                  note: notesField,
+                                  paidAt: selectedDate,
+                                  jobId: Value(selectedJobId),
+                                );
+                                await appDatabase.update(appDatabase.workerPayments).replace(companion);
+                                _showSnackBar(_t('Work log updated', 'حاضری اپ ڈیٹ ہو گئی', 'Hazri log update ho gaya'), Colors.green);
+                              } else {
+                                final companion = WorkerPaymentsCompanion(
+                                  userPhone: Value(_userPhone),
+                                  workerId: Value(worker.id),
+                                  amount: Value(-wageVal),
+                                  note: Value(notesField),
+                                  paidAt: Value(selectedDate),
+                                  jobId: Value(selectedJobId),
+                                );
+                                await appDatabase.into(appDatabase.workerPayments).insert(companion);
+                                _showSnackBar(_t('Work log added', 'حاضری شامل ہو گئی', 'Hazri log shamil ho gaya'), Colors.green);
+                              }
+                              
+                              await WorkerBalanceHelper.syncWorker(worker.id);
+                              if (!ctx.mounted) return;
+                              _refreshData();
+                              Navigator.pop(ctx);
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: accent,
+                            foregroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                          ),
+                          child: Text(
+                            isEdit 
+                                ? _t('Update Work Log', 'اپ ڈیٹ کریں', 'Update Work Log')
+                                : _t('Save Work Log', 'محفوظ کریں', 'Save Work Log'),
+                            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 
@@ -588,8 +1142,8 @@ class _WorkersScreenState extends State<WorkersScreen>
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withOpacity(0.2)),
-        boxShadow: [BoxShadow(color: color.withOpacity(0.1), blurRadius: 6, offset: const Offset(0, 2))],
+        border: Border.all(color: color.withValues(alpha: 0.2)),
+        boxShadow: [BoxShadow(color: color.withValues(alpha: 0.1), blurRadius: 6, offset: const Offset(0, 2))],
       ),
       child: Column(
         children: [
@@ -613,24 +1167,28 @@ class _WorkersScreenState extends State<WorkersScreen>
     );
   }
 
-  Future<void> _deletePayment(WorkerPayment payment, Worker worker) async {
+  Future<bool> _deletePayment(WorkerPayment payment, Worker worker) async {
     try {
       await appDatabase.deleteWorkerPayment(payment.id);
       await WorkerBalanceHelper.syncWorker(worker.id);
       _refreshData();
       _showSnackBar(_t('Payment deleted', 'ادائیگی حذف کر دی گئی', 'Payment delete kar di gayi'), Colors.red);
+      return true;
     } catch (e) {
       _showSnackBar(_t('Error deleting payment', 'ادائیگی حذف کرنے میں خرابی', 'Error deleting payment'), Colors.red);
+      return false;
     }
   }
 
-  void _showAddPaymentDialog(Worker worker) async {
-    final amountController = TextEditingController();
-    final noteController = TextEditingController();
+  Future<void> _showAddPaymentDialog(Worker worker, {WorkerPayment? paymentToEdit}) async {
+    final amountController = TextEditingController(text: paymentToEdit != null ? paymentToEdit.amount.toStringAsFixed(0) : '');
+    final noteController = TextEditingController(text: paymentToEdit?.note ?? '');
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = const Color(0xFF2E7D32);
     final totalPaid = await _getTotalPaid(worker.id);
-    final pending = worker.seasonalWageTotal - totalPaid;
+    final pending = worker.seasonalWageTotal - totalPaid + (paymentToEdit?.amount ?? 0);
+
+    if (!mounted) return;
 
     showDialog(
       context: context,
@@ -639,46 +1197,101 @@ class _WorkersScreenState extends State<WorkersScreen>
         child: AlertDialog(
           backgroundColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: Text(_t('Add Payment', 'ادائیگی شامل کریں', 'Adaiygi Shamil Karein'), style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+          titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+          title: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.payment, color: primary, size: 22),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  paymentToEdit != null 
+                      ? _t('Edit Payment', 'ادائیگی میں ترمیم', 'Edit Payment') 
+                      : _t('Add Payment', 'ادائیگی شامل کریں', 'Adaiygi Shamil Karein'),
+                  style: TextStyle(
+                    fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          contentPadding: const EdgeInsets.fromLTRB(24, 20, 24, 0),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(color: primary.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(
+                  color: primary.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: primary.withValues(alpha: 0.2)),
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(_t('Pending Amount', 'بقایا رقم', 'Baqiya Raqam'), style: const TextStyle(fontSize: 13)),
-                    Text('Rs ${pending.toStringAsFixed(0)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.orange)),
+                    Row(
+                      children: [
+                        Icon(Icons.account_balance_wallet, size: 18, color: primary),
+                        const SizedBox(width: 8),
+                        Text(
+                          _t('Pending', 'بقایا رقم', 'Baqiya'), 
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: isDark ? Colors.white70 : Colors.black87)
+                        ),
+                      ],
+                    ),
+                    Text(
+                      FormatHelper.formatCurrency(pending), 
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.orange)
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 20),
               VoiceTextField(
                 controller: amountController,
                 keyboardType: TextInputType.number,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                 decoration: InputDecoration(
-                  labelText: _t('Amount (Rs)', 'رقم', 'Raqam'),
-                  prefixIcon: isUrdu ? null : const Text('Rs ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                  suffixIcon: isUrdu ? const Text('Rs ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)) : null,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  labelText: _t('Amount (Rs)', 'رقم (Rs)', 'Raqam (Rs)'),
+                  filled: true,
+                  fillColor: isDark ? const Color(0xFF2A2A2A) : Colors.grey[100],
+                  prefixIcon: const Icon(Icons.money, color: Colors.grey, size: 20),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: primary)),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
               VoiceTextField(
                 controller: noteController,
                 textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                 decoration: InputDecoration(
                   labelText: _t('Note (Optional)', 'نوٹ (اختیاری)', 'Note'),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  filled: true,
+                  fillColor: isDark ? const Color(0xFF2A2A2A) : Colors.grey[100],
+                  prefixIcon: const Icon(Icons.note_alt_outlined, color: Colors.grey, size: 20),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
+                  focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: primary)),
                 ),
               ),
             ],
           ),
+          actionsPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: Text(_t('Cancel', 'منسوخ', 'Cancel'), style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null))),
+            TextButton(
+              onPressed: () => Navigator.pop(context), 
+              child: Text(
+                _t('Cancel', 'منسوخ', 'Cancel'), 
+                style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null, color: Colors.grey[600], fontWeight: FontWeight.w600)
+              )
+            ),
             ElevatedButton(
               onPressed: () async {
                 final amount = double.tryParse(amountController.text) ?? 0;
@@ -688,24 +1301,49 @@ class _WorkersScreenState extends State<WorkersScreen>
                   return;
                 }
 
-                await appDatabase.insertWorkerPayment(
-                  WorkerPaymentsCompanion(
-                    userPhone: Value(_userPhone),
-                    workerId: Value(worker.id),
-                    amount: Value(amount),
-                    note: Value(noteController.text),
-                  ),
-                );
+                if (paymentToEdit != null) {
+                  await appDatabase.updateWorkerPayment(
+                    WorkerPaymentsCompanion(
+                      id: Value(paymentToEdit.id),
+                      userPhone: Value(_userPhone),
+                      workerId: Value(worker.id),
+                      amount: Value(amount),
+                      note: Value(noteController.text),
+                      paidAt: Value(paymentToEdit.paidAt),
+                    ),
+                  );
+                } else {
+                  await appDatabase.insertWorkerPayment(
+                    WorkerPaymentsCompanion(
+                      userPhone: Value(_userPhone),
+                      workerId: Value(worker.id),
+                      amount: Value(amount),
+                      note: Value(noteController.text),
+                    ),
+                  );
+                }
                 await WorkerBalanceHelper.syncWorker(worker.id);
 
-                if (mounted) {
-                  Navigator.pop(context);
-                  _refreshData();
-                  _showSnackBar('✅ Rs ${amount.toStringAsFixed(0)} ${_t('paid', 'ادا ہوا', 'ada hua')}', Colors.green);
-                }
+                if (!context.mounted) return;
+                
+                Navigator.pop(context);
+                _refreshData();
+                _showSnackBar(
+                  '✅ ${FormatHelper.formatCurrency(amount)} ${_t('saved', 'محفوظ ہو گئی', 'save ho gayi')}', 
+                  Colors.green
+                );
               },
-              style: ElevatedButton.styleFrom(backgroundColor: primary, foregroundColor: Colors.white),
-              child: Text(_t('Pay', 'ادا کریں', 'Pay'), style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primary, 
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              ),
+              child: Text(
+                paymentToEdit != null ? _t('Update', 'محفوظ کریں', 'Update') : _t('Pay', 'ادا کریں', 'Pay'), 
+                style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null, fontWeight: FontWeight.bold)
+              ),
             ),
           ],
         ),
@@ -798,7 +1436,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                         saveContactPhoto: PersonPhotoHelper.savePhotoBytes,
                         onContactPicked: (result) async {
                           setModalState(() {
-                            if (result.name.isNotEmpty) {
+                            if (result.name.isNotEmpty && nameController.text.trim().isEmpty) {
                               nameController.text = result.name;
                             }
                             phoneController.text = _formatPhoneForDisplay(result.phone);
@@ -810,51 +1448,92 @@ class _WorkersScreenState extends State<WorkersScreen>
                             }
                           });
                         },
-                        onQrScan: () async {
-                          final result = await Navigator.push(
-                            context,
-                            MaterialPageRoute(builder: (context) => const WorkerQRScannerScreen()),
-                          );
-
-                          if (result != null && result is Map<String, dynamic>) {
-                            if (result.containsKey('link') && result['link'] != null) {
-                              final link = result['link'].toString();
-                              setModalState(() {
-                                whatsappController.text = link;
-                              });
-                              _openWhatsAppLinkDirect(link);
-                            }
-                          }
-                        },
                       ),
                       const SizedBox(height: 16),
 
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Directionality(
-                            textDirection: TextDirection.ltr,
-                            child: VoiceTextField(
-                              controller: whatsappController,
-                              keyboardType: TextInputType.text,
-                              textAlign: TextAlign.left,
-                              maxLines: 2,
-                              decoration: InputDecoration(
-                                labelText: _t('WhatsApp Link / Number', 'واٹس ایپ لنک / نمبر', 'WhatsApp Link / Number'),
-                                labelStyle: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
-                                prefixIcon: const Icon(Icons.link, color: Colors.green),
-                                hintText: _t('Paste WhatsApp link or number', 'واٹس ایپ لنک یا نمبر پیسٹ کریں', 'WhatsApp link ya number paste karein'),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-                                focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(14),
-                                  borderSide: BorderSide(color: Colors.green, width: 2),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Directionality(
+                                  textDirection: TextDirection.ltr,
+                                  child: VoiceTextField(
+                                    controller: whatsappController,
+                                    keyboardType: TextInputType.text,
+                                    textAlign: TextAlign.left,
+                                    maxLines: 2,
+                                    decoration: InputDecoration(
+                                      labelText: _t('WhatsApp Link / Number', 'واٹس ایپ لنک / نمبر', 'WhatsApp Link / Number'),
+                                      labelStyle: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                                      prefixIcon: const Icon(Icons.link, color: Colors.green),
+                                      hintText: _t('Paste WhatsApp link or number', 'واٹس ایپ لنک یا نمبر پیسٹ کریں', 'WhatsApp link ya number paste karein'),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                                      focusedBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(14),
+                                        borderSide: const BorderSide(color: Colors.green, width: 2),
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
-                            ),
+                              const SizedBox(width: 8),
+                              Container(
+                                height: 56,
+                                width: 56,
+                                decoration: BoxDecoration(color: primary, borderRadius: BorderRadius.circular(14)),
+                                child: IconButton(
+                                  onPressed: () async {
+                                    final result = await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(builder: (context) => const WorkerQRScannerScreen()),
+                                    );
+
+                                    if (result != null && result is Map<String, dynamic>) {
+                                      if (result.containsKey('link') && result['link'] != null) {
+                                        final link = result['link'].toString();
+                                        setModalState(() {
+                                          whatsappController.text = link;
+                                        });
+                                        _openWhatsAppLinkDirect(link);
+                                        _showSnackBar(
+                                          _t('Opening WhatsApp link...', 'واٹس ایپ لنک کھل رہا ہے...', 'WhatsApp link khul raha hai...'),
+                                          Colors.green,
+                                        );
+                                      } else if (result.containsKey('text')) {
+                                        final scannedText = result['text'].toString();
+
+                                        if (scannedText.contains('wa.me') ||
+                                            scannedText.contains('whatsapp') ||
+                                            RegExp(r'^[\d\s\+\(\)\-]{10,}$').hasMatch(scannedText)) {
+                                          setModalState(() {
+                                            whatsappController.text = scannedText;
+                                          });
+                                          _openWhatsAppLinkDirect(scannedText);
+                                          _showSnackBar(_t('Opening WhatsApp...', 'واٹس ایپ کھل رہا ہے...', 'WhatsApp khul raha hai...'), Colors.green);
+                                        } else {
+                                          if (nameController.text.trim().isEmpty) {
+                                            setModalState(() {
+                                              nameController.text = scannedText;
+                                            });
+                                            _showSnackBar(_t('Text added to name field', 'نام میں متن شامل کر دیا گیا', 'Name mein text include kar diya gaya'), Colors.orange);
+                                          } else {
+                                            _showSnackBar(_t('QR text scanned but name is already filled', 'QR متن سکین ہوا لیکن نام پہلے سے موجود ہے', 'QR text scanned but name is already filled'), Colors.grey);
+                                          }
+                                        }
+                                      }
+                                    }
+                                  },
+                                  icon: const Icon(Icons.qr_code_scanner, color: Colors.white, size: 26),
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 8),
                           if (whatsappController.text.isNotEmpty)
-                            Container(
+                            SizedBox(
                               width: double.infinity,
                               child: ElevatedButton.icon(
                                 onPressed: () {
@@ -905,9 +1584,9 @@ class _WorkersScreenState extends State<WorkersScreen>
                             child: Container(
                               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                               decoration: BoxDecoration(
-                                color: isSelected ? primary.withOpacity(0.15) : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5)),
+                                color: isSelected ? primary.withValues(alpha: 0.15) : (isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF5F5F5)),
                                 borderRadius: BorderRadius.circular(20),
-                                border: Border.all(color: isSelected ? primary : Colors.grey.withOpacity(0.3), width: 1.5),
+                                border: Border.all(color: isSelected ? primary : Colors.grey.withValues(alpha: 0.3), width: 1.5),
                               ),
                               child: Text(
                                 displayName,
@@ -921,7 +1600,7 @@ class _WorkersScreenState extends State<WorkersScreen>
 
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: primary.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: primary.withOpacity(0.2))),
+                        decoration: BoxDecoration(color: primary.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: primary.withValues(alpha: 0.2))),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -933,8 +1612,8 @@ class _WorkersScreenState extends State<WorkersScreen>
                               textAlign: isUrdu ? TextAlign.right : TextAlign.left,
                               decoration: InputDecoration(
                                 hintText: _t('Total amount for season', 'سیزن کی کل رقم', 'Season ki kul raqam'),
-                                prefixIcon: isUrdu ? null : const Icon(Icons.currency_rupee, size: 20),
-                                suffixIcon: isUrdu ? const Icon(Icons.currency_rupee, size: 20) : null,
+                                prefixIcon: isUrdu ? null : const Icon(Icons.account_balance_wallet, size: 20),
+                                suffixIcon: isUrdu ? const Icon(Icons.account_balance_wallet, size: 20) : null,
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                               ),
                             ),
@@ -945,7 +1624,7 @@ class _WorkersScreenState extends State<WorkersScreen>
 
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: Colors.blue.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.blue.withOpacity(0.2))),
+                        decoration: BoxDecoration(color: Colors.blue.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.blue.withValues(alpha: 0.2))),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -980,7 +1659,7 @@ class _WorkersScreenState extends State<WorkersScreen>
 
                       Container(
                         padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(color: Colors.teal.withOpacity(0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.teal.withOpacity(0.2))),
+                        decoration: BoxDecoration(color: Colors.teal.withValues(alpha: 0.05), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.teal.withValues(alpha: 0.2))),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -1077,11 +1756,11 @@ class _WorkersScreenState extends State<WorkersScreen>
                               );
                             }
 
-                            if (mounted) {
-                              Navigator.pop(context);
-                              _refreshData();
-                              _showSnackBar(_t('Worker saved!', 'مزدور محفوظ ہو گیا!', 'Mazdoor save ho gaya!'), Colors.green);
-                            }
+                            if (!context.mounted) return;
+
+                            Navigator.pop(context);
+                            _refreshData();
+                            _showSnackBar(_t('Worker saved!', 'مزدور محفوظ ہو گیا!', 'Mazdoor save ho gaya!'), Colors.green);
                           },
                           style: ElevatedButton.styleFrom(backgroundColor: primary, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)), elevation: 0),
                           child: Text(_t('Save', 'محفوظ کریں', 'Save Karein'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
@@ -1125,7 +1804,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: Colors.red.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(12)),
                   child: Row(
                     children: [
                       const Icon(Icons.info_outline, size: 16, color: Colors.red),
@@ -1240,6 +1919,7 @@ class _WorkersScreenState extends State<WorkersScreen>
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
       appBar: AppBar(
+          actions: const [LanguageMenuButton()],
         title: Text(
           _t('Workers', 'مزدور', 'Mazdoor'),
           style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
@@ -1256,29 +1936,40 @@ class _WorkersScreenState extends State<WorkersScreen>
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
                 child: Container(
                   decoration: BoxDecoration(
-                    boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 8, offset: const Offset(0, 2))],
+                    borderRadius: BorderRadius.circular(20),
+                    boxShadow: [
+                      BoxShadow(
+                        color: primary.withAlpha(isDark ? 30 : 15),
+                        blurRadius: 20,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
                   ),
-                  child: VoiceTextField(
-                    controller: _searchController,
-                    onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
-                    textAlign: isUrdu ? TextAlign.right : TextAlign.left,
-                    decoration: InputDecoration(
-                      hintText: _t('Search workers...', 'مزدور تلاش کریں...', 'Mazdoor talash karein...'),
-                      hintStyle: TextStyle(color: Colors.grey[500]),
-                      prefixIcon: isUrdu && _searchQuery.isNotEmpty
-                          ? IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
-                          : (isUrdu ? null : Icon(Icons.search, color: primary)),
-                      suffixIcon: !isUrdu && _searchQuery.isNotEmpty
-                          ? IconButton(icon: const Icon(Icons.clear), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
-                          : (isUrdu ? Icon(Icons.search, color: primary) : null),
-                      filled: true,
-                      fillColor: isDark ? const Color(0xFF2A2A2A) : Colors.white,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide.none),
-                      focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(16), borderSide: BorderSide(color: primary, width: 2)),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: VoiceTextField(
+                      controller: _searchController,
+                      onChanged: (val) => setState(() => _searchQuery = val.toLowerCase()),
+                      textAlign: isUrdu ? TextAlign.right : TextAlign.left,
+                      textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                      decoration: InputDecoration(
+                        hintText: _t('Search workers...', 'مزدور تلاش کریں...', 'Mazdoor talash karein...'),
+                        hintStyle: TextStyle(color: Colors.grey[500], fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+                        hintTextDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
+                        prefixIcon: Icon(Icons.search_rounded, color: primary),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(icon: const Icon(Icons.clear_rounded), onPressed: () { _searchController.clear(); setState(() => _searchQuery = ''); })
+                            : null,
+                        filled: true,
+                        fillColor: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide.none),
+                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: isDark ? Colors.white.withAlpha(15) : primary.withAlpha(20), width: 1)),
+                        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(20), borderSide: BorderSide(color: primary, width: 2)),
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      ),
                     ),
                   ),
                 ),
@@ -1306,7 +1997,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.engineering, size: 80, color: Colors.grey.withOpacity(0.4)),
+                            Icon(Icons.engineering, size: 80, color: Colors.grey.withValues(alpha: 0.4)),
                             const SizedBox(height: 16),
                             Text(
                               _t('No workers added yet', 'ابھی کوئی مزدور نہیں', 'Abhi koi mazdoor nahi'),
@@ -1326,14 +2017,20 @@ class _WorkersScreenState extends State<WorkersScreen>
                         final roleDisplay = _getRoleDisplayName(worker.role);
                         final displayPhone = _formatPhoneForDisplay(worker.phone);
                         final whatsappContact = _whatsappContact(worker);
-                        return FutureBuilder<double>(
-                          future: appDatabase.getTotalPaidToWorker(worker.id),
-                          builder: (context, paidSnap) {
-                        final totalPaid =
-                            paidSnap.data ?? worker.seasonalWagePaid;
-                        final total = worker.seasonalWageTotal;
-                        final pending = total - totalPaid;
-                        final progress = total > 0 ? totalPaid / total : 0.0;
+                        return FutureBuilder<List<double>>(
+                          future: Future.wait([
+                            appDatabase.getTotalPaidToWorker(worker.id),
+                            appDatabase.getTotalEarnedByWorker(worker.id),
+                          ]),
+                          builder: (context, snap) {
+                            final data = snap.data ?? [0.0, 0.0];
+                            final totalPaid = data[0];
+                            final totalEarned = data[1];
+
+                            final isFixed = worker.seasonalWageTotal > 0;
+                            final total = isFixed ? worker.seasonalWageTotal : totalEarned;
+                            final pending = isFixed ? (worker.seasonalWageTotal - totalPaid) : (totalEarned - totalPaid);
+                            final progress = total > 0 ? totalPaid / total : 0.0;
 
                         return Dismissible(
                           key: Key(worker.id.toString()),
@@ -1357,20 +2054,31 @@ class _WorkersScreenState extends State<WorkersScreen>
                           },
                           child: GestureDetector(
                             onTap: () => _showWorkerDetails(worker, cardColor),
-                            child: Card(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                              elevation: 2,
-                              child: Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  borderRadius: BorderRadius.circular(20),
-                                  gradient: LinearGradient(
-                                    colors: isDark ? [const Color(0xFF1E1E1E), const Color(0xFF2A2A2A)] : [Colors.white, const Color(0xFFF8F9FA)],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
+                            child: Container(
+                              margin: const EdgeInsets.only(bottom: 16),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(24),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: cardColor.withAlpha(isDark ? 30 : 15),
+                                    blurRadius: 15,
+                                    offset: const Offset(0, 6),
                                   ),
+                                ],
+                                gradient: LinearGradient(
+                                  colors: isDark
+                                      ? [const Color(0xFF1E1E1E), const Color(0xFF252525)]
+                                      : [Colors.white, const Color(0xFFFAFAFA)],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
                                 ),
+                                border: Border.all(
+                                  color: isDark ? Colors.white.withAlpha(15) : cardColor.withAlpha(20),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(20),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -1394,7 +2102,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                                                 child: Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                                                   decoration: BoxDecoration(
-                                                    color: Colors.green.withOpacity(0.1),
+                                                    color: Colors.green.withValues(alpha: 0.1),
                                                     borderRadius: BorderRadius.circular(20),
                                                   ),
                                                   child: Row(
@@ -1412,20 +2120,23 @@ class _WorkersScreenState extends State<WorkersScreen>
                                               ),
                                               const SizedBox(height: 4),
                                               GestureDetector(
-                                                onTap: () => _openWhatsAppForCall(worker.phone),
+                                                onTap: () => _makePhoneCall(worker.phone),
                                                 child: Container(
                                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                                   decoration: BoxDecoration(
                                                     color: isDark ? const Color(0xFF2A2A2A) : const Color(0xFFF0F0F0),
                                                     borderRadius: BorderRadius.circular(8),
                                                   ),
-                                                  child: Row(
-                                                    mainAxisSize: MainAxisSize.min,
-                                                    children: [
-                                                      const Icon(Icons.call, size: 10, color: Colors.blue),
-                                                      const SizedBox(width: 4),
-                                                      Text('+92 $displayPhone', style: TextStyle(fontSize: 11, color: Colors.grey[500])),
-                                                    ],
+                                                  child: Directionality(
+                                                    textDirection: TextDirection.ltr,
+                                                    child: Row(
+                                                      mainAxisSize: MainAxisSize.min,
+                                                      children: [
+                                                        const Icon(Icons.call, size: 10, color: Colors.blue),
+                                                        const SizedBox(width: 4),
+                                                        Text(displayPhone.startsWith('+') ? displayPhone : '+92 $displayPhone', style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+                                                      ],
+                                                    ),
                                                   ),
                                                 ),
                                               ),
@@ -1467,7 +2178,7 @@ class _WorkersScreenState extends State<WorkersScreen>
                                       borderRadius: BorderRadius.circular(8),
                                       child: LinearProgressIndicator(
                                         value: progress.clamp(0.0, 1.0),
-                                        backgroundColor: Colors.grey.withOpacity(0.2),
+                                        backgroundColor: Colors.grey.withValues(alpha: 0.2),
                                         valueColor: AlwaysStoppedAnimation(primary),
                                         minHeight: 6,
                                       ),
@@ -1477,9 +2188,9 @@ class _WorkersScreenState extends State<WorkersScreen>
                                       spacing: 8,
                                       runSpacing: 8,
                                       children: [
-                                        _buildInfoChip(Icons.currency_rupee, _t('Total', 'کل', 'Total'), 'Rs ${total.toStringAsFixed(0)}', isDark, color: Colors.blue),
-                                        _buildInfoChip(Icons.payment, _t('Paid', 'ادا', 'Paid'), 'Rs ${totalPaid.toStringAsFixed(0)}', isDark, color: Colors.green),
-                                        _buildInfoChip(Icons.pending, _t('Pending', 'بقایا', 'Baqiya'), 'Rs ${pending.toStringAsFixed(0)}', isDark, color: pending > 0 ? Colors.orange : Colors.green),
+                                        _buildInfoChip(Icons.account_balance_wallet, isFixed ? _t('Total', 'کل', 'Total') : _t('Earned', 'کمایا', 'Kamaya'), FormatHelper.formatCurrency(total), isDark, color: Colors.blue),
+                                        _buildInfoChip(Icons.payment, _t('Paid', 'ادا', 'Paid'), FormatHelper.formatCurrency(totalPaid), isDark, color: Colors.green),
+                                        _buildInfoChip(Icons.pending, _t('Pending', 'بقایا', 'Baqiya'), FormatHelper.formatCurrency(pending), isDark, color: pending > 0 ? Colors.orange : Colors.green),
                                       ],
                                     ),
                                   ],
@@ -1502,6 +2213,7 @@ class _WorkersScreenState extends State<WorkersScreen>
       floatingActionButton: ScaleTransition(
         scale: _fabAnim,
         child: FloatingActionButton.extended(
+          heroTag: null,
           onPressed: () => _showAddWorkerDialog(),
           backgroundColor: primary,
           foregroundColor: Colors.white,
@@ -1529,7 +2241,7 @@ class _WorkersScreenState extends State<WorkersScreen>
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: (color ?? Colors.grey).withOpacity(0.2)),
+        border: Border.all(color: (color ?? Colors.grey).withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

@@ -19,7 +19,7 @@ Future<void> showWorkerQrSheet({
   required Worker worker,
   required String operatorPhone,
   required String roleLabel,
-  File? profilePhoto,
+  String? profilePhotoPath,
 }) {
   final payload = HarvestMateQrPayload.forWorker(
     name: worker.name,
@@ -117,8 +117,12 @@ Future<void> showWorkerQrSheet({
                           radius: 30,
                           backgroundColor: Colors.white.withValues(alpha: 0.2),
                           backgroundImage:
-                              profilePhoto != null ? FileImage(profilePhoto) : null,
-                          child: profilePhoto == null
+                              profilePhotoPath != null
+                                  ? (profilePhotoPath.startsWith('http')
+                                      ? NetworkImage(profilePhotoPath)
+                                      : FileImage(File(profilePhotoPath)) as ImageProvider)
+                                  : null,
+                          child: profilePhotoPath == null
                               ? const Icon(Icons.person, color: Colors.white, size: 30)
                               : null,
                         ),
@@ -337,13 +341,13 @@ Future<HarvestMateQrPayload> buildFarmerQrPayload({
 Future<void> showFarmerQrFromRecord({
   required BuildContext context,
   required Farmer farmer,
-  File? profilePhoto,
+  String? profilePhotoPath,
 }) {
   return showFarmerQrSheet(
     context: context,
     farmerPhone: farmer.phone,
     farmerName: farmer.name,
-    profilePhoto: profilePhoto,
+    profilePhotoPath: profilePhotoPath,
     address: farmer.address,
     whatsapp: farmer.whatsapp ?? farmer.phone,
     headline: farmer.name,
@@ -356,7 +360,7 @@ Future<void> showFarmerQrSheet({
   required BuildContext context,
   required String farmerPhone,
   required String farmerName,
-  File? profilePhoto,
+  String? profilePhotoPath,
   VoidCallback? onEditCard,
   String? address,
   String? whatsapp,
@@ -399,7 +403,7 @@ Future<void> showFarmerQrSheet({
       Future<void> shareCard() async {
         final buffer = StringBuffer()
           ..writeln('🌾 ${appTr('Farmer', 'کسان', 'Kisan')}: ${payload.name}')
-          ..writeln('${payload.headline}')
+          ..writeln(payload.headline)
           ..writeln('📞 ${displayPhone(payload.phone)}');
         if (payload.address.isNotEmpty) buffer.writeln('📍 ${payload.address}');
         for (final c in payload.crops) {
@@ -459,8 +463,12 @@ Future<void> showFarmerQrSheet({
                           radius: 30,
                           backgroundColor: Colors.white.withValues(alpha: 0.2),
                           backgroundImage:
-                              profilePhoto != null ? FileImage(profilePhoto) : null,
-                          child: profilePhoto == null
+                              profilePhotoPath != null
+                                  ? (profilePhotoPath.startsWith('http')
+                                      ? NetworkImage(profilePhotoPath)
+                                      : FileImage(File(profilePhotoPath)) as ImageProvider)
+                                  : null,
+                          child: profilePhotoPath == null
                               ? const Icon(Icons.agriculture, color: Colors.white, size: 30)
                               : null,
                         ),

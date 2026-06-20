@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import '../../widgets/language_menu_button.dart';
 
 class WorkerQRScannerScreen extends StatefulWidget {
   const WorkerQRScannerScreen({super.key});
@@ -38,6 +39,7 @@ class _WorkerQRScannerScreenState extends State<WorkerQRScannerScreen> {
             icon: const Icon(Icons.switch_camera),
             onPressed: () => _controller.switchCamera(),
           ),
+          const LanguageMenuButton(),
         ],
       ),
       body: Stack(
@@ -78,7 +80,7 @@ class _WorkerQRScannerScreenState extends State<WorkerQRScannerScreen> {
                 const SizedBox(height: 10),
                 Text(
                   'Scan Worker WhatsApp QR Code',
-                  style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 14),
+                  style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 14),
                 ),
               ],
             ),

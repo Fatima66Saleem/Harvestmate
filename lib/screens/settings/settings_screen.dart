@@ -15,9 +15,16 @@ import '../../db/database_instance.dart';
 import '../../db/database.dart';
 import 'package:drift/drift.dart' show Value;
 import '../../utils/profile_pic_manager.dart';
+import '../../widgets/language_menu_button.dart';
+
+import '../shared/profile_qr_screen.dart';
+import '../../widgets/worker_qr_sheet.dart';
+import '../../utils/harvestmate_qr.dart';
+import '../../utils/phone_session.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+  final bool isTab;
+  const SettingsScreen({super.key, this.isTab = false});
 
   @override
   State<SettingsScreen> createState() => _SettingsScreenState();
@@ -30,7 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   String _role = '';
   String _name = '';
   String _address = '';
-  File? _profilePic;
+  String? _profilePicPath;
 
   // Edit States
   bool _isEditingName = false;
@@ -98,8 +105,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final prefs = await SharedPreferences.getInstance();
     final phone = prefs.getString('phone') ?? '';
     final role = prefs.getString('role') ?? 'operator';
-    final pic = await ProfilePicManager.loadForRole(role, phone);
-    if (mounted && pic != null) setState(() => _profilePic = pic);
+    final path = await ProfilePicManager.loadPathForRole(role, phone);
+    if (mounted) setState(() => _profilePicPath = path);
   }
 
   Future<void> _cloudSync() async {
@@ -119,6 +126,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
       );
       return;
     }
+
+    final isDemo = await PhoneSession.isDemoSession();
+    if (isDemo) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              _t(
+                'Cloud Sync is not supported in Demo Mode. Please sign in with a real phone number.',
+                'ڈیمو موڈ میں کلاؤڈ سنک کی سہولت دستیاب نہیں ہے۔ براہ کرم اصل فون نمبر سے لاگ ان کریں۔',
+                'Demo Mode mein Cloud Sync support nahi hai. Please real phone number se log in karein.',
+              ),
+              style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+            ),
+            backgroundColor: Colors.orange,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+      return;
+    }
+
     try {
       final msg = await FirestoreSyncService.syncOperator(_phone);
       dataSyncNotifier.notifyDataChanged(screenName: 'SettingsScreen');
@@ -130,7 +159,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Sync: $e'), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(
+              _t(
+                'Sync failed: check internet connection.',
+                'مطابقت پذیری ناکام: انٹرنیٹ کنکشن چیک کریں۔',
+                'Sync fail ho gaya: internet check karein.',
+              ),
+              style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
+            ),
+            backgroundColor: Colors.red,
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
     }
@@ -205,7 +245,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 : '✅ Language changed to English!',
             style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
           ),
-          backgroundColor: const Color(0xFF2E7D32),
+          backgroundColor: Theme.of(context).colorScheme.primary,
           duration: const Duration(seconds: 1),
           behavior: SnackBarBehavior.floating,
         ),
@@ -255,7 +295,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         // Save via ProfilePicManager (writes both canonical and legacy keys)
         await ProfilePicManager.saveProfilePic(phone, picked.path, role: role);
 
-        if (mounted) setState(() => _profilePic = File(picked.path));
+        if (mounted) setState(() => _profilePicPath = picked.path);
 
         // Notify all screens about profile picture update
         dataSyncNotifier.notifyDataChanged(screenName: 'SettingsScreen');
@@ -273,7 +313,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null,
                 ),
               ),
-              backgroundColor: const Color(0xFF2E7D32),
+              backgroundColor: Theme.of(context).colorScheme.primary,
               behavior: SnackBarBehavior.floating,
             ),
           );
@@ -328,7 +368,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       // Delete via ProfilePicManager (removes both canonical and legacy keys)
       await ProfilePicManager.deleteProfilePic(phone, role: role);
 
-      if (mounted) setState(() => _profilePic = null);
+      if (mounted) setState(() => _profilePicPath = null);
 
       // Notify all screens about profile picture update
       dataSyncNotifier.notifyDataChanged(screenName: 'SettingsScreen');
@@ -349,7 +389,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   void _onProfilePicTap() {
-    if (_profilePic != null) {
+    if (_profilePicPath != null) {
       showDialog(
         context: context,
         builder: (context) {
@@ -371,7 +411,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   title: Text(_t('View Photo', 'تصویر دیکھیں', 'Photo Dekhein')),
                   onTap: () {
                     Navigator.pop(context);
-                    PersonPhotoHelper.showFullScreen(context, _profilePic!);
+                    PersonPhotoHelper.showFullScreen(context, _profilePicPath!);
                   },
                 ),
                 ListTile(
@@ -433,6 +473,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
       // Save name in SharedPreferences
       await prefs.setString('name', newName);
+      await prefs.setString('name_$_phone', newName);
       _name = newName;
 
       // Also update name in database for all deals
@@ -448,7 +489,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               'Operator: $newName\n',
             );
           } else {
-            updatedNotes = deal.notes + '\nOperator: $newName';
+            updatedNotes = '${deal.notes}\nOperator: $newName';
           }
 
           await appDatabase.updateDeal(
@@ -484,7 +525,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _t('Name updated!', 'نام اپ ڈیٹ!', 'Name updated!'),
               style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
             ),
-            backgroundColor: const Color(0xFF2E7D32),
+            backgroundColor: Theme.of(context).colorScheme.primary,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -499,6 +540,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('address', _addressController.text.trim());
+      await prefs.setString('address_$_phone', _addressController.text.trim());
       _address = _addressController.text.trim();
       if (mounted) setState(() => _isEditingAddress = false);
 
@@ -512,7 +554,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _t('Address updated!', 'پتہ اپ ڈیٹ!', 'Address updated!'),
               style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
             ),
-            backgroundColor: const Color(0xFF2E7D32),
+            backgroundColor: Theme.of(context).colorScheme.primary,
             behavior: SnackBarBehavior.floating,
           ),
         );
@@ -539,7 +581,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primary = const Color(0xFF2E7D32);
+    final primary = _role == 'operator' ? const Color(0xFF2E7D32) : const Color(0xFFF57C00);
 
     return Directionality(
       textDirection: isUrdu ? TextDirection.rtl : TextDirection.ltr,
@@ -547,13 +589,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
         backgroundColor: isDark
             ? const Color(0xFF121212)
             : const Color(0xFFF8F9FA),
-        appBar: AppBar(
+        appBar: widget.isTab ? null : AppBar(
+          actions: const [LanguageMenuButton()],
           title: Text(
             _t('Settings', 'ترتیبات', 'Settings'),
             style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
           ),
           centerTitle: true,
-          backgroundColor: const Color(0xFF2E7D32),
+          backgroundColor: Theme.of(context).colorScheme.primary,
           foregroundColor: Colors.white,
         ),
         body: SingleChildScrollView(
@@ -586,7 +629,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     // Profile Picture
                     GestureDetector(
                       onTap: _onProfilePicTap,
-                      onLongPress: _profilePic != null
+                      onLongPress: _profilePicPath != null
                           ? _deleteProfilePic
                           : null,
                       child: Stack(
@@ -607,8 +650,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ],
                             ),
                             child: ClipOval(
-                              child: _profilePic != null
-                                  ? Image.file(_profilePic!, fit: BoxFit.cover)
+                              child: _profilePicPath != null
+                                  ? (_profilePicPath!.startsWith('http')
+                                      ? Image.network(_profilePicPath!, fit: BoxFit.cover)
+                                      : Image.file(File(_profilePicPath!), fit: BoxFit.cover))
                                   : Icon(
                                       Icons.person_rounded,
                                       size: 45,
@@ -712,6 +757,76 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
 
               const SizedBox(height: 24),
+
+              if (_role == 'farmer') ...[
+                _sectionHeader(
+                  Icons.qr_code_2_rounded,
+                  _t('My Farmer QR', 'میرا کسان QR', 'Mera Kisan QR'),
+                  isDark,
+                  primary,
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.grey.withAlpha(51)
+                          : Colors.grey.withAlpha(102),
+                    ),
+                  ),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: primary.withAlpha(25),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(Icons.qr_code_2_rounded, color: primary),
+                    ),
+                    title: Text(
+                      _t('Show QR Card', 'QR کارڈ دکھائیں', 'QR Card Dikhayein'),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: isDark ? Colors.white : Colors.black87,
+                      ),
+                    ),
+                    subtitle: Text(
+                      _t('Share with operators', 'آپریٹرز کے ساتھ شیئر کریں', 'Operators se share karein'),
+                      style: TextStyle(fontSize: 12, color: Colors.grey[500]),
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {
+                      showFarmerQrSheet(
+                        context: context,
+                        farmerPhone: _phone,
+                        farmerName: _name,
+                        profilePhotoPath: _profilePicPath,
+                        onEditCard: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ProfileQrScreen(
+                                role: ProfileQrRole.farmer,
+                                phone: _phone,
+                                name: _name,
+                                profilePic: _profilePicPath != null &&
+                                        !_profilePicPath!.startsWith('http')
+                                    ? File(_profilePicPath!)
+                                    : null,
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 20),
+              ],
 
               // Language Section
               _sectionHeader(

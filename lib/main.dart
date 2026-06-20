@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'services/firebase_bootstrap.dart';
+import 'services/notification_service.dart';
+import 'services/live_location_service.dart';
 import 'utils/app_themes.dart';
 import 'utils/language_manager.dart';
 import 'utils/voice_input_helper.dart';
@@ -16,6 +18,9 @@ void main() async {
   await EasyLocalization.ensureInitialized();
   await LanguageManager.init();
   await VoiceInputHelper.initialize();
+  await NotificationService.instance.initialize();
+  await NotificationService.instance.requestPermissions();
+  await LiveLocationService().initialize();
 
   final prefs = await SharedPreferences.getInstance();
   final savedLang = prefs.getString('language') ?? 'en';

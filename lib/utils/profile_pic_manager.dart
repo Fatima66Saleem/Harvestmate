@@ -13,7 +13,9 @@ class ProfilePicManager {
 
   /// Load profile pic for a given role + phone.
   /// Checks canonical key first, then falls back to legacy keys.
-  static Future<File?> loadForRole(String role, String phone) async {
+  /// Load profile pic path for a given role + phone.
+  /// Can return either a local file path or a remote URL string.
+  static Future<String?> loadPathForRole(String role, String phone) async {
     if (phone.isEmpty) return null;
     final prefs = await SharedPreferences.getInstance();
     final candidates = [
@@ -21,9 +23,21 @@ class ProfilePicManager {
       ...(_legacyKeys(phone).map((k) => prefs.getString(k))),
     ];
     for (final path in candidates) {
-      if (path != null && path.isNotEmpty && File(path).existsSync()) {
-        return File(path);
+      if (path != null && path.isNotEmpty) {
+        if (path.startsWith('http://') || path.startsWith('https://') || File(path).existsSync()) {
+          return path;
+        }
       }
+    }
+    return null;
+  }
+
+  /// Load profile pic for a given role + phone as a File.
+  /// Only returns File if path is a local file and exists.
+  static Future<File?> loadForRole(String role, String phone) async {
+    final path = await loadPathForRole(role, phone);
+    if (path != null && !path.startsWith('http://') && !path.startsWith('https://')) {
+      return File(path);
     }
     return null;
   }

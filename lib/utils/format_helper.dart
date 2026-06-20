@@ -18,6 +18,18 @@ class FormatHelper {
     return 'Rs $formatted';
   }
 
+  /// Exact amount with commas: Rs 1,633,150
+  static String formatCurrency(double v) {
+    final abs = v.abs();
+    final sign = v < 0 ? '-' : '';
+    final str = abs.toStringAsFixed(0);
+    // Add commas
+    final formatted = str.replaceAllMapped(
+        RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+        (Match m) => '${m[1]},');
+    return '$sign' 'Rs $formatted';
+  }
+
   static String date(DateTime d, {String lang = 'en'}) {
     if (lang == 'ur') {
       const months = [

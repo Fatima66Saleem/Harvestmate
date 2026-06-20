@@ -54,29 +54,34 @@ class PersonPhotoHelper {
     return dest.path;
   }
 
+  static bool isRemoteUrl(String? path) {
+    return path != null && (path.startsWith('http://') || path.startsWith('https://'));
+  }
+
   static bool hasPhoto(String? path) {
-    return path != null && path.isNotEmpty && File(path).existsSync();
+    return path != null && path.isNotEmpty && (isRemoteUrl(path) || File(path).existsSync());
   }
 
   static void showFullScreen(BuildContext context, dynamic imageFileOrPath) {
+    final isRemote = imageFileOrPath is String && isRemoteUrl(imageFileOrPath);
     File? file;
-    if (imageFileOrPath is File) {
-      file = imageFileOrPath;
-    } else if (imageFileOrPath is String) {
-      if (imageFileOrPath.isNotEmpty) {
-        file = File(imageFileOrPath);
+    if (!isRemote) {
+      if (imageFileOrPath is File) {
+        file = imageFileOrPath;
+      } else if (imageFileOrPath is String) {
+        if (imageFileOrPath.isNotEmpty) {
+          file = File(imageFileOrPath);
+        }
       }
+      if (file == null || !file.existsSync()) return;
     }
-    if (file == null || !file.existsSync()) return;
-
-    final finalFile = file;
 
     Navigator.of(context).push(
       PageRouteBuilder(
         opaque: false,
         barrierDismissible: true,
-        barrierColor: Colors.black.withOpacity(0.9),
-        pageBuilder: (context, _, __) {
+        barrierColor: Colors.black.withValues(alpha: 0.9),
+        pageBuilder: (context, _, _) {
           return Scaffold(
             backgroundColor: Colors.transparent,
             body: Stack(
@@ -87,10 +92,21 @@ class PersonPhotoHelper {
                     minScale: 0.5,
                     maxScale: 4.0,
                     child: Center(
-                      child: Image.file(
-                        finalFile,
-                        fit: BoxFit.contain,
-                      ),
+                      child: isRemote
+                          ? Image.network(
+                              imageFileOrPath,
+                              fit: BoxFit.contain,
+                              loadingBuilder: (context, child, loadingProgress) {
+                                if (loadingProgress == null) return child;
+                                return const Center(child: CircularProgressIndicator(color: Color(0xFF2E7D32)));
+                              },
+                              errorBuilder: (context, error, stackTrace) =>
+                                  const Icon(Icons.broken_image, size: 64, color: Colors.white),
+                            )
+                          : Image.file(
+                              file!,
+                              fit: BoxFit.contain,
+                            ),
                     ),
                   ),
                 ),
@@ -126,6 +142,7 @@ class PersonPhotoHelper {
     double fontSize = 22,
   }) {
     if (hasPhoto(photoPath)) {
+      final isRemote = isRemoteUrl(photoPath);
       return Builder(
         builder: (context) => GestureDetector(
           onTap: () => showFullScreen(context, photoPath),
@@ -135,10 +152,29 @@ class PersonPhotoHelper {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2),
-              image: DecorationImage(
-                image: FileImage(File(photoPath!)),
-                fit: BoxFit.cover,
-              ),
+            ),
+            child: ClipOval(
+              child: isRemote
+                  ? Image.network(
+                      photoPath!,
+                      width: size,
+                      height: size,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        color: color.withValues(alpha: 0.1),
+                        child: Icon(Icons.person_rounded, size: size * 0.5, color: color),
+                      ),
+                    )
+                  : Image.file(
+                      File(photoPath!),
+                      width: size,
+                      height: size,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        color: color.withValues(alpha: 0.1),
+                        child: Icon(Icons.person_rounded, size: size * 0.5, color: color),
+                      ),
+                    ),
             ),
           ),
         ),
@@ -170,6 +206,7 @@ class PersonPhotoHelper {
     String changeLabel = 'Change Photo',
   }) {
     final has = hasPhoto(photoPath);
+    final isRemote = isRemoteUrl(photoPath);
     return Center(
       child: Column(
         children: [
@@ -179,12 +216,19 @@ class PersonPhotoHelper {
               children: [
                 has
                     ? ClipOval(
-                        child: Image.file(
-                          File(photoPath!),
-                          width: 96,
-                          height: 96,
-                          fit: BoxFit.cover,
-                        ),
+                        child: isRemote
+                            ? Image.network(
+                                photoPath!,
+                                width: 96,
+                                height: 96,
+                                fit: BoxFit.cover,
+                              )
+                            : Image.file(
+                                File(photoPath!),
+                                width: 96,
+                                height: 96,
+                                fit: BoxFit.cover,
+                              ),
                       )
                     : Container(
                         width: 96,

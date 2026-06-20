@@ -23,6 +23,7 @@ class Farmers extends Table {
   RealColumn get totalCredit => real().withDefault(const Constant(0.0))();
   RealColumn get totalDebit => real().withDefault(const Constant(0.0))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class Workers extends Table {
@@ -45,6 +46,7 @@ class Workers extends Table {
   DateTimeColumn get seasonEnd => dateTime().nullable()();
 
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class Jobs extends Table {
@@ -74,6 +76,7 @@ class Jobs extends Table {
   DateTimeColumn get jobStartDate => dateTime().nullable()();
   DateTimeColumn get jobEndDate => dateTime().nullable()();
   IntColumn get dealId => integer().nullable().references(Deals, #id, onDelete: KeyAction.setNull)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class JobWorkers extends Table {
@@ -84,6 +87,7 @@ class JobWorkers extends Table {
   RealColumn get wagesAmount => real().withDefault(const Constant(0.0))();
   BoolColumn get isPaid => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class MachineParts extends Table {
@@ -98,6 +102,7 @@ class MachineParts extends Table {
   TextColumn get mechanicPhone => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   DateTimeColumn get repairDate => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class WorkerPayments extends Table {
@@ -108,6 +113,7 @@ class WorkerPayments extends Table {
   RealColumn get amount => real()();
   TextColumn get note => text().withDefault(const Constant(''))();
   DateTimeColumn get paidAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class FarmerPayments extends Table {
@@ -120,6 +126,7 @@ class FarmerPayments extends Table {
   RealColumn get remainingAmount => real()();
   TextColumn get note => text().withDefault(const Constant(''))();
   DateTimeColumn get paymentDate => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class FasalInfo extends Table {
@@ -152,7 +159,9 @@ class Deals extends Table {
   RealColumn get offerPrice => real().withDefault(const Constant(0.0))();
   TextColumn get farmerName => text().withDefault(const Constant(''))();
   TextColumn get message => text().withDefault(const Constant(''))();
+  TextColumn get voiceNotePath => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 class Reviews extends Table {
@@ -163,6 +172,36 @@ class Reviews extends Table {
   RealColumn get rating => real()();
   TextColumn get comment => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class EngineHours extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get userPhone => text()();
+  RealColumn get currentHours => real().withDefault(const Constant(0.0))();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+}
+
+class ServiceReminders extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get userPhone => text()();
+  TextColumn get serviceName => text()();
+  RealColumn get intervalHours => real()();
+  RealColumn get lastServicedHours => real()();
+  BoolColumn get isEnabled => boolean().withDefault(const Constant(true))();
+}
+
+class Messages extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get senderPhone => text()();
+  TextColumn get receiverPhone => text()();
+  IntColumn get dealId => integer().nullable().references(Deals, #id, onDelete: KeyAction.setNull)();
+  TextColumn get message => text().withDefault(const Constant(''))();
+  TextColumn get photoPath => text().nullable()();
+  TextColumn get voiceNotePath => text().nullable()();
+  BoolColumn get isRead => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 }
 
 // ─── DATABASE ─────────────────────────────────────────────────────────────────
@@ -178,12 +217,15 @@ class Reviews extends Table {
   FasalInfo,
   Deals,
   Reviews,
+  EngineHours,
+  ServiceReminders,
+  Messages,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -243,6 +285,34 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(deals, deals.farmerName);
         await m.addColumn(deals, deals.message);
         await m.addColumn(jobs, jobs.dealId);
+      }
+
+      // Migration for version 15: Add EngineHours and ServiceReminders
+      if (from < 15) {
+        await m.createTable(engineHours);
+        await m.createTable(serviceReminders);
+      }
+
+      // Migration for version 16: Add voice notes
+      if (from < 16) {
+        await m.addColumn(deals, deals.voiceNotePath);
+      }
+      
+      if (from < 17) {
+        await m.createTable(messages);
+      }
+
+      if (from < 18) {
+        await m.alterTable(TableMigration(farmers, columnTransformer: {farmers.updatedAt: currentDateAndTime}));
+        await m.alterTable(TableMigration(workers, columnTransformer: {workers.updatedAt: currentDateAndTime}));
+        await m.alterTable(TableMigration(jobs, columnTransformer: {jobs.updatedAt: currentDateAndTime}));
+        await m.alterTable(TableMigration(jobWorkers, columnTransformer: {jobWorkers.updatedAt: currentDateAndTime}));
+        await m.alterTable(TableMigration(machineParts, columnTransformer: {machineParts.updatedAt: currentDateAndTime}));
+        await m.alterTable(TableMigration(workerPayments, columnTransformer: {workerPayments.updatedAt: currentDateAndTime}));
+        await m.alterTable(TableMigration(farmerPayments, columnTransformer: {farmerPayments.updatedAt: currentDateAndTime}));
+        await m.alterTable(TableMigration(deals, columnTransformer: {deals.updatedAt: currentDateAndTime}));
+        await m.alterTable(TableMigration(reviews, columnTransformer: {reviews.updatedAt: currentDateAndTime}));
+        await m.alterTable(TableMigration(messages, columnTransformer: {messages.updatedAt: currentDateAndTime}));
       }
     },
   );
@@ -371,6 +441,12 @@ class AppDatabase extends _$AppDatabase {
         ..orderBy([(t) => OrderingTerm.desc(t.repairDate)]))
           .watch();
 
+  Future<List<MachinePart>> getAllMachineParts(String userPhone) =>
+      (select(machineParts)
+        ..where((t) => t.userPhone.equals(userPhone))
+        ..orderBy([(t) => OrderingTerm.desc(t.repairDate)]))
+          .get();
+
   Future<List<MachinePart>> getPartsByJob(int jobId) =>
       (select(machineParts)..where((t) => t.jobId.equals(jobId)))
           .get();
@@ -417,7 +493,20 @@ class AppDatabase extends _$AppDatabase {
     final payments = await getWorkerPayments(workerId);
     double total = 0.0;
     for (final payment in payments) {
-      total += payment.amount;
+      if (payment.amount > 0) {
+        total += payment.amount;
+      }
+    }
+    return total;
+  }
+
+  Future<double> getTotalEarnedByWorker(int workerId) async {
+    final payments = await getWorkerPayments(workerId);
+    double total = 0.0;
+    for (final payment in payments) {
+      if (payment.amount < 0) {
+        total += payment.amount.abs();
+      }
     }
     return total;
   }
@@ -602,9 +691,7 @@ class AppDatabase extends _$AppDatabase {
     return rows.where((jw) => jobIds.contains(jw.jobId)).toList();
   }
 
-  Future<List<MachinePart>> getAllMachineParts(String userPhone) =>
-      (select(machineParts)..where((t) => t.userPhone.equals(userPhone)))
-          .get();
+
 
   Future<List<FasalInfoData>> getFasalForOperatorFarmers(
     String operatorPhone,
@@ -669,6 +756,69 @@ class AppDatabase extends _$AppDatabase {
     final phones = allFarmers.map((f) => f.userPhone).toSet().toList();
     return phones;
   }
+
+  // ─── ENGINE HOURS & SERVICE REMINDERS ───────────────────────────────────────
+
+  Stream<EngineHour?> watchEngineHours(String userPhone) {
+    return (select(engineHours)..where((t) => t.userPhone.equals(userPhone))).watchSingleOrNull();
+  }
+
+  Future<EngineHour?> getEngineHours(String userPhone) async {
+    return await (select(engineHours)..where((t) => t.userPhone.equals(userPhone))).getSingleOrNull();
+  }
+
+  Future<bool> updateEngineHours(String userPhone, double hours) async {
+    final current = await getEngineHours(userPhone);
+    if (current == null) {
+      await into(engineHours).insert(EngineHoursCompanion(
+        userPhone: Value(userPhone),
+        currentHours: Value(hours),
+      ));
+      return true;
+    } else {
+      return await update(engineHours).replace(
+        current.copyWith(currentHours: hours, updatedAt: DateTime.now()),
+      );
+    }
+  }
+
+  Stream<List<ServiceReminder>> watchServiceReminders(String userPhone) {
+    return (select(serviceReminders)..where((t) => t.userPhone.equals(userPhone))).watch();
+  }
+
+  Future<List<ServiceReminder>> getServiceReminders(String userPhone) async {
+    return await (select(serviceReminders)..where((t) => t.userPhone.equals(userPhone))).get();
+  }
+
+  Future<int> insertServiceReminder(ServiceRemindersCompanion reminder) =>
+      into(serviceReminders).insert(reminder);
+
+  Future<bool> updateServiceReminder(ServiceRemindersCompanion reminder) =>
+      update(serviceReminders).replace(reminder);
+
+  Future<int> deleteServiceReminder(int id) =>
+      (delete(serviceReminders)..where((t) => t.id.equals(id))).go();
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // MESSAGES
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  Stream<List<Message>> watchChatMessages(String phone1, String phone2) {
+    final p1 = normalizePhone(phone1);
+    final p2 = normalizePhone(phone2);
+    return (select(messages)
+          ..where((t) =>
+              (t.senderPhone.equals(p1) & t.receiverPhone.equals(p2)) |
+              (t.senderPhone.equals(p2) & t.receiverPhone.equals(p1)))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .watch();
+  }
+
+  Future<int> insertMessage(MessagesCompanion msg) => into(messages).insert(msg);
+
+  Future<void> markMessageAsRead(int id) =>
+      (update(messages)..where((t) => t.id.equals(id)))
+          .write(const MessagesCompanion(isRead: Value(true)));
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

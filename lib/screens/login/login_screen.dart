@@ -8,6 +8,7 @@ import '../../widgets/voice_text_field.dart';
 import '../farmers/farmer_home_screen.dart';
 import '../home/home_screen.dart';
 import 'otp_screen.dart';
+import '../../widgets/language_menu_button.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HCI COMPLIANCE NOTES
@@ -280,6 +281,8 @@ class _LoginScreenState extends State<LoginScreen>
         backgroundColor:
         isDark ? const Color(0xFF121212) : const Color(0xFFF5F5F5),
         appBar: AppBar(
+          actions: const [LanguageMenuButton()],
+          foregroundColor: Colors.white,
           backgroundColor: Colors.transparent,
           elevation: 0,
           // Norman: User control — back always reachable

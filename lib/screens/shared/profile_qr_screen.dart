@@ -13,13 +13,14 @@ import '../../utils/language_manager.dart';
 import '../../utils/l10n_helper.dart';
 import '../../utils/ui_constants.dart';
 import '../../widgets/voice_text_field.dart';
+import '../../widgets/language_menu_button.dart';
 
 /// Unified profile QR screen for operators and farmers.
 class ProfileQrScreen extends StatefulWidget {
   final ProfileQrRole role;
   final String phone;
   final String name;
-  final File? profilePic;
+  final dynamic profilePic;
 
   const ProfileQrScreen({
     super.key,
@@ -46,7 +47,7 @@ class _ProfileQrScreenState extends State<ProfileQrScreen> {
   HarvestMateQrPayload? _generated;
   bool _isGenerating = false;
   bool _isLoading = true;
-  bool _autoSave = true;
+  final bool _autoSave = true;
 
   List<String> _selectedServiceKeys = [];
   List<FasalInfoData> _farmerCrops = [];
@@ -367,6 +368,7 @@ class _ProfileQrScreenState extends State<ProfileQrScreen> {
           backgroundColor: _primary,
           foregroundColor: Colors.white,
           actions: [
+            const LanguageMenuButton(),
             if (!_isOperator)
               IconButton(
                 tooltip: _t('Sync profile', 'پروفائل سنک', 'Profile sync'),
@@ -517,9 +519,24 @@ class _ProfileQrScreenState extends State<ProfileQrScreen> {
           CircleAvatar(
             radius: 34,
             backgroundColor: Colors.white.withValues(alpha: 0.2),
-            backgroundImage:
-                widget.profilePic != null ? FileImage(widget.profilePic!) : null,
-            child: widget.profilePic == null
+            backgroundImage: () {
+              final pic = widget.profilePic;
+              if (pic == null) return null;
+              if (pic is File) return FileImage(pic);
+              if (pic is String && pic.isNotEmpty) {
+                if (pic.startsWith('http://') || pic.startsWith('https://')) {
+                  return NetworkImage(pic);
+                }
+                return FileImage(File(pic));
+              }
+              return null;
+            }() as ImageProvider<Object>?,
+            child: () {
+              final pic = widget.profilePic;
+              if (pic == null) return true;
+              if (pic is String && pic.isEmpty) return true;
+              return false;
+            }()
                 ? Icon(
                     _isOperator ? Icons.engineering : Icons.agriculture,
                     color: Colors.white,

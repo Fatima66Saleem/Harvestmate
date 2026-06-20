@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/language_menu_button.dart';
 
 // ============================================================
 // UTILITY EXTENSIONS
@@ -89,6 +90,7 @@ class DealDetailScreen extends StatelessWidget {
         backgroundColor:
         isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF6F3EE),
         appBar: AppBar(
+          actions: const [LanguageMenuButton()],
           backgroundColor: orange,
           foregroundColor: Colors.white,
           elevation: 0,
@@ -106,9 +108,9 @@ class DealDetailScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
                 decoration: BoxDecoration(
-                  color: _statusColor.withOpacity(0.1),
+                  color: _statusColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: _statusColor.withOpacity(0.3)),
+                  border: Border.all(color: _statusColor.withValues(alpha: 0.3)),
                 ),
                 child: Column(
                   children: [
@@ -138,7 +140,7 @@ class DealDetailScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
+                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -196,7 +198,7 @@ class DealDetailScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: orange.withOpacity(0.1),
+              color: orange.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, size: 18, color: orange),
@@ -228,7 +230,7 @@ class DealDetailScreen extends StatelessWidget {
   Widget _divider(bool isDark) => Divider(
     height: 1,
     thickness: 0.5,
-    color: (isDark ? Colors.white : Colors.black).withOpacity(0.07),
+    color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.07),
   );
 }
 

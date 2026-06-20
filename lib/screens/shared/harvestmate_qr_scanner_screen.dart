@@ -4,6 +4,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../../utils/harvestmate_qr.dart';
 import '../../utils/l10n_helper.dart';
 import '../../widgets/worker_qr_sheet.dart';
+import '../../widgets/language_menu_button.dart';
 
 /// Scans HarvestMate profile QR codes (operator, farmer, worker).
 /// Returns [HarvestMateQrPayload] to the route that opened this screen.
@@ -48,6 +49,8 @@ class _HarvestMateQrScannerScreenState extends State<HarvestMateQrScannerScreen>
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(
+          actions: const [LanguageMenuButton()],
+          foregroundColor: Colors.white,
         title: Text(
           appTr('Scan HarvestMate QR', 'QR سکین', 'QR Scan'),
           style: const TextStyle(color: Colors.white),

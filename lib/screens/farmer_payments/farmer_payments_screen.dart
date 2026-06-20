@@ -13,6 +13,7 @@ import '../../utils/format_helper.dart';
 import '../../utils/data_sync_notifier.dart';
 import '../../utils/person_photo_helper.dart';
 import '../../db/database_instance.dart';
+import '../../widgets/language_menu_button.dart';
 
 class FarmerPaymentsScreen extends StatefulWidget {
   const FarmerPaymentsScreen({super.key});
@@ -59,42 +60,9 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
   bool get isUrdu => _selectedLang == 'ur';
   bool get isRoman => _selectedLang == 'roman';
 
-  String _getCropName(String enName) {
-    if (_selectedLang == 'ur') {
-      switch (enName) {
-        case 'Wheat': return 'گندم';
-        case 'Rice': return 'چاول';
-        case 'Cotton': return 'کپاس';
-        case 'Sugarcane': return 'گنا';
-        case 'Corn': return 'مکئی';
-        case 'Sunflower': return 'سورج مکھی';
-        default: return enName;
-      }
-    } else if (_selectedLang == 'roman') {
-      switch (enName) {
-        case 'Wheat': return 'Gandum';
-        case 'Rice': return 'Chawal';
-        case 'Cotton': return 'Kapaas';
-        case 'Sugarcane': return 'Ganna';
-        case 'Corn': return 'Makai';
-        case 'Sunflower': return 'Sooraj Mukhi';
-        default: return enName;
-      }
-    }
-    return enName;
-  }
-
   String _formatPhoneForDisplay(String phone) {
     String cleaned = phone.replaceAll(RegExp(r'^\+?92'), '');
     return cleaned.isEmpty ? phone : cleaned;
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
-  }
-
-  String _formatDateTime(DateTime date) {
-    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year} ${date.hour.toString().padLeft(2, '0')}:${date.minute.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -176,6 +144,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF121212) : const Color(0xFFF8F9FA),
         appBar: AppBar(
+          actions: const [LanguageMenuButton()],
           title: Text(
             _t('Payments', 'ادائیگیاں', 'Payments'),
             style: TextStyle(fontFamily: isUrdu ? 'NotoNastaliqUrdu' : null),
@@ -197,7 +166,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                   decoration: BoxDecoration(
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
@@ -262,7 +231,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.people_outline_rounded, size: 80, color: Colors.grey.withOpacity(0.4)),
+                            Icon(Icons.people_outline_rounded, size: 80, color: Colors.grey.withValues(alpha: 0.4)),
                             const SizedBox(height: 16),
                             Text(
                               _t('No farmers added yet', 'ابھی کوئی کسان نہیں', 'Abhi koi kisan nahi'),
@@ -390,7 +359,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                                               borderRadius: BorderRadius.circular(12),
                                               gradient: remaining > 0
                                                   ? LinearGradient(
-                                                colors: [primary, primary.withOpacity(0.8)],
+                                                colors: [primary, primary.withValues(alpha: 0.8)],
                                               )
                                                   : null,
                                               color: remaining <= 0 ? Colors.grey : null,
@@ -420,7 +389,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                                         borderRadius: BorderRadius.circular(8),
                                         child: LinearProgressIndicator(
                                           value: paidPercentage.clamp(0.0, 1.0),
-                                          backgroundColor: Colors.grey.withOpacity(0.2),
+                                          backgroundColor: Colors.grey.withValues(alpha: 0.2),
                                           valueColor: AlwaysStoppedAnimation(primary),
                                           minHeight: 6,
                                         ),
@@ -494,7 +463,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [primary.withOpacity(0.1), primary.withOpacity(0.05)],
+                          colors: [primary.withValues(alpha: 0.1), primary.withValues(alpha: 0.05)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
@@ -529,9 +498,9 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                             decoration: BoxDecoration(
-                              color: remaining > 0 ? Colors.orange.withOpacity(0.1) : Colors.green.withOpacity(0.1),
+                              color: remaining > 0 ? Colors.orange.withValues(alpha: 0.1) : Colors.green.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: remaining > 0 ? Colors.orange.withOpacity(0.3) : Colors.green.withOpacity(0.3)),
+                              border: Border.all(color: remaining > 0 ? Colors.orange.withValues(alpha: 0.3) : Colors.green.withValues(alpha: 0.3)),
                             ),
                             child: Column(
                               children: [
@@ -596,6 +565,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
                             ),
                           );
                           if (mounted) {
+                            if (!context.mounted) return;
                             Navigator.pop(context);
                             _showSnackBar('✅ Rs ${amount.toStringAsFixed(0)} received from ${farmer.name}');
                             dataSyncNotifier.notifyDataChanged(screenName: 'FarmerPaymentsScreen');
@@ -636,7 +606,7 @@ class _FarmerPaymentsScreenState extends State<FarmerPaymentsScreen>
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: (color ?? Colors.grey).withOpacity(0.2)),
+        border: Border.all(color: (color ?? Colors.grey).withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -690,7 +660,6 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
 
   FarmerPayment? _lastDeletedPayment;
   Timer? _undoTimer;
-  int? _lastDeletedIndex;
 
   @override
   void initState() {
@@ -853,7 +822,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: primary.withOpacity(0.1),
+                  color: primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -923,6 +892,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                   ),
                 );
                 if (mounted) {
+                  if (!context.mounted) return;
                   Navigator.pop(context);
                   dataSyncNotifier.notifyDataChanged(screenName: 'FarmerPaymentDetailScreen');
                   widget.onRefresh();
@@ -953,7 +923,6 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
     final noteController = TextEditingController(text: payment.note);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primary = const Color(0xFF2E7D32);
-    final remaining = widget.summary['remaining'] ?? 0;
     final originalAmount = payment.paidAmount;
 
     showDialog(
@@ -973,7 +942,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: primary.withOpacity(0.1),
+                  color: primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -1048,6 +1017,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                 );
 
                 if (mounted) {
+                  if (!context.mounted) return;
                   Navigator.pop(context);
                   dataSyncNotifier.notifyDataChanged(screenName: 'FarmerPaymentDetailScreen');
                   widget.onRefresh();
@@ -1075,7 +1045,6 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
 
   Future<void> _deletePayment(FarmerPayment payment, int index) async {
     _lastDeletedPayment = payment;
-    _lastDeletedIndex = index;
 
     final updatedPayments = List<FarmerPayment>.from(widget.payments);
     updatedPayments.removeAt(index);
@@ -1103,7 +1072,6 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
     _undoTimer?.cancel();
     _undoTimer = Timer(const Duration(seconds: 5), () {
       _lastDeletedPayment = null;
-      _lastDeletedIndex = null;
     });
 
     if (mounted) {
@@ -1172,9 +1140,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
           ),
         );
       }
-
       _lastDeletedPayment = null;
-      _lastDeletedIndex = null;
       widget.onRefresh();
       dataSyncNotifier.notifyDataChanged(screenName: 'FarmerPaymentDetailScreen');
     }
@@ -1249,14 +1215,14 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: [primary, primary.withOpacity(0.8)],
+                      colors: [primary, primary.withValues(alpha: 0.8)],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),
                     borderRadius: BorderRadius.circular(28),
                     boxShadow: [
                       BoxShadow(
-                        color: primary.withOpacity(0.4),
+                        color: primary.withValues(alpha: 0.4),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                         spreadRadius: 2,
@@ -1293,12 +1259,12 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                               textDirection: TextDirection.ltr,
                               child: Row(
                                 children: [
-                                  Icon(Icons.phone, size: 14, color: Colors.white.withOpacity(0.8)),
+                                  Icon(Icons.phone, size: 14, color: Colors.white.withValues(alpha: 0.8)),
                                   const SizedBox(width: 4),
                                   Flexible(
                                     child: Text(
                                       '+92 $displayPhone',
-                                      style: TextStyle(fontSize: 13, color: Colors.white.withOpacity(0.9)),
+                                      style: TextStyle(fontSize: 13, color: Colors.white.withValues(alpha: 0.9)),
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -1309,12 +1275,12 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                               const SizedBox(height: 4),
                               Row(
                                 children: [
-                                  Icon(Icons.location_on, size: 14, color: Colors.white.withOpacity(0.8)),
+                                  Icon(Icons.location_on, size: 14, color: Colors.white.withValues(alpha: 0.8)),
                                   const SizedBox(width: 4),
                                   Expanded(
                                     child: Text(
                                       widget.farmer.address,
-                                      style: TextStyle(fontSize: 12, color: Colors.white.withOpacity(0.9)),
+                                      style: TextStyle(fontSize: 12, color: Colors.white.withValues(alpha: 0.9)),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       textAlign: isUrdu ? TextAlign.right : TextAlign.left,
@@ -1356,7 +1322,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.06),
+                        color: Colors.black.withValues(alpha: 0.06),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -1370,7 +1336,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: primary.withOpacity(0.1),
+                              color: primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Icon(Icons.agriculture_rounded, color: primary, size: 22),
@@ -1406,7 +1372,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: widget.jobs.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (context, index) {
                             final job = widget.jobs[index];
                             return Container(
@@ -1423,7 +1389,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                                       Container(
                                         padding: const EdgeInsets.all(8),
                                         decoration: BoxDecoration(
-                                          color: primary.withOpacity(0.1),
+                                          color: primary.withValues(alpha: 0.1),
                                           borderRadius: BorderRadius.circular(12),
                                         ),
                                         child: Icon(Icons.agriculture_rounded, color: primary, size: 20),
@@ -1443,7 +1409,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                                       Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                         decoration: BoxDecoration(
-                                          color: Colors.green.withOpacity(0.1),
+                                          color: Colors.green.withValues(alpha: 0.1),
                                           borderRadius: BorderRadius.circular(12),
                                         ),
                                         child: Text(
@@ -1504,7 +1470,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                       borderRadius: BorderRadius.circular(24),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.06),
+                          color: Colors.black.withValues(alpha: 0.06),
                           blurRadius: 12,
                           offset: const Offset(0, 4),
                         ),
@@ -1518,7 +1484,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                             Container(
                               padding: const EdgeInsets.all(8),
                               decoration: BoxDecoration(
-                                color: primary.withOpacity(0.1),
+                                color: primary.withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Icon(Icons.bar_chart_rounded, color: primary, size: 22),
@@ -1593,7 +1559,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                                 show: true,
                                 drawVerticalLine: false,
                                 getDrawingHorizontalLine: (value) {
-                                  return FlLine(color: Colors.grey.withOpacity(0.15), strokeWidth: 1, dashArray: [4, 4]);
+                                  return FlLine(color: Colors.grey.withValues(alpha: 0.15), strokeWidth: 1, dashArray: [4, 4]);
                                 },
                               ),
                               borderData: FlBorderData(show: false),
@@ -1633,7 +1599,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                     borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.06),
+                        color: Colors.black.withValues(alpha: 0.06),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       ),
@@ -1647,7 +1613,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: primary.withOpacity(0.1),
+                              color: primary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Icon(Icons.history_rounded, color: primary, size: 22),
@@ -1683,7 +1649,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                           shrinkWrap: true,
                           physics: const NeverScrollableScrollPhysics(),
                           itemCount: widget.payments.length,
-                          separatorBuilder: (_, __) => const SizedBox(height: 10),
+                          separatorBuilder: (_, _) => const SizedBox(height: 10),
                           itemBuilder: (context, index) {
                             final payment = widget.payments[index];
                             return Dismissible(
@@ -1715,7 +1681,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                                         width: 50,
                                         height: 50,
                                         decoration: BoxDecoration(
-                                          color: Colors.green.withOpacity(0.1),
+                                          color: Colors.green.withValues(alpha: 0.1),
                                           borderRadius: BorderRadius.circular(14),
                                         ),
                                         child: const Icon(Icons.payment_rounded, color: Colors.green, size: 26),
@@ -1755,7 +1721,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                             decoration: BoxDecoration(
-                                              color: Colors.blue.withOpacity(0.1),
+                                              color: Colors.blue.withValues(alpha: 0.1),
                                               borderRadius: BorderRadius.circular(12),
                                             ),
                                             child: Row(
@@ -1773,7 +1739,7 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
                                           Container(
                                             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                                             decoration: BoxDecoration(
-                                              color: Colors.green.withOpacity(0.1),
+                                              color: Colors.green.withValues(alpha: 0.1),
                                               borderRadius: BorderRadius.circular(12),
                                             ),
                                             child: Text(
@@ -1815,10 +1781,10 @@ class _FarmerPaymentDetailScreenState extends State<FarmerPaymentDetailScreen> {
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withOpacity(0.2)),
+        border: Border.all(color: color.withValues(alpha: 0.2)),
         boxShadow: [
           BoxShadow(
-            color: color.withOpacity(0.1),
+            color: color.withValues(alpha: 0.1),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/language_menu_button.dart';
 
 // ============================================================
 // UTILITY EXTENSIONS
@@ -101,6 +102,7 @@ class CropDetailScreen extends StatelessWidget {
         backgroundColor:
         isDark ? const Color(0xFF1C1C1E) : const Color(0xFFF6F3EE),
         appBar: AppBar(
+          actions: const [LanguageMenuButton()],
           backgroundColor: green,
           foregroundColor: Colors.white,
           elevation: 0,
@@ -118,16 +120,16 @@ class CropDetailScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
                 decoration: BoxDecoration(
-                  color: green.withOpacity(0.1),
+                  color: green.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: green.withOpacity(0.25)),
+                  border: Border.all(color: green.withValues(alpha: 0.25)),
                 ),
                 child: Column(
                   children: [
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: green.withOpacity(0.15),
+                        color: green.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
                       child: const Icon(Icons.grass_rounded, color: green, size: 40),
@@ -149,7 +151,7 @@ class CropDetailScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withOpacity(isDark ? 0.3 : 0.05),
+                      color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
                       blurRadius: 10,
                       offset: const Offset(0, 4),
                     ),
@@ -220,7 +222,7 @@ class CropDetailScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: accent.withOpacity(0.1),
+              color: accent.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, size: 18, color: accent),
@@ -252,7 +254,7 @@ class CropDetailScreen extends StatelessWidget {
   Widget _divider(bool isDark) => Divider(
     height: 1,
     thickness: 0.5,
-    color: (isDark ? Colors.white : Colors.black).withOpacity(0.07),
+    color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.07),
   );
 }
 

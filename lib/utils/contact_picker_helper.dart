@@ -35,60 +35,92 @@ class ContactPickerHelper {
       return null;
     }
 
-    final contact = await FlutterContacts.openExternalPick();
-    if (contact == null) return null;
+    try {
+      final contact = await FlutterContacts.openExternalPick();
+      if (contact == null) return null;
 
-    final name = contact.displayName.trim();
-    if (contact.phones.isEmpty) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('This contact has no phone number'),
-            backgroundColor: Colors.orange,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+      final fullContact = await FlutterContacts.getContact(contact.id) ?? contact;
+
+      final name = fullContact.displayName.trim();
+      if (fullContact.phones.isEmpty) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('This contact has no phone number'),
+              backgroundColor: Colors.orange,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return null;
       }
-      return null;
-    }
 
-    final phone = _normalizeStoredPhone(contact.phones.first.number);
-    if (phone.isEmpty) {
+      String phone = '';
+      for (final p in fullContact.phones) {
+        final normalized = _normalizeStoredPhone(p.number);
+        if (normalized.isNotEmpty) {
+          phone = normalized;
+          break;
+        }
+      }
+
+      if (phone.isEmpty) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Invalid phone number: ${fullContact.phones.first.number}'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+        return null;
+      }
+
+      String? photoPath;
+      if (fullContact.photo != null && fullContact.photo!.isNotEmpty) {
+        photoPath = await savePhotoBytes(fullContact.photo!, photoPrefix);
+      }
+
+      return ContactPickResult(
+        name: name.isNotEmpty ? name : phone,
+        phone: phone,
+        photoPath: photoPath,
+      );
+    } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Invalid phone number'),
+          SnackBar(
+            content: Text('Error picking contact: $e'),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
+            duration: const Duration(seconds: 4),
           ),
         );
       }
       return null;
     }
-
-    String? photoPath;
-    if (contact.photo != null && contact.photo!.isNotEmpty) {
-      photoPath = await savePhotoBytes(contact.photo!, photoPrefix);
-    }
-
-    return ContactPickResult(
-      name: name.isNotEmpty ? name : phone,
-      phone: phone,
-      photoPath: photoPath,
-    );
   }
 
   static String _normalizeStoredPhone(String raw) {
-    String cleaned = raw.replaceAll(RegExp(r'[^\d]'), '');
-    if (cleaned.startsWith('92') && cleaned.length >= 12) {
+    String cleaned = raw.replaceAll(RegExp(r'[^\d\+]'), ''); 
+    bool isInternational = cleaned.startsWith('+') && !cleaned.startsWith('+92');
+    
+    cleaned = cleaned.replaceAll('+', ''); 
+
+    if (isInternational) {
+      return '+$cleaned'; 
+    }
+
+    if (cleaned.startsWith('92')) {
       cleaned = cleaned.substring(2);
     }
     if (cleaned.startsWith('0')) {
       cleaned = cleaned.substring(1);
     }
-    if (cleaned.length > 10) {
-      cleaned = cleaned.substring(cleaned.length - 10);
-    }
-    return cleaned.length >= 10 ? cleaned : '';
+    
+    // Just return whatever digits are left, even if it's less than 10 or more than 10!
+    // This allows short landlines, UAN numbers, and weirdly formatted local numbers to be picked.
+    return cleaned;
   }
 }

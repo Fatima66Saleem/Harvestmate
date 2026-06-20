@@ -10,8 +10,14 @@ class WhatsAppHelper {
   }
 
   static String normalizePakistanPhone(String input) {
+    bool isInternational = input.trim().startsWith('+') && !input.trim().startsWith('+92');
     String cleanNumber = input.replaceAll(RegExp(r'[^\d]'), '');
     if (cleanNumber.isEmpty) return '';
+    
+    if (isInternational) {
+      return cleanNumber; // Return full digits with its own country code
+    }
+
     if (cleanNumber.startsWith('0')) cleanNumber = cleanNumber.substring(1);
     if (!cleanNumber.startsWith('92')) cleanNumber = '92$cleanNumber';
     return cleanNumber;
@@ -77,6 +83,7 @@ class WhatsAppHelper {
 
     final httpsUri = Uri.parse(waUrl);
     if (await _tryLaunch(httpsUri)) {
+      if (!context.mounted) return;
       _showSnackBar(context, successMessage ?? 'Opening WhatsApp...', Colors.green);
       return;
     }
@@ -85,11 +92,13 @@ class WhatsAppHelper {
     if (phone.isNotEmpty) {
       final waScheme = Uri.parse('whatsapp://send?phone=$phone');
       if (await _tryLaunch(waScheme)) {
+        if (!context.mounted) return;
         _showSnackBar(context, successMessage ?? 'Opening WhatsApp...', Colors.green);
         return;
       }
     }
 
+    if (!context.mounted) return;
     _showSnackBar(context, errorMessage ?? 'Cannot open WhatsApp', Colors.red);
   }
 

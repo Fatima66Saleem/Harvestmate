@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,17 +13,22 @@ import '../../utils/format_helper.dart';
 import '../../utils/farmer_balance_helper.dart';
 import '../../utils/auth_session.dart';
 import '../../utils/session_helper.dart';
+import '../../utils/phone_session.dart';
 import '../farmer_payments/farmer_payments_screen.dart';
 import '../farmers/farmers_screen.dart';
 import '../jobs/jobs_screen.dart';
 import '../operator/fasal_map_screen.dart';
 import '../operator/operator_deals_screen.dart';
+import '../operator/operator_calendar_screen.dart';
 import '../operator/qr_generator_screen.dart';
 import '../profit/profit_screen.dart';
 import '../shared/harvestmate_qr_scanner_screen.dart';
 import '../settings/settings_screen.dart';
 import '../workers/workers_screen.dart';
+import '../maintenance/maintenance_screen.dart';
 import '../../widgets/language_menu_button.dart';
+import '../../widgets/weather_widget.dart';
+import '../../services/live_location_service.dart';
 
 // ============================================================
 // HELPERS
@@ -70,7 +75,7 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _currentIndex = 0;
   File? _profilePic;
   late String _lang;
@@ -82,15 +87,26 @@ class _MainShellState extends State<MainShell> {
     _lang = languageNotifier.value;
     languageNotifier.addListener(_onLangChange);
     dataSyncNotifier.addListener(_onDataSync);
+    WidgetsBinding.instance.addObserver(this);
     _profilePic = widget.profilePic;
     _loadProfilePic();
+    LiveLocationService().startTracking();
   }
 
   @override
   void dispose() {
+    LiveLocationService().stopTracking();
+    WidgetsBinding.instance.removeObserver(this);
     languageNotifier.removeListener(_onLangChange);
     dataSyncNotifier.removeListener(_onDataSync);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      dataSyncNotifier.manualSync();
+    }
   }
 
   void _onDataSync() {
@@ -129,10 +145,10 @@ class _MainShellState extends State<MainShell> {
 
   String get _title {
     return switch (_currentIndex) {
-      0 => tr('Dashboard', 'ڈیش بورڈ', 'Dashboard'),
+      0 => tr('Home', 'ہوم', 'Home'),
       1 => tr('Farmers', 'کسان', 'Kisan'),
-      2 => tr('Jobs', 'کام', 'Kaam'),
-      3 => tr('Profit', 'منافع', 'Munaafa'),
+      2 => tr('Jobs', 'نوکریاں', 'Nokriyan'),
+      3 => tr('Financials', 'مالیات', 'Maaliyat'),
       _ => 'HarvestMate',
     };
   }
@@ -168,6 +184,18 @@ class _MainShellState extends State<MainShell> {
         color: const Color(0xFF795548),
         label: tr('My Deals', 'میرے سودے', 'My Deals'),
         screen: const OperatorDealsScreen(),
+      ),
+      (
+        icon: Icons.calendar_month_rounded,
+        color: const Color(0xFFE91E63),
+        label: tr('Calendar', 'کیلنڈر', 'Calendar'),
+        screen: const OperatorCalendarScreen(),
+      ),
+      (
+        icon: Icons.build_circle_rounded,
+        color: const Color(0xFFE65100),
+        label: tr('Maintenance', 'دیکھ بھال', 'Maintenance'),
+        screen: const MaintenanceScreen(),
       ),
       (
         icon: Icons.qr_code_scanner_rounded,
@@ -242,7 +270,7 @@ class _MainShellState extends State<MainShell> {
                         child: Text(
                           tr('More Features', 'مزید خدمات', 'Mazeed Features'),
                           style: TextStyle(
-                            fontSize: 20,
+                            fontSize: 18,
                             fontWeight: FontWeight.bold,
                             color: isDark ? Colors.white : Colors.black87,
                           ),
@@ -420,13 +448,13 @@ class _MainShellState extends State<MainShell> {
               ? const Color(0xFF121212)
               : const Color(0xFFF5F8F5),
           appBar: AppBar(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+            foregroundColor: Colors.white,
             title: Text(
               _title,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
             centerTitle: true,
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            foregroundColor: Colors.white,
             elevation: 0,
             actions: const [LanguageMenuButton()],
           ),
@@ -475,7 +503,7 @@ class _MainShellState extends State<MainShell> {
               ElevatedButton(
                 onPressed: () => Navigator.pop(context, true),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: UIConstants.red,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
                 ),
                 child: Text(tr('Exit', 'بند کریں', 'Band Karein')),
               ),
@@ -538,7 +566,18 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    dataSyncNotifier.addListener(_onDataSync);
     _load();
+  }
+
+  @override
+  void dispose() {
+    dataSyncNotifier.removeListener(_onDataSync);
+    super.dispose();
+  }
+
+  void _onDataSync() {
+    if (mounted) _load();
   }
 
   Future<void> _load() async {
@@ -837,6 +876,8 @@ class _HomeDashboardState extends State<HomeDashboard> {
   List<Map<String, dynamic>> _pendingJobs = [];
   List<Map<String, dynamic>> _paymentDue = [];
   List<Map<String, dynamic>> _recentJobs = [];
+  bool _isDemo = false;
+  int _selectedAlertTab = 0;
 
   @override
   void initState() {
@@ -895,6 +936,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
     });
 
     try {
+      final isDemo = await PhoneSession.isDemoSession();
       await FarmerBalanceHelper.syncOperatorLedger(widget.operatorPhone);
       final farmers = await appDatabase.getAllFarmers(widget.operatorPhone);
       final workers = await appDatabase.getAllWorkers(widget.operatorPhone);
@@ -967,6 +1009,13 @@ class _HomeDashboardState extends State<HomeDashboard> {
         (a, b) => (b['due'] as double).compareTo(a['due'] as double),
       );
 
+      int initialTab = _selectedAlertTab;
+      if (pending.isEmpty && payments.isNotEmpty) {
+        initialTab = 1;
+      } else if (payments.isEmpty && pending.isNotEmpty) {
+        initialTab = 0;
+      }
+
       if (!mounted) return;
       setState(() {
         _farmers = farmers.length;
@@ -977,11 +1026,14 @@ class _HomeDashboardState extends State<HomeDashboard> {
         _income = income;
         _expense = expense;
         _recentJobs = recent.take(5).toList();
-        _pendingJobs = pending.take(5).toList();
-        _paymentDue = payments.take(5).toList();
+        _pendingJobs = pending;
+        _paymentDue = payments;
+        _isDemo = isDemo;
+        _selectedAlertTab = initialTab;
         _loading = false;
       });
-    } catch (_) {
+    } catch (e) {
+      debugPrint('ERROR in HomeDashboard _loadData: $e');
       if (!mounted) return;
       setState(() {
         _loading = false;
@@ -1035,6 +1087,12 @@ class _HomeDashboardState extends State<HomeDashboard> {
         children: [
           if (_error) _buildErrorBanner(isDark),
           _buildProfileCard(isDark),
+          const SizedBox(height: 16),
+          const WeatherWidget(),
+          if (!_isDemo) ...[
+            const SizedBox(height: 16),
+            _buildSyncStatusCard(isDark),
+          ],
           const SizedBox(height: 16),
           if (!_loading &&
               (_pendingJobs.isNotEmpty || _paymentDue.isNotEmpty)) ...[
@@ -1094,21 +1152,20 @@ class _HomeDashboardState extends State<HomeDashboard> {
   Widget _buildProfileCard(bool isDark) {
     final completionRate = _jobs == 0 ? 0.0 : _completed / _jobs;
     final greeting = FormatHelper.greeting(languageNotifier.value);
+    final cardBg = isDark ? const Color(0xFF1E293B) : Colors.white;
+    final textColor = isDark ? Colors.white : const Color(0xFF1F2937);
+    final subColor = isDark ? Colors.grey[400] : const Color(0xFF6B7280);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(UIConstants.paddingLarge),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [UIConstants.green, Color(0xFF1B5E20)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: cardBg,
         borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.15),
-            blurRadius: 12,
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.05),
+            blurRadius: 10,
             offset: const Offset(0, 4),
           ),
         ],
@@ -1118,15 +1175,25 @@ class _HomeDashboardState extends State<HomeDashboard> {
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 34,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                backgroundImage: widget.profilePic != null
-                    ? FileImage(widget.profilePic!)
-                    : null,
-                child: widget.profilePic == null
-                    ? const Icon(Icons.person, size: 34, color: Colors.white)
-                    : null,
+              Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: UIConstants.green, width: 2),
+                ),
+                child: CircleAvatar(
+                  radius: 32,
+                  backgroundColor: UIConstants.green.withValues(alpha: 0.1),
+                  backgroundImage: widget.profilePic != null
+                      ? FileImage(widget.profilePic!)
+                      : null,
+                  child: widget.profilePic == null
+                      ? const Icon(
+                          Icons.person,
+                          size: 32,
+                          color: UIConstants.green,
+                        )
+                      : null,
+                ),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -1135,18 +1202,15 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   children: [
                     Text(
                       greeting,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: Colors.white70,
-                      ),
+                      style: TextStyle(fontSize: 13, color: subColor),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       widget.operatorName,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: textColor,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -1154,20 +1218,16 @@ class _HomeDashboardState extends State<HomeDashboard> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(
-                          Icons.phone,
-                          size: 13,
-                          color: Colors.white70,
-                        ),
+                        Icon(Icons.phone, size: 13, color: subColor),
                         const SizedBox(width: 5),
                         Flexible(
-                          child: Text(
-                            FormatHelper.phone(widget.operatorPhone),
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: Colors.white70,
+                          child: Directionality(
+                            textDirection: TextDirection.ltr,
+                            child: Text(
+                              FormatHelper.phone(widget.operatorPhone),
+                              style: TextStyle(fontSize: 12, color: subColor),
+                              overflow: TextOverflow.ellipsis,
                             ),
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -1180,11 +1240,11 @@ class _HomeDashboardState extends State<HomeDashboard> {
           const SizedBox(height: 16),
           Row(
             children: [
-              const Icon(Icons.calendar_today, size: 14, color: Colors.white70),
+              Icon(Icons.calendar_today, size: 14, color: subColor),
               const SizedBox(width: 8),
               Text(
                 FormatHelper.date(DateTime.now(), lang: languageNotifier.value),
-                style: const TextStyle(color: Colors.white, fontSize: 13),
+                style: TextStyle(color: textColor, fontSize: 13),
               ),
               const Spacer(),
               Container(
@@ -1193,16 +1253,16 @@ class _HomeDashboardState extends State<HomeDashboard> {
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.18),
+                  color: UIConstants.green.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  tr(
-                    '$_completed / $_jobs ${tr('done', 'مکمل', 'done')}',
-                    '$_completed / $_jobs مکمل',
-                    '$_completed / $_jobs mukammal',
+                  tr('Operator', 'آپریٹر', 'Operator'),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: UIConstants.green,
+                    fontWeight: FontWeight.bold,
                   ),
-                  style: const TextStyle(fontSize: 11, color: Colors.white),
                 ),
               ),
             ],
@@ -1214,13 +1274,138 @@ class _HomeDashboardState extends State<HomeDashboard> {
               child: LinearProgressIndicator(
                 value: completionRate,
                 minHeight: 6,
-                backgroundColor: Colors.white.withValues(alpha: 0.2),
-                valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                backgroundColor: isDark ? Colors.grey[800] : Colors.grey[200],
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  UIConstants.green,
+                ),
               ),
             ),
           ],
         ],
       ),
+    );
+  }
+
+  Widget _buildSyncStatusCard(bool isDark) {
+    return AnimatedBuilder(
+      animation: dataSyncNotifier,
+      builder: (context, _) {
+        final isSyncing = dataSyncNotifier.isSyncing;
+        final lastSync = dataSyncNotifier.lastSyncTime;
+
+        String syncText = tr(
+          'Not synced yet',
+          'ابھی تک مطابقت پذیر نہیں',
+          'Abhi tak sync nahi hua',
+        );
+        if (isSyncing) {
+          syncText = tr(
+            'Syncing data...',
+            'ڈیٹا مطابقت پذیر ہو رہا ہے...',
+            'Data sync ho raha hai...',
+          );
+        } else if (dataSyncNotifier.syncError != null) {
+          syncText = dataSyncNotifier.syncError!;
+        } else if (lastSync != null) {
+          final diff = DateTime.now().difference(lastSync);
+          if (diff.inMinutes < 1) {
+            syncText = tr(
+              'Synced just now',
+              'ابھی مطابقت پذیر ہوا',
+              'Abhi sync hua',
+            );
+          } else if (diff.inMinutes < 60) {
+            syncText = tr(
+              'Synced \${diff.inMinutes}m ago',
+              '\${diff.inMinutes} منٹ پہلے مطابقت پذیر ہوا',
+              '\${diff.inMinutes}m pehle sync hua',
+            );
+          } else if (diff.inHours < 24) {
+            syncText = tr(
+              'Synced \${diff.inHours}h ago',
+              '\${diff.inHours} گھنٹے پہلے مطابقت پذیر ہوا',
+              '\${diff.inHours}h pehle sync hua',
+            );
+          } else {
+            syncText = tr(
+              'Synced \${diff.inDays}d ago',
+              '\${diff.inDays} دن پہلے مطابقت پذیر ہوا',
+              '\${diff.inDays}d pehle sync hua',
+            );
+          }
+        }
+
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: isDark ? const Color(0xFF1E1E1E) : Colors.white,
+            borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              if (isSyncing)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: UIConstants.green,
+                  ),
+                )
+              else if (dataSyncNotifier.syncError != null)
+                Icon(
+                  Icons.sync_problem_rounded,
+                  color: Colors.orange[700],
+                  size: 24,
+                )
+              else if (lastSync != null)
+                const Icon(
+                  Icons.cloud_done_outlined,
+                  color: UIConstants.green,
+                  size: 24,
+                )
+              else
+                Icon(
+                  Icons.cloud_queue_rounded,
+                  color: isDark ? Colors.grey[500] : Colors.grey[400],
+                  size: 24,
+                ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  syncText,
+                  style: TextStyle(
+                    fontSize: UIConstants.fontSizeSmall,
+                    color: isDark ? Colors.grey[400] : Colors.grey[600],
+                  ),
+                ),
+              ),
+              if (!isSyncing)
+                TextButton.icon(
+                  onPressed: () {
+                    HapticHelper.light();
+                    dataSyncNotifier.manualSync();
+                  },
+                  icon: const Icon(Icons.sync, size: 18),
+                  label: Text(tr('Sync', 'ہم آہنگ', 'Sync')),
+                  style: TextButton.styleFrom(
+                    foregroundColor: UIConstants.green,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 
@@ -1231,7 +1416,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       isDark: isDark,
       icon: Icons.notifications_active_rounded,
       iconColor: UIConstants.red,
-      title: tr('Needs Attention', 'توجہ درکار', 'Needs Attention'),
+      title: tr('Needs Attention', 'توجہ درکار', 'Tawajjo Darkar'),
       trailing: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
         decoration: BoxDecoration(
@@ -1249,64 +1434,189 @@ class _HomeDashboardState extends State<HomeDashboard> {
       ),
       child: Column(
         children: [
-          if (_pendingJobs.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  tr('Pending Jobs', 'زیر التواء کام', 'Pending Jobs'),
-                  style: TextStyle(
-                    fontSize: UIConstants.fontSizeSmall,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey[500],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 10.0),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: isDark ? Colors.white.withValues(alpha: 0.05) : Colors.grey[100],
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        HapticHelper.light();
+                        setState(() => _selectedAlertTab = 0);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: _selectedAlertTab == 0
+                              ? (isDark ? const Color(0xFF2A2A2A) : Colors.white)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: _selectedAlertTab == 0
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.05),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2),
+                                  )
+                                ]
+                              : [],
+                        ),
+                        child: Center(
+                          child: Text(
+                            '${tr('Pending Jobs', 'کام', 'Kaam')} (${_pendingJobs.length})',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: _selectedAlertTab == 0
+                                  ? (isDark ? Colors.white : Colors.black87)
+                                  : Colors.grey[500],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        HapticHelper.light();
+                        setState(() => _selectedAlertTab = 1);
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        decoration: BoxDecoration(
+                          color: _selectedAlertTab == 1
+                              ? (isDark ? const Color(0xFF2A2A2A) : Colors.white)
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(10),
+                          boxShadow: _selectedAlertTab == 1
+                              ? [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.05),
+                                    blurRadius: 4,
+                                    offset: const Offset(0, 2),
+                                  )
+                                ]
+                              : [],
+                        ),
+                        child: Center(
+                          child: Text(
+                            '${tr('Payment Due', 'ادائیگیاں', 'Payments')} (${_paymentDue.length})',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: _selectedAlertTab == 1
+                                  ? (isDark ? Colors.white : Colors.black87)
+                                  : Colors.grey[500],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          if (_selectedAlertTab == 0) ...[
+            if (_pendingJobs.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Center(
+                  child: Text(
+                    tr('No pending jobs', 'کوئی زیر التواء کام نہیں', 'Koi pending kaam nahi'),
+                    style: TextStyle(color: Colors.grey[500], fontSize: 13),
                   ),
                 ),
-              ),
-            ),
-            ..._pendingJobs.map(
-              (job) => _ListRow(
-                isDark: isDark,
-                icon: Icons.access_time_rounded,
-                iconColor: UIConstants.primaryOrange,
-                title: '${job['crop']} · ${job['farmer']}',
-                subtitle: _pendingSubtitle(job['days'] as int),
-                subtitleColor: UIConstants.primaryOrange,
-                onTap: () => _navigate(2),
-              ),
-            ),
-          ],
-          if (_paymentDue.isNotEmpty) ...[
-            if (_pendingJobs.isNotEmpty) const Divider(height: 1),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: Text(
-                  tr('Payment Due', 'واجب الادا', 'Payment Due'),
-                  style: TextStyle(
-                    fontSize: UIConstants.fontSizeSmall,
-                    fontWeight: FontWeight.w600,
-                    color: Colors.grey[500],
+              )
+            else ...[
+              ..._pendingJobs.take(3).map(
+                    (job) => _ListRow(
+                      isDark: isDark,
+                      icon: Icons.access_time_rounded,
+                      iconColor: UIConstants.primaryOrange,
+                      title: '${job['crop']} · ${job['farmer']}',
+                      subtitle: _pendingSubtitle(job['days'] as int),
+                      subtitleColor: UIConstants.primaryOrange,
+                      onTap: () => _navigate(2),
+                    ),
+                  ),
+              if (_pendingJobs.length > 3) ...[
+                const Divider(height: 1),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: () => _navigate(2),
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: Text(
+                      '${tr('View All', 'تمام دیکھیں', 'View All')} (${_pendingJobs.length})',
+                      style: const TextStyle(
+                        color: UIConstants.green,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ),
-            ..._paymentDue.map(
-              (payment) => _ListRow(
-                isDark: isDark,
-                icon: Icons.payments_rounded,
-                iconColor: UIConstants.red,
-                title: payment['name'] as String,
-                subtitle: tr(
-                  'Due: Rs ${payment['dueFormatted']}',
-                  'واجب الادا: Rs ${payment['dueFormatted']}',
-                  'Due: Rs ${payment['dueFormatted']}',
+              ],
+            ],
+          ] else ...[
+            if (_paymentDue.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Center(
+                  child: Text(
+                    tr('No due payments', 'کوئی واجب الادا ادائیگی نہیں', 'Koi wajib ul ada payment nahi'),
+                    style: TextStyle(color: Colors.grey[500], fontSize: 13),
+                  ),
                 ),
-                subtitleColor: UIConstants.red,
-                onTap: _openPayments,
-              ),
-            ),
+              )
+            else ...[
+              ..._paymentDue.take(3).map(
+                    (payment) => _ListRow(
+                      isDark: isDark,
+                      icon: Icons.payments_rounded,
+                      iconColor: UIConstants.red,
+                      title: payment['name'] as String,
+                      subtitle: tr(
+                        'Due: Rs ${payment['dueFormatted']}',
+                        'واجب الادا: Rs ${payment['dueFormatted']}',
+                        'Wajib: Rs ${payment['dueFormatted']}',
+                      ),
+                      subtitleColor: UIConstants.red,
+                      onTap: _openPayments,
+                    ),
+                  ),
+              if (_paymentDue.length > 3) ...[
+                const Divider(height: 1),
+                SizedBox(
+                  width: double.infinity,
+                  child: TextButton(
+                    onPressed: _openPayments,
+                    style: TextButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                    ),
+                    child: Text(
+                      '${tr('View All', 'تمام دیکھیں', 'View All')} (${_paymentDue.length})',
+                      style: const TextStyle(
+                        color: UIConstants.green,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ],
         ],
       ),
@@ -1347,7 +1657,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            tr('Financial Summary', 'مالی خلاصہ', 'Financial Summary'),
+            tr('Financial Summary', 'مالی خلاصہ', 'Maali Khulasa'),
             style: TextStyle(
               fontSize: UIConstants.fontSizeTitle,
               fontWeight: FontWeight.bold,
@@ -1360,7 +1670,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               Expanded(
                 child: _FinancialChip(
                   isDark: isDark,
-                  label: tr('Income', 'آمدن', 'Income'),
+                  label: tr('Income', 'آمدن', 'Aamdani'),
                   value: FormatHelper.money(_income),
                   color: UIConstants.green,
                   onTap: () => _navigate(3),
@@ -1370,7 +1680,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
               Expanded(
                 child: _FinancialChip(
                   isDark: isDark,
-                  label: tr('Expense', 'خرچہ', 'Expense'),
+                  label: tr('Expense', 'خرچہ', 'Kharcha'),
                   value: FormatHelper.money(_expense),
                   color: UIConstants.red,
                   onTap: () => _navigate(3),
@@ -1408,7 +1718,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            tr('Net Profit', 'خالص منافع', 'Net Profit'),
+                            tr('Net Profit', 'خالص منافع', 'Khalis Munafa'),
                             style: TextStyle(
                               fontSize: UIConstants.fontSizeSmall,
                               color: Colors.grey[500],
@@ -1418,7 +1728,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                           Text(
                             'Rs ${FormatHelper.money(_profit)}',
                             style: TextStyle(
-                              fontSize: 22,
+                              fontSize: 18,
                               fontWeight: FontWeight.bold,
                               color: profitColor,
                             ),
@@ -1442,7 +1752,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       isDark: isDark,
       icon: Icons.analytics_rounded,
       iconColor: UIConstants.green,
-      title: tr('Overview', 'جائزہ', 'Overview'),
+      title: tr('Overview', 'جائزہ', 'Jaiza'),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1481,7 +1791,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                     icon: Icons.agriculture_rounded,
                     color: UIConstants.green,
                     value: '$_jobs',
-                    label: tr('Total Jobs', 'کل کام', 'Total Jobs'),
+                    label: tr('Total Jobs', 'کل کام', 'Kul Kaam'),
                     onTap: () => _navigate(2),
                   ),
                 ),
@@ -1492,7 +1802,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
                     icon: Icons.check_circle_rounded,
                     color: const Color(0xFF43A047),
                     value: '$_completed',
-                    label: tr('Completed', 'مکمل', 'Completed'),
+                    label: tr('Completed', 'مکمل', 'Mukammal'),
                     onTap: () => _navigate(2),
                   ),
                 ),
@@ -1509,7 +1819,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       (
         icon: Icons.add_circle_outline_rounded,
         color: UIConstants.green,
-        label: tr('Add Job', 'کام شامل', 'Add Job'),
+        label: tr('Add Job', 'کام شامل', 'Naya Kaam'),
         onTap: () => _navigate(2),
       ),
       (
@@ -1521,7 +1831,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       (
         icon: Icons.payments_rounded,
         color: const Color(0xFF9C27B0),
-        label: tr('Payments', 'ادائیگیاں', 'Payments'),
+        label: tr('Payments', 'ادائیگیاں', 'Adaigiyan'),
         onTap: _openPayments,
       ),
       (
@@ -1536,7 +1846,7 @@ class _HomeDashboardState extends State<HomeDashboard> {
       isDark: isDark,
       icon: Icons.flash_on_rounded,
       iconColor: UIConstants.green,
-      title: tr('Quick Actions', 'فوری اقدامات', 'Quick Actions'),
+      title: tr('Quick Actions', 'فوری اقدامات', 'Fori Iqdamat'),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -1574,16 +1884,18 @@ class _HomeDashboardState extends State<HomeDashboard> {
                               size: 28,
                             ),
                             const SizedBox(height: 8),
-                            Text(
-                              actions[i].label,
-                              style: TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: UIConstants.fontSizeCaption,
-                                color: isDark ? Colors.white : Colors.black87,
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                actions[i].label,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: UIConstants.fontSizeCaption,
+                                  color: isDark ? Colors.white : Colors.black87,
+                                ),
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
                               ),
-                              textAlign: TextAlign.center,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),
@@ -1604,11 +1916,11 @@ class _HomeDashboardState extends State<HomeDashboard> {
       isDark: isDark,
       icon: Icons.history_rounded,
       iconColor: UIConstants.green,
-      title: tr('Recent Jobs', 'حالیہ کام', 'Recent Jobs'),
+      title: tr('Recent Jobs', 'حالیہ کام', 'Haliya Kaam'),
       trailing: _recentJobs.isNotEmpty
           ? TextButton(
               onPressed: () => _navigate(2),
-              child: Text(tr('See all', 'سب دیکھیں', 'See all')),
+              child: Text(tr('See all', 'سب دیکھیں', 'Sab Dekhein')),
             )
           : null,
       child: _recentJobs.isEmpty

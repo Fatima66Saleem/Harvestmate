@@ -6,6 +6,7 @@ import '../../services/firebase_auth_service.dart';
 import '../../utils/auth_session.dart';
 import '../farmers/farmer_home_screen.dart';
 import '../home/home_screen.dart';
+import '../../widgets/language_menu_button.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // HCI COMPLIANCE NOTES
@@ -186,8 +187,12 @@ class _OtpScreenState extends State<OtpScreen>
   @override
   void dispose() {
     _fadeCtrl.dispose();
-    for (final c in _controllers) c.dispose();
-    for (final f in _focusNodes) f.dispose();
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    for (final f in _focusNodes) {
+      f.dispose();
+    }
     super.dispose();
   }
 
@@ -312,7 +317,9 @@ class _OtpScreenState extends State<OtpScreen>
       ),
     );
     // Clear all boxes and refocus first (Norman: Feedback)
-    for (final c in _controllers) c.clear();
+    for (final c in _controllers) {
+      c.clear();
+    }
     _focusNodes[0].requestFocus();
   }
 
@@ -409,6 +416,8 @@ class _OtpScreenState extends State<OtpScreen>
         backgroundColor:
         isDark ? const Color(0xFF121212) : const Color(0xFFF5F5F5),
         appBar: AppBar(
+          actions: const [LanguageMenuButton()],
+          foregroundColor: Colors.white,
           backgroundColor: Colors.transparent,
           elevation: 0,
           // Norman: User control — back always available

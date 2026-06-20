@@ -61,7 +61,24 @@ class AuthSession {
 
 
 
+
     updateUserRole(role);
+
+    final phoneKey = await PhoneSession.canonicalPhone();
+    final savedName = prefs.getString('name_$phoneKey');
+    if (savedName != null) {
+      await prefs.setString('name', savedName);
+    } else {
+      await prefs.remove('name');
+    }
+    
+    final savedAddress = prefs.getString('address_$phoneKey');
+    if (savedAddress != null) {
+      await prefs.setString('address', savedAddress);
+    } else {
+      await prefs.remove('address');
+    }
+
 
     final operatorKey = await PhoneSession.canonicalPhone();
     if (role == 'operator') {

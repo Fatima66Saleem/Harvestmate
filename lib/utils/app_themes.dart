@@ -1,514 +1,446 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'ui_constants.dart';
 
 class AppThemes {
-  // ==================== COMMON THEME SETTINGS ====================
-
-  static const Color farmerPrimary = Color(0xFFF57C00);
-  static const Color operatorPrimary = Color(0xFF2E7D32);
-  static const Color accentColor = Color(0xFFF9A825);
-  static const Color errorColor = Color(0xFFD32F2F);
-
-  // ==================== FARMER LIGHT THEME (ORANGE) ====================
+  // ==================== FARMER LIGHT THEME ====================
   static final farmerLightTheme = ThemeData(
+    useMaterial3: true,
     brightness: Brightness.light,
-    primaryColor: farmerPrimary,
-    primarySwatch: Colors.orange,
-    colorScheme: const ColorScheme.light(
-      primary: farmerPrimary,
-      secondary: accentColor,
-      error: errorColor,
-      surface: Colors.white,
+    primaryColor: UIConstants.primaryOrange,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: UIConstants.primaryOrange,
+      brightness: Brightness.light,
+      primary: UIConstants.primaryOrange,
+      secondary: UIConstants.amber,
+      error: UIConstants.red,
+      surface: const Color(0xFFF9FAFB),
     ),
-    scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-
+    scaffoldBackgroundColor: const Color(0xFFF9FAFB),
+    fontFamily: GoogleFonts.poppins().fontFamily,
+    
     appBarTheme: const AppBarTheme(
-      backgroundColor: farmerPrimary,
+      backgroundColor: UIConstants.primaryOrange,
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
+      scrolledUnderElevation: 0,
     ),
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: farmerPrimary,
+        backgroundColor: UIConstants.primaryOrange,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: Colors.grey.shade400,
+        elevation: 0,
+        disabledBackgroundColor: Colors.grey.shade300,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingMedium, vertical: UIConstants.paddingMedium),
+        textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
       ),
     ),
 
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: farmerPrimary,
+        foregroundColor: UIConstants.primaryOrange,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusSmall),
         ),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
 
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: farmerPrimary,
-        side: const BorderSide(color: farmerPrimary),
+        foregroundColor: UIConstants.primaryOrange,
+        side: const BorderSide(color: UIConstants.primaryOrange, width: 1.5),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
         ),
+        padding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingMedium, vertical: UIConstants.paddingSmall),
       ),
     ),
 
-    iconTheme: const IconThemeData(
-      color: farmerPrimary,
-    ),
-
-    // ========== TEXTFIELD BACKGROUND REMOVED ==========
     inputDecorationTheme: InputDecorationTheme(
-      filled: false,  // <-- CHANGED: false se background remove
+      filled: true,
+      fillColor: Colors.white,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.grey, width: 1),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: farmerPrimary, width: 1.5),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: const BorderSide(color: UIConstants.primaryOrange, width: 2),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: errorColor, width: 1.5),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: const BorderSide(color: UIConstants.red, width: 1.5),
       ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: errorColor, width: 1.5),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    ),
-    // ====================================================
-
-    textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: farmerPrimary,
-      selectionColor: farmerPrimary,
-      selectionHandleColor: farmerPrimary,
+      contentPadding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingLarge, vertical: UIConstants.paddingMedium),
     ),
 
-    tabBarTheme: const TabBarThemeData(
-      indicatorColor: farmerPrimary,
-      labelColor: farmerPrimary,
-      unselectedLabelColor: Colors.grey,
-    ),
-
-    cardTheme: const CardThemeData(
-      elevation: 2,
+    cardTheme: CardThemeData(
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
       ),
       color: Colors.white,
+      margin: EdgeInsets.zero,
     ),
 
-    chipTheme: ChipThemeData(
-      backgroundColor: const Color(0xFFF5F5F5),
-      selectedColor: farmerPrimary.withValues(alpha: 0.1),
-      labelStyle: const TextStyle(fontSize: 12),
-      secondaryLabelStyle: const TextStyle(fontSize: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: Colors.white,
+      selectedItemColor: UIConstants.primaryOrange,
+      unselectedItemColor: Color(0xFF9CA3AF),
+      type: BottomNavigationBarType.fixed,
+      elevation: 20,
+      showUnselectedLabels: true,
+    ),
+    
+    dialogTheme: DialogThemeData(
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
       ),
     ),
-
-    dialogTheme: const DialogThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(20)),
-      ),
-    ),
-
+    
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
-    ),
-
-    dividerTheme: const DividerThemeData(
-      color: Colors.grey,
-      thickness: 0.5,
-      space: 1,
-    ),
-
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: farmerPrimary,
     ),
   );
 
-  // ==================== FARMER DARK THEME (ORANGE) ====================
+  // ==================== FARMER DARK THEME ====================
   static final farmerDarkTheme = ThemeData(
+    useMaterial3: true,
     brightness: Brightness.dark,
-    primaryColor: farmerPrimary,
-    primarySwatch: Colors.orange,
-    colorScheme: const ColorScheme.dark(
-      primary: farmerPrimary,
-      secondary: accentColor,
-      error: errorColor,
-      surface: Color(0xFF1E1E1E),
+    primaryColor: UIConstants.primaryOrange,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: UIConstants.primaryOrange,
+      brightness: Brightness.dark,
+      primary: UIConstants.primaryOrange,
+      secondary: UIConstants.amber,
+      error: UIConstants.red,
+      surface: const Color(0xFF1E293B),
     ),
-    scaffoldBackgroundColor: const Color(0xFF121212),
+    scaffoldBackgroundColor: const Color(0xFF0F172A),
+    fontFamily: GoogleFonts.poppins().fontFamily,
 
     appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFF1E1E1E),
+      backgroundColor: UIConstants.primaryOrange,
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
+      scrolledUnderElevation: 0,
     ),
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: farmerPrimary,
+        backgroundColor: UIConstants.primaryOrange,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: Colors.grey.shade700,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingMedium, vertical: UIConstants.paddingMedium),
+        textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
       ),
     ),
-
+    
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: farmerPrimary,
+        foregroundColor: UIConstants.primaryOrange,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusSmall),
         ),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
 
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: farmerPrimary,
-        side: const BorderSide(color: farmerPrimary),
+        foregroundColor: UIConstants.primaryOrange,
+        side: const BorderSide(color: UIConstants.primaryOrange, width: 1.5),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
         ),
+        padding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingMedium, vertical: UIConstants.paddingSmall),
       ),
     ),
 
-    iconTheme: const IconThemeData(
-      color: farmerPrimary,
-    ),
-
-    // ========== TEXTFIELD BACKGROUND REMOVED ==========
     inputDecorationTheme: InputDecorationTheme(
-      filled: false,  // <-- CHANGED: false se background remove
+      filled: true,
+      fillColor: const Color(0xFF1E293B),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.grey, width: 1),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade700, width: 1),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: farmerPrimary, width: 1.5),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: const BorderSide(color: UIConstants.primaryOrange, width: 2),
       ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: errorColor, width: 1.5),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: errorColor, width: 1.5),
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    ),
-    // ====================================================
-
-    textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: farmerPrimary,
-      selectionColor: farmerPrimary,
-      selectionHandleColor: farmerPrimary,
+      contentPadding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingLarge, vertical: UIConstants.paddingMedium),
     ),
 
-    tabBarTheme: const TabBarThemeData(
-      indicatorColor: farmerPrimary,
-      labelColor: farmerPrimary,
-      unselectedLabelColor: Colors.grey,
-    ),
-
-    cardTheme: const CardThemeData(
-      elevation: 2,
+    cardTheme: CardThemeData(
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
       ),
-      color: Color(0xFF1E1E1E),
+      color: const Color(0xFF1E293B),
+      margin: EdgeInsets.zero,
     ),
 
-    chipTheme: ChipThemeData(
-      backgroundColor: const Color(0xFF2A2A2A),
-      selectedColor: farmerPrimary.withValues(alpha: 0.2),
-      labelStyle: const TextStyle(fontSize: 12, color: Colors.white70),
-      secondaryLabelStyle: const TextStyle(fontSize: 12, color: Colors.white70),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: Color(0xFF1E293B),
+      selectedItemColor: UIConstants.primaryOrange,
+      unselectedItemColor: Color(0xFF64748B),
+      type: BottomNavigationBarType.fixed,
+      elevation: 20,
+      showUnselectedLabels: true,
+    ),
+
+    dialogTheme: DialogThemeData(
+      backgroundColor: const Color(0xFF1E293B),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
       ),
     ),
-
-    dialogTheme: const DialogThemeData(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(20)),
-      ),
-    ),
-
+    
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Color(0xFF1E1E1E),
+      backgroundColor: Color(0xFF1E293B),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
-    ),
-
-    dividerTheme: const DividerThemeData(
-      color: Colors.grey,
-      thickness: 0.5,
-      space: 1,
-    ),
-
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: farmerPrimary,
     ),
   );
 
-  // ==================== OPERATOR LIGHT THEME (GREEN) ====================
+  // ==================== OPERATOR LIGHT THEME ====================
   static final operatorLightTheme = ThemeData(
+    useMaterial3: true,
     brightness: Brightness.light,
-    primaryColor: operatorPrimary,
-    primarySwatch: Colors.green,
-    colorScheme: const ColorScheme.light(
-      primary: operatorPrimary,
-      secondary: accentColor,
-      error: errorColor,
-      surface: Colors.white,
+    primaryColor: UIConstants.green,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: UIConstants.green,
+      brightness: Brightness.light,
+      primary: UIConstants.green,
+      secondary: UIConstants.blue,
+      error: UIConstants.red,
+      surface: const Color(0xFFF9FAFB),
     ),
-    scaffoldBackgroundColor: const Color(0xFFF8F9FA),
-
+    scaffoldBackgroundColor: const Color(0xFFF9FAFB),
+    fontFamily: GoogleFonts.poppins().fontFamily,
+    
     appBarTheme: const AppBarTheme(
-      backgroundColor: operatorPrimary,
+      backgroundColor: UIConstants.green,
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
+      scrolledUnderElevation: 0,
     ),
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: operatorPrimary,
+        backgroundColor: UIConstants.green,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: Colors.grey.shade400,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingMedium, vertical: UIConstants.paddingMedium),
+        textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
       ),
     ),
 
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: operatorPrimary,
+        foregroundColor: UIConstants.green,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusSmall),
         ),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
 
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: operatorPrimary,
-        side: const BorderSide(color: operatorPrimary),
+        foregroundColor: UIConstants.green,
+        side: const BorderSide(color: UIConstants.green, width: 1.5),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
         ),
+        padding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingMedium, vertical: UIConstants.paddingSmall),
       ),
     ),
 
-    iconTheme: const IconThemeData(
-      color: operatorPrimary,
-    ),
-
-    // ========== TEXTFIELD BACKGROUND REMOVED ==========
     inputDecorationTheme: InputDecorationTheme(
-      filled: false,  // <-- CHANGED: false se background remove
+      filled: true,
+      fillColor: Colors.white,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.grey, width: 1),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade300, width: 1),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: operatorPrimary, width: 1.5),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: const BorderSide(color: UIConstants.green, width: 2),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    ),
-    // ====================================================
-
-    textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: operatorPrimary,
-      selectionColor: operatorPrimary,
-      selectionHandleColor: operatorPrimary,
+      contentPadding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingLarge, vertical: UIConstants.paddingMedium),
     ),
 
-    tabBarTheme: const TabBarThemeData(
-      indicatorColor: operatorPrimary,
-      labelColor: operatorPrimary,
-      unselectedLabelColor: Colors.grey,
-    ),
-
-    cardTheme: const CardThemeData(
-      elevation: 2,
+    cardTheme: CardThemeData(
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
       ),
       color: Colors.white,
+      margin: EdgeInsets.zero,
     ),
 
-    chipTheme: ChipThemeData(
-      backgroundColor: const Color(0xFFF5F5F5),
-      selectedColor: operatorPrimary.withValues(alpha: 0.1),
-      labelStyle: const TextStyle(fontSize: 12),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: Colors.white,
+      selectedItemColor: UIConstants.green,
+      unselectedItemColor: Color(0xFF9CA3AF),
+      type: BottomNavigationBarType.fixed,
+      elevation: 20,
+      showUnselectedLabels: true,
+    ),
+    
+    dialogTheme: DialogThemeData(
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
       ),
     ),
-
-    dialogTheme: const DialogThemeData(
+    
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
-    ),
-
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: operatorPrimary,
     ),
   );
 
-  // ==================== OPERATOR DARK THEME (GREEN) ====================
+  // ==================== OPERATOR DARK THEME ====================
   static final operatorDarkTheme = ThemeData(
+    useMaterial3: true,
     brightness: Brightness.dark,
-    primaryColor: operatorPrimary,
-    primarySwatch: Colors.green,
-    colorScheme: const ColorScheme.dark(
-      primary: operatorPrimary,
-      secondary: accentColor,
-      error: errorColor,
-      surface: Color(0xFF1E1E1E),
+    primaryColor: UIConstants.green,
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: UIConstants.green,
+      brightness: Brightness.dark,
+      primary: UIConstants.green,
+      secondary: UIConstants.blue,
+      error: UIConstants.red,
+      surface: const Color(0xFF1E293B),
     ),
-    scaffoldBackgroundColor: const Color(0xFF121212),
+    scaffoldBackgroundColor: const Color(0xFF0F172A),
+    fontFamily: GoogleFonts.poppins().fontFamily,
 
     appBarTheme: const AppBarTheme(
-      backgroundColor: Color(0xFF1E1E1E),
+      backgroundColor: UIConstants.green,
       foregroundColor: Colors.white,
       elevation: 0,
       centerTitle: true,
+      scrolledUnderElevation: 0,
     ),
 
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: operatorPrimary,
+        backgroundColor: UIConstants.green,
         foregroundColor: Colors.white,
-        disabledBackgroundColor: Colors.grey.shade700,
+        elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingMedium, vertical: UIConstants.paddingMedium),
+        textStyle: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
       ),
     ),
-
+    
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: operatorPrimary,
+        foregroundColor: UIConstants.green,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusSmall),
         ),
+        textStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
     ),
 
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: operatorPrimary,
-        side: const BorderSide(color: operatorPrimary),
+        foregroundColor: UIConstants.green,
+        side: const BorderSide(color: UIConstants.green, width: 1.5),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
         ),
+        padding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingMedium, vertical: UIConstants.paddingSmall),
       ),
     ),
 
-    iconTheme: const IconThemeData(
-      color: operatorPrimary,
-    ),
-
-    // ========== TEXTFIELD BACKGROUND REMOVED ==========
     inputDecorationTheme: InputDecorationTheme(
-      filled: false,  // <-- CHANGED: false se background remove
+      filled: true,
+      fillColor: const Color(0xFF1E293B),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Colors.grey, width: 1),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade700, width: 1),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: operatorPrimary, width: 1.5),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusMedium),
+        borderSide: const BorderSide(color: UIConstants.green, width: 2),
       ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    ),
-    // ====================================================
-
-    textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: operatorPrimary,
-      selectionColor: operatorPrimary,
-      selectionHandleColor: operatorPrimary,
+      contentPadding: const EdgeInsets.symmetric(horizontal: UIConstants.paddingLarge, vertical: UIConstants.paddingMedium),
     ),
 
-    tabBarTheme: const TabBarThemeData(
-      indicatorColor: operatorPrimary,
-      labelColor: operatorPrimary,
-      unselectedLabelColor: Colors.grey,
-    ),
-
-    cardTheme: const CardThemeData(
-      elevation: 2,
+    cardTheme: CardThemeData(
+      elevation: 0,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
       ),
-      color: Color(0xFF1E1E1E),
+      color: const Color(0xFF1E293B),
+      margin: EdgeInsets.zero,
     ),
 
-    chipTheme: ChipThemeData(
-      backgroundColor: const Color(0xFF2A2A2A),
-      selectedColor: operatorPrimary.withValues(alpha: 0.2),
-      labelStyle: const TextStyle(fontSize: 12, color: Colors.white70),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+    bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+      backgroundColor: Color(0xFF1E293B),
+      selectedItemColor: UIConstants.green,
+      unselectedItemColor: Color(0xFF64748B),
+      type: BottomNavigationBarType.fixed,
+      elevation: 20,
+      showUnselectedLabels: true,
+    ),
+
+    dialogTheme: DialogThemeData(
+      backgroundColor: const Color(0xFF1E293B),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(UIConstants.borderRadiusLarge),
       ),
     ),
-
-    dialogTheme: const DialogThemeData(
+    
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Color(0xFF1E293B),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.all(Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
       ),
-    ),
-
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: operatorPrimary,
     ),
   );
 }
